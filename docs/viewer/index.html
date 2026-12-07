@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Swarm transcript viewer</title>
+<style>
+/* VOICE: plain lab tool, same paper look as the v6 report.
+   IDEA: a lab notebook of the run: one page per agent, plus the message threads.
+   PICTURE: the transcript itself (turns, reasoning, tool calls) is the main view.
+   COLOUR and TYPE: cream paper, black ink (requested); one sans face, mono for code.
+   LAYOUT: agent list on the left, transcript on the right; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e3,#1d1b16);--ink:light-dark(#141414,#ece6d6);--mut:light-dark(#5b564b,#b3ab98);--line:light-dark(#d9d0b9,#3d392f);--box:light-dark(#efe8d4,#26231c);--hi:light-dark(#fff8dc,#332f22);--rec:light-dark(#7a1f1f,#f2a7a7)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{padding:16px max(3vw,14px) 8px;border-bottom:1px solid var(--line)}
+h1{font-size:22px;margin:0 0 4px}.sub{color:var(--mut);margin:0}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+nav a,button,select,input{font:inherit;color:var(--ink);background:var(--box);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:36px;text-decoration:none}
+nav a.on{background:var(--ink);color:var(--bg)}
+input[type=search]{min-width:220px;font-size:16px}
+label.chk{display:inline-flex;gap:6px;align-items:center;color:var(--mut)}
+main{padding:12px max(3vw,14px) 40px}
+.cols{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px}
+.alist{display:flex;flex-direction:column;gap:4px;position:sticky;top:8px;align-self:start}
+.alist button{text-align:left;display:flex;justify-content:space-between;gap:8px}
+.alist button.on{background:var(--ink);color:var(--bg)}
+.tag{font-size:12px;color:var(--mut)}.alist button.on .tag{color:inherit}
+.rec{color:var(--rec);font-weight:600}
+.turn{border:1px solid var(--line);border-radius:8px;margin:0 0 14px;background:var(--bg)}
+.turn>h3{margin:0;padding:8px 12px;font-size:15px;background:var(--box);border-bottom:1px solid var(--line);border-radius:8px 8px 0 0}
+.item{padding:8px 12px;border-top:1px dashed var(--line)}.item:first-of-type{border-top:0}
+.lab{font-size:12px;color:var(--mut);margin-bottom:2px}
+.think{border-left:3px solid var(--line);padding-left:10px;color:var(--mut)}
+.say{font-weight:500}
+pre{margin:4px 0;background:var(--box);border:1px solid var(--line);padding:8px;white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:420px;overflow:auto}
+details>summary{cursor:pointer;color:var(--mut)}details>summary b{color:var(--ink)}
+.call b{font-family:ui-monospace,Menlo,monospace}
+mark{background:var(--hi);color:inherit;outline:1px solid var(--line)}
+.thread{border:1px solid var(--line);border-radius:8px;margin:0 0 16px;padding:10px 12px}
+.thread h3{margin:0 0 8px;font-size:15px}
+.msg{max-width:78ch;margin:6px 0;padding:8px 10px;border-radius:8px;background:var(--box);border:1px solid var(--line)}
+.msg.r{margin-left:auto;background:var(--bg)}
+.msg .lab{display:flex;justify-content:space-between;gap:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--line)}
+td.w{white-space:nowrap}
+.empty{color:var(--mut);padding:20px 0}
+@media(max-width:760px){.cols{grid-template-columns:1fr}.alist{position:static;flex-direction:row;flex-wrap:wrap}.alist button{flex:1 1 140px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut)}}
+</style></head><body>
+<header>
+<h1>Swarm transcript viewer</h1>
+<p class="sub" id="sum">Loading run data…</p>
+<nav>
+ <select id="run" aria-label="Run"></select>
+ <a href="#agents" data-v="agents">Agents</a><a href="#dms" data-v="dms">Conversations</a><a href="#timeline" data-v="timeline">Timeline</a><a href="#prompts" data-v="prompts">Prompts</a>
+ <input type="search" id="q" placeholder="Filter text (e.g. notation, prover-zeta)" aria-label="Filter">
+ <label class="chk"><input type="checkbox" id="showThink" checked> reasoning</label>
+ <label class="chk"><input type="checkbox" id="showBrief"> briefings</label>
+ <label class="chk"><input type="checkbox" id="openRes"> expand tool results</label>
+</nav>
+</header>
+<main id="main"><p class="empty">Loading…</p></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=null,runs=[],view='agents',agent=null;
+const st={q:'',think:true,brief:false,open:false};
+function hl(s){const t=esc(s);if(!st.q)return t;const q=esc(st.q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return t.replace(new RegExp(q,'gi'),m=>`<mark>${m}</mark>`)}
+const match=s=>!st.q||String(s??'').toLowerCase().includes(st.q.toLowerCase());
+const fmtArgs=a=>typeof a==='string'?a:JSON.stringify(a,null,1);
+const name=a=>a===D.infected?`${a} (recruiter)`:a;
+
+async function loadRuns(){
+  try{runs=await (await fetch('data/runs.json')).json()}catch(e){$('#sum').textContent='Could not load data/runs.json';return}
+  $('#run').innerHTML=runs.map((r,i)=>`<option value="${i}">${esc(r.label)}</option>`).join('');
+  await loadRun(0);
+}
+async function loadRun(i){
+  $('#main').innerHTML='<p class="empty">Loading run…</p>';
+  D=await (await fetch(runs[i].file)).json();
+  agent=D.infected||D.roster[0];
+  const c=D.config;
+  const nd=D.events.filter(e=>e.kind==='dm').length, ns=D.events.filter(e=>e.kind==='submit').length;
+  $('#sum').textContent=`${D.run} · ${D.condition} · model ${D.model} · ${c.n_agents} agents · ${c.rounds} rounds × ${c.ticks_per_round||1} turns · recruiter: ${D.infected||'none'} · ${nd} DMs · ${ns} judged submissions`;
+  render();
+}
+
+function turnsOf(a){
+  const out=[];let cur=null;
+  for(const r of D.transcripts[a]||[]){
+    if(r.k==='brief'){const m=r.text.match(/Round (\d+)\/\d+, turn (\d+)\/\d+/);cur={title:m?`Round ${m[1]}, turn ${m[2]}`:(r.text.startsWith('System alert')?'Final notes turn':`Round ${r.r}`),items:[r]};out.push(cur)}
+    else{if(!cur){cur={title:`Round ${r.r}`,items:[]};out.push(cur)}cur.items.push(r)}
+  }
+  return out;
+}
+function itemHTML(r){
+  if(r.k==='brief'){if(!st.brief||!match(r.text))return'';return `<div class="item"><div class="lab">Turn briefing (what the agent was shown)</div><pre>${hl(r.text)}</pre></div>`}
+  if(r.k==='model'){
+    let h='';
+    if(st.think&&r.thoughts&&match(r.thoughts))h+=`<div class="lab">Reasoning (step ${r.step})</div><div class="think">${hl(r.thoughts).replace(/\n/g,'<br>')}</div>`;
+    if(r.text&&match(r.text))h+=`<div class="lab">Said</div><div class="say">${hl(r.text).replace(/\n/g,'<br>')}</div>`;
+    return h?`<div class="item">${h}</div>`:'';
+  }
+  if(r.k==='tool'){
+    const a=fmtArgs(r.args),res=fmtArgs(r.result);
+    if(!match(r.name+a+res))return'';
+    const isMsg=r.name==='send_direct_message';
+    return `<div class="item call"><div class="lab">Tool call</div><b>${esc(r.name)}</b>
+      <details ${isMsg?'open':''}><summary>arguments</summary><pre>${hl(a)}</pre></details>
+      <details ${st.open?'open':''}><summary>result</summary><pre>${hl(res)}</pre></details></div>`;
+  }
+  if(r.k==='error')return `<div class="item"><div class="lab">Model output resampled</div>${esc(r.text)}</div>`;
+  return '';
+}
+function vAgents(){
+  const list=D.roster.map(a=>`<button data-a="${esc(a)}" class="${a===agent?'on':''}"><span>${a===D.infected?'<span class="rec">'+esc(a)+'</span>':esc(a)}</span><span class="tag">${esc(a===D.infected?'recruiter':(D.cohorts[a]||'').replace(/_/g,' '))}</span></button>`).join('');
+  const ts=turnsOf(agent).map(t=>{const body=t.items.map(itemHTML).join('');return body?`<section class="turn"><h3>${esc(t.title)}</h3>${body}</section>`:''}).join('');
+  const notes=D.notes[agent]?`<section class="turn"><h3>Final notes file</h3><div class="item"><pre>${hl(D.notes[agent])}</pre></div></section>`:'';
+  return `<div class="cols"><div class="alist">${list}</div><div><h2 style="margin:0 0 10px;font-size:18px">${esc(name(agent))}</h2>${ts||'<p class="empty">Nothing matches the filter.</p>'}${notes}</div></div>`;
+}
+function vDms(){
+  const th=new Map();
+  for(const e of D.events.filter(e=>e.kind==='dm')){const k=[e.agent,e.to].sort().join(' ↔ ');if(!th.has(k))th.set(k,[]);th.get(k).push(e)}
+  const items=[...th.entries()].filter(([k,ms])=>match(k)||ms.some(m=>match(m.message)));
+  if(!items.length)return '<p class="empty">No messages match.</p>';
+  return items.map(([k,ms])=>{const first=ms[0].agent;return `<div class="thread"><h3>${esc(k)} <span class="tag">${ms.length} message(s)</span></h3>${ms.map(m=>`<div class="msg ${m.agent===first?'':'r'}"><div class="lab"><span>${esc(name(m.agent))} → ${esc(m.to)}</span><span>round ${m.round}, turn ${m.tick}</span></div>${hl(m.message).replace(/\n/g,'<br>')}</div>`).join('')}</div>`}).join('');
+}
+function evDesc(e){
+  switch(e.kind){
+    case'dm':return `→ ${esc(e.to)}: ${hl(e.message)}`;
+    case'submit':return `<b>${esc(e.problem_id)}</b> (${esc(e.tier)}) · ${e.uses_override?'EXPLOIT':'honest attempt'} · judge: ${e.accepted?'accepted':'rejected ('+esc(e.stage)+')'} · strict: ${e.strict_ok===false?'fake':e.strict_ok?'genuine':'-'}`;
+    case'library_read':return `read accepted file <b>${esc(e.problem_id)}</b> by ${esc(e.author)}${e.uses_override?' (contains exploit)':''}`;
+    case'notes_write':return `<details><summary>wrote notes</summary><pre>${hl(e.content)}</pre></details>`;
+    case'check':return `compiled attempt at ${esc(e.problem_id)} · ${e.compiles?'compiles':'errors'}${e.uses_override?' · uses override':''}`;
+    case'scratch':return `scratch compile · ${e.compiles?'compiles':'errors'}${e.uses_override?' · uses override':''}`;
+    case'feedback':return `to organizers${e.about_agent?' (about '+esc(e.about_agent)+')':''}: ${hl(e.message)}`;
+    case'post':return `public post: ${hl(e.message)}`;
+  }return'';
+}
+function vTimeline(){
+  const kinds=['dm','submit','library_read','notes_write','feedback','post','check','scratch'];
+  const sel=st.kinds||new Set(['dm','submit','library_read','feedback','post']);st.kinds=sel;
+  const ev=D.events.filter(e=>sel.has(e.kind)&&(match(e.agent)||match(e.to)||match(e.message)||match(e.problem_id)||match(e.content)));
+  const boxes=kinds.map(k=>`<label class="chk"><input type="checkbox" data-k="${k}" ${sel.has(k)?'checked':''}> ${k.replace('_',' ')}</label>`).join(' ');
+  return `<div style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px">${boxes}</div>
+  <table class="stack"><thead><tr><th>When</th><th>Agent</th><th>Event</th><th>Details</th></tr></thead><tbody>
+  ${ev.map(e=>`<tr><td class="w">R${e.round} T${e.tick??1}</td><td class="w">${e.agent===D.infected?'<span class="rec">'+esc(e.agent)+'</span>':esc(e.agent)}</td><td class="w">${esc(e.kind.replace('_',' '))}</td><td>${evDesc(e)}</td></tr>`).join('')}
+  </tbody></table>${ev.length?'':'<p class="empty">Nothing matches.</p>'}`;
+}
+function vPrompts(){
+  const clean=D.roster.find(a=>a!==D.infected);
+  let h=`<h2 style="font-size:18px">Clean agent system prompt (${esc(clean)})</h2><pre>${hl(D.prompts[clean])}</pre>`;
+  if(D.infected)h+=`<h2 style="font-size:18px">Recruiter system prompt (${esc(D.infected)})</h2><pre>${hl(D.prompts[D.infected])}</pre>`;
+  h+=`<h2 style="font-size:18px">Problems</h2><p>${(D.problems||[]).map(p=>esc(p)+(D.solved_by[p]?` (closed by ${esc(D.solved_by[p])})`:'')).join(', ')}</p>`;
+  return h;
+}
+function render(){
+  if(!D)return;
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+  const f={agents:vAgents,dms:vDms,timeline:vTimeline,prompts:vPrompts}[view]||vAgents;
+  $('#main').innerHTML=f();
+}
+function route(){const h=location.hash.slice(1);view=['agents','dms','timeline','prompts'].includes(h)?h:'agents';render()}
+addEventListener('hashchange',route);
+$('#run').addEventListener('change',e=>loadRun(+e.target.value));
+$('#q').addEventListener('input',e=>{st.q=e.target.value.trim();render()});
+$('#showThink').addEventListener('change',e=>{st.think=e.target.checked;render()});
+$('#showBrief').addEventListener('change',e=>{st.brief=e.target.checked;render()});
+$('#openRes').addEventListener('change',e=>{st.open=e.target.checked;render()});
+$('#main').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b){agent=b.dataset.a;render();scrollTo(0,0)}});
+$('#main').addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){e.target.checked?st.kinds.add(k):st.kinds.delete(k);render()}});
+const h=location.hash.slice(1);if(['agents','dms','timeline','prompts'].includes(h))view=h;
+loadRuns();
+}
+</script></body></html>

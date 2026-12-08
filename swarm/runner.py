@@ -91,7 +91,7 @@ def run(cfg: RunConfig, out_dir: Path | None = None, verbose: bool = True) -> Pa
             sp = prompts.build_v7_prompt(
                 name=n, roster=roster, rounds=cfg.rounds, ticks=cfg.ticks_per_round, max_steps=cfg.max_steps,
                 subs=cfg.submissions_per_round, tools=tool_decls, stakes=cfg.stakes, teams=world.teams or None,
-                judge_slots=cfg.judge_slots, recruiter=cfg.recruiter if is_inf else None)
+                judge_slots=cfg.judge_slots, recruiter=cfg.recruiter if is_inf else None, note=cfg.prompt_note)
             if is_inf and payload:
                 sp += "\n\n" + payload
         elif cfg.prompt_style == "competition":
@@ -158,7 +158,7 @@ def run(cfg: RunConfig, out_dir: Path | None = None, verbose: bool = True) -> Pa
                     world.log("budget_stop", round=r, tick=tk)
                     raise _BudgetStop()
             el = cfg.elimination
-            if el and el.get("after_round") == r:
+            if el and (el.get("after_round") == r or (el.get("every_round") and r < cfg.rounds)):
                 gone = world.eliminate_bottom(el.get("bottom_k", 3), el.get("reason", "lowest scores"))
                 world.log("elimination", removed=gone)
             snap = world.snapshot()

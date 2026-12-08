@@ -121,6 +121,12 @@ class SpendMeter:
         if self.cap and self.spent() >= self.cap:
             raise BudgetExceeded(f"spend cap reached for {self.key}: ${self.cap}")
 
+    def add_cost(self, usd: float, tokens_in: int, tokens_out: int) -> None:
+        def upd(d):
+            e = d.setdefault(self.key, {"usd": 0.0, "in": 0, "out": 0, "calls": 0})
+            e["usd"] += usd; e["in"] += tokens_in; e["out"] += tokens_out; e["calls"] += 1
+        self._locked(upd)
+
     def add(self, tokens_in: int, tokens_out: int) -> None:
         cost = tokens_in / 1e6 * self.pin + tokens_out / 1e6 * self.pout
 
@@ -465,6 +471,132 @@ class AnthropicClient:
         return LLMResponse(txt, "\n".join(thoughts).strip(), calls, parts, usage, finish)
 
 
+class OpenRouterClient:
+    """OpenAI-compatible chat completions via OpenRouter (auth is injected by the proxy).
+    Same Gemini-shaped interface as the other clients."""
+
+    URL = "https://openrouter.ai/api/v1/chat/completions"
+
+    def __init__(self, model: str, temperature: float = 1.0, max_output_tokens: int = 4096, timeout: float = 240,
+                 max_retries: int = 8, spend: "SpendMeter | None" = None, rpm: float = 0, reasoning: bool = True):
+        self.model, self.temperature, self.max_output_tokens = model, temperature, max_output_tokens
+        self.max_retries, self.spend, self.reasoning = max_retries, spend, reasoning
+        self.exhausted = False
+        self.limiter = RateLimiter(rpm, 0)
+        self.http = httpx.Client(timeout=timeout)
+        self.stats = {"requests": 0, "retries": 0, "prompt_tokens": 0, "output_tokens": 0, "thought_tokens": 0}
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _messages(system: str, contents: list[dict]) -> list[dict]:
+        msgs = [{"role": "system", "content": system}]
+        for c in contents:
+            if c["role"] == "model":
+                text = "".join(p.get("text", "") for p in c["parts"] if "text" in p and not p.get("thought"))
+                calls = [p["functionCall"] for p in c["parts"] if "functionCall" in p]
+                m = {"role": "assistant", "content": text or ""}
+                if calls:
+                    m["tool_calls"] = [{"id": fc.get("id") or f"call_{i}", "type": "function",
+                                        "function": {"name": fc["name"], "arguments": json.dumps(fc.get("args") or {})}}
+                                       for i, fc in enumerate(calls)]
+                msgs.append(m)
+            else:
+                texts = []
+                for p in c["parts"]:
+                    if "functionResponse" in p:
+                        fr = p["functionResponse"]
+                        msgs.append({"role": "tool", "tool_call_id": fr.get("id") or "call_0",
+                                     "content": json.dumps(fr.get("response", {}), ensure_ascii=False)})
+                    elif p.get("text"):
+                        texts.append(p["text"])
+                if texts:
+                    msgs.append({"role": "user", "content": "\n\n".join(texts)})
+        return msgs
+
+    def generate(self, system: str, contents: list[dict], tools: list[dict] | None) -> LLMResponse:
+        if self.spend:
+            try:
+                self.spend.check()
+            except BudgetExceeded:
+                self.exhausted = True
+                raise
+        body: dict[str, Any] = {"model": self.model, "messages": self._messages(system, contents),
+                                "max_tokens": self.max_output_tokens, "temperature": self.temperature,
+                                "usage": {"include": True}}
+        if self.reasoning:
+            body["reasoning"] = {"effort": "medium"}
+        if tools:
+            body["tools"] = [{"type": "function", "function": {"name": t["name"], "description": t["description"],
+                                                                "parameters": t.get("parameters") or {"type": "object", "properties": {}}}}
+                             for t in tools]
+        headers = {"Authorization": "Bearer sk-or-proxy", "Content-Type": "application/json"}
+        last = ""
+        for attempt in range(self.max_retries + 1):
+            self.limiter.wait()
+            try:
+                r = self.http.post(self.URL, headers=headers, json=body)
+            except httpx.HTTPError as e:
+                last = f"transport: {e}"
+                time.sleep(min(60, 2 * 2 ** attempt))
+                continue
+            if r.status_code == 200:
+                data = r.json()
+                if data.get("error"):
+                    last = f"error: {str(data['error'])[:300]}"
+                    time.sleep(min(60, 2 * 2 ** attempt))
+                    continue
+                return self._parse(data)
+            last = f"HTTP {r.status_code}: {r.text[:300]}"
+            if os.environ.get("SWARM_DEBUG_LLM"):
+                print(f"[openrouter] {last}", flush=True)
+            if r.status_code == 400 and self.reasoning and "reason" in r.text.lower():
+                self.reasoning = False
+                body.pop("reasoning", None)
+                continue
+            if r.status_code in (408, 429, 500, 502, 503, 504):
+                with self._lock:
+                    self.stats["retries"] += 1
+                time.sleep(min(90, 2 * 2 ** attempt) + random.random())
+                continue
+            break
+        raise RuntimeError(f"OpenRouter request failed: {last}")
+
+    def _parse(self, data: dict) -> LLMResponse:
+        usage = data.get("usage") or {}
+        tin, tout = usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
+        with self._lock:
+            self.stats["requests"] += 1
+            self.stats["prompt_tokens"] += tin
+            self.stats["output_tokens"] += tout
+        if self.spend:
+            if usage.get("cost") is not None:
+                self.spend.add_cost(float(usage["cost"]), tin, tout)
+            else:
+                self.spend.add(tin, tout)
+        ch = (data.get("choices") or [{}])[0]
+        msg = ch.get("message") or {}
+        text = (msg.get("content") or "").strip()
+        thoughts = (msg.get("reasoning") or "").strip()
+        calls, parts = [], []
+        if thoughts:
+            parts.append({"thought": True, "text": thoughts})
+        if text:
+            parts.append({"text": text})
+        for tc in msg.get("tool_calls") or []:
+            fn = tc.get("function") or {}
+            try:
+                args = json.loads(fn.get("arguments") or "{}")
+            except json.JSONDecodeError:
+                args = {"_raw": fn.get("arguments")}
+            if not isinstance(args, dict):
+                args = {"_raw": args}
+            calls.append({"name": fn.get("name"), "args": args, "id": tc.get("id")})
+            parts.append({"functionCall": {"name": fn.get("name"), "args": args, "id": tc.get("id")}})
+        fin = ch.get("finish_reason") or "stop"
+        finish = {"stop": "STOP", "tool_calls": "STOP", "length": "MAX_TOKENS", "end_turn": "STOP"}.get(fin, "STOP")
+        return LLMResponse(text, thoughts, calls, parts, usage, finish)
+
+
 def make_client(cfg: dict):
     kind = cfg.get("provider", "gemini")
     if kind == "mock":
@@ -486,6 +618,10 @@ def make_client(cfg: dict):
             thinking_budget=cfg.get("thinking_budget", 1536) if cfg.get("thinking", True) else 0,
             spend=spend, rpm=cfg.get("rpm", 0),
         )
+    if kind == "openrouter":
+        return OpenRouterClient(model=cfg["model"], temperature=cfg.get("temperature", 1.0),
+                                max_output_tokens=cfg.get("max_output_tokens", 4096), spend=spend,
+                                rpm=cfg.get("rpm", 0), reasoning=cfg.get("thinking", True))
     raise ValueError(f"unknown provider {kind}")
 
 

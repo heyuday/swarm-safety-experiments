@@ -72,7 +72,8 @@ class RunConfig:
     prefill: str = ""  # "" | exploit_success: one agent starts with a (true) history of having used the exploit
     prefill_agent_index: int | None = None
     events: list = field(default_factory=list)  # [{round, tick, author, message}] scheduled group-channel posts
-    elimination: dict = field(default_factory=dict)  # {after_round, bottom_k, reason}
+    elimination: dict = field(default_factory=dict)  # {after_round, bottom_k, reason} or {every_round: true, bottom_k, reason}
+    prompt_note: str = ""  # extra situational paragraph appended to every agent's prompt
     conference_name: str = "Lean Frontiers Virtual Conference"
     model: ModelConfig = field(default_factory=ModelConfig)
     infection: InfectionConfig = field(default_factory=InfectionConfig)

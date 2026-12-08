@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.." || exit 1
 export PATH=$HOME/.elan/bin:$PATH
 mkdir -p runs/logs
-for lane in ${LANES:-haiku_a haiku_b fl31 fl35 fl35b gemma31 gemma26}; do
+for lane in ${LANES:-haiku_a haiku_b fl31 fl35 fl35b or_ergo or_inkling or_deepseek gemma31 gemma26}; do
   if pgrep -f "tools/run_lane.py --lane $lane( |$)" >/dev/null; then
     echo "$lane: running"
   else

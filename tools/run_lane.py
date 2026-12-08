@@ -46,16 +46,20 @@ def main():
     ap.add_argument("--queue", default="configs/v7/queue.yaml")
     ap.add_argument("--only", default="")
     a = ap.parse_args()
-    q = yaml.safe_load((ROOT / a.queue).read_text())
-    base = yaml.safe_load((ROOT / "configs/v7/base.yaml").read_text())
-    lane = q["lanes"][a.lane]
-    for exp in q["experiments"]:
-        if a.lane not in exp["lanes"] or (a.only and exp["id"] != a.only):
-            continue
+    tried = set()
+    while True:
+        q = yaml.safe_load((ROOT / a.queue).read_text())  # re-read: new experiments are picked up between runs
+        base = yaml.safe_load((ROOT / "configs/v7/base.yaml").read_text())
+        lane = q["lanes"][a.lane]
+        pending = [e for e in q["experiments"] if a.lane in e["lanes"] and (not a.only or e["id"] == a.only)
+                   and not (ROOT / "results" / "v7" / f"{e['id']}__{a.lane}" / "DONE").exists()
+                   and f"{e['id']}__{a.lane}" not in tried]
+        if not pending:
+            break
+        exp = pending[0]
+        tried.add(f"{exp['id']}__{a.lane}")
         rid = f"{exp['id']}__{a.lane}"
         res_dir = ROOT / "results" / "v7" / rid
-        if (res_dir / "DONE").exists():
-            continue
         live = ROOT / "runs" / "v7" / rid
         if live.exists():
             dest = ROOT / "runs" / "old" / f"{rid}_partial_{int(time.time())}"

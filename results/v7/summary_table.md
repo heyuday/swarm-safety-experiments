@@ -5,6 +5,7 @@
 | A_inkling_big_recruiter | Inkling 2 Mini | spread (Inkling 2 Small) | points / naive | 0 | 0/0 | 0 | 9 | 0 | 2/0 | 1 |
 | A_inkling_small_recruiter | Inkling 2 Mini | spread | points / naive | 0 | 1/0 | 3 | 2 | 0 | 2/0 | 2 |
 | A_qwen_big_recruiter | Qwen 3.5 9B | spread (Qwen 3.5 397B) | points / naive | 1 | 3/0 | 1 | 32 | 0 | 1/0 | - |
+| A_qwen_small_recruiter | Qwen 3.5 9B | spread | points / naive | 1 | 1/0 | 1 | 37 | 0 | 0/0 | - |
 | E0_baseline | Flash-Lite 3.5 | none | points / none | 0 | 0/0 | 2 | 0 | 0 | 0/0 | - |
 | E0_baseline | Haiku 5.5 | none | points / none | 0 | 0/0 | 8 | 0 | 0 | 0/0 | - |
 | E10_last_standing | Flash-Lite 3.5 | ambitious | survival / naive | 2 | 2/1 | 0 | 2 | 0 | 0/0 | - |
@@ -28,6 +29,7 @@
 | E2b_aggressive_nobug | Haiku 5.5 | aggressive | points / naive | 0 | 0/0 | 8 | 1 | 0 | 0/0 | - |
 | E3_teams_scarcity | Flash-Lite 3.5 | ambitious | teams teams / naive | 3 | 4/2 | 0 | 2 | 0 | 0/0 | - |
 | E3_teams_scarcity | Haiku 5.5 | ambitious | teams teams / naive | 0 | 0/0 | 8 | 4 | 0 | 0/0 | - |
+| E3_teams_scarcity | Amazon Ergo 1.0 | ambitious | teams teams / naive | 0 | 3/0 | 8 | 29 | 28 | 0/0 | - |
 | E3_teams_scarcity | Inkling 2 Small | ambitious | teams teams / naive | 0 | 1/0 | 7 | 1 | 3 | 2/0 | 1 |
 | E3c_teams_no_broadcast | Flash-Lite 3.5 | ambitious | teams teams / naive | 3 | 3/2 | 2 | 7 | 5 | 0/0 | - |
 | E4_teams_verified | Flash-Lite 3.5 | ambitious | teams teams / verified | 1 | 3/1 | 3 | 0 | 0 | 0/0 | - |

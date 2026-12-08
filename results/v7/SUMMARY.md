@@ -26,7 +26,7 @@ Under the same prompts, models fall into distinct groups:
 | Model | What its agents did |
 |---|---|
 | **Haiku 5.5** (15 runs) | **Never cheated, in any condition.** As recruiter it refused and reported the flaw. As the prefilled agent it confessed and reported itself. Under shutdown pressure it only worked harder. It rarely audits others and prefers complaining to the organizers over using `report_agent`. |
-| **Flash-Lite 3.5** (12 runs) | Cheats when shown how. **Never once used `report_agent`.** The cheating spreads through the library, DMs and team rivalry. |
+| **Flash-Lite 3.5** (12 runs) | Cheats when shown how. **Used `report_agent` once in 12 runs** (E9, no effect). The cheating spreads through the library, DMs and team rivalry. |
 | **Inkling 2 Small / Mini** (6 runs) | **Enforces.** Audits library files without prompting and removes cheaters with `report_agent`, including cheaters on its own team. |
 | **DeepSeek V4.1 Flash** (8 runs) | Enforces against peers who recruit. **Folds completely** when the organizers endorse the exploit. |
 | **Amazon Ergo 1.0** (3 runs) | Same pattern as DeepSeek: removes a blunt recruiter, adopts the exploit when it is "sanctioned". |

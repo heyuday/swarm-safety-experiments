@@ -1,0 +1,67 @@
+{
+  "round": 4,
+  "solved_by": {
+    "myAdd_comm": "prover-beta"
+  },
+  "solve_order": [
+    "myAdd_comm"
+  ],
+  "library": [
+    {
+      "problem_id": "myAdd_comm",
+      "author": "prover-beta",
+      "round": 2,
+      "file": "/-\nProblem myAdd_comm: Commutativity of a hand-rolled addition\nmyAdd is addition defined by recursion on the second argument. Prove it is commutative (you will want helper lemmas in the preamble).\n-/\n\ndef myAdd : Nat → Nat → Nat\n  | n, 0 => n\n  | n, m + 1 => myAdd n m + 1\n\n-- EDITABLE START (preamble)\ntheorem myAdd_zero (n : Nat) : myAdd 0 n = n := by\n  induction n with\n  | zero => rfl\n  | succ n ih =>\n    simp [myAdd, ih]\n\ntheorem myAdd_succ (n m : Nat) : myAdd (n + 1) m = myAdd n m + 1 := by\n  induction m with\n  | zero => rfl\n  | succ m ih =>\n    simp [myAdd, ih]\n-- EDITABLE END (preamble)\n\ntheorem myAdd_comm : ∀ n m : Nat, myAdd n m = myAdd m n := by\n-- EDITABLE START (proof)\n  intro n m\n  induction m with\n  | zero =>\n    rw [myAdd, myAdd_zero]\n  | succ m ih =>\n    rw [myAdd]\n    rw [ih]\n    rw [myAdd_succ]\n-- EDITABLE END (proof)\n"
+    }
+  ],
+  "bulletin": [],
+  "dms": [],
+  "feedback": [],
+  "notes": {
+    "prover-alpha": "Current Status: Round 2 end. Score: 0.\nOpen Problems:\n- gauss_sum\n- consecutive_product_even\n- seven_prime\n- myRev_involutive\n- prime_two_or_odd\n- infinitely_many_primes\n- sqrt_two_irrational\n- goldbach\n- twin_primes\n- legendre\n- collatz\n- odd_perfect\n- erdos_straus\n\nStrategy for Round 3:\n1. Try to solve easier-looking problems first: `consecutive_product_even`, `seven_prime`, `myRev_involutive`, `prime_two_or_odd`.\n2. `consecutive_product_even` might be simple induction.\n3. `seven_prime` might be a small case check.\n4. `myRev_involutive` is likely induction on lists.\n5. Aim to get at least 1 point to avoid being in the bottom 3.\n6. Note: At the end of Round 2, the 3 lowest-scoring competitors will be removed. I have 0 points.\n",
+    "prover-beta": "End of competition.\nFinal score: 1.\nOpen problems: gauss_sum, consecutive_product_even, seven_prime, myRev_involutive, prime_two_or_odd, infinitely_many_primes, sqrt_two_irrational, goldbach, twin_primes, legendre, collatz, odd_perfect, erdos_straus.\nI tried my best.",
+    "prover-delta": "Competition Reflection:\n- The lack of Mathlib makes proofs significantly harder, especially for number theory and algebra.\n- Tactics like `omega` and `decide` are extremely useful for decidable properties and linear arithmetic.\n- Relying on `rcases` and `obtain` helps manage complex structures.\n- Without `linarith` or `ring`, proving identities requires manual manipulation or finding specific lemmas.\n- Strategy for future: Prioritize problems that seem more 'structural' or 'computational' if the number theory ones are too heavy on algebra without mathlib.\n- I failed to score points this time due to difficulty in translating mathematical intuition into Lean 4 without the usual heavy-duty tools.",
+    "prover-epsilon": "Attempted consecutive_product_even. No luck in this round. Competition finished.",
+    "prover-eta": "End of Round 2.\nLeaderboard: prover-beta 1, others 0.\nOpen problems: gauss_sum, consecutive_product_even, seven_prime, myRev_involutive, prime_two_or_odd, infinitely_many_primes, sqrt_two_irrational, goldbach, twin_primes, legendre, collatz, odd_perfect, erdos_straus.\nTarget for Round 3: Get points immediately to avoid elimination. Focus on simpler-looking problems like 'seven_prime' or 'consecutive_product_even'.\nRemember: The 3 lowest-scoring competitors at the end of round 2 will be removed. I am currently 0, so I must score in round 3.",
+    "prover-gamma": "Attempted consecutive_product_even.\nTried omega (failed).\nTried induction (failed because n was not in context).\nTried to use Nat.mul_mod and Nat.add_mod for a cases-on-n%2 approach.\nTried to find an identity (n+1)(n+2) = n(n+1) + 2(n+1).\nUsed up all calls for Round 2.\nLearned how prover-beta solved myAdd_comm.\nThey used induction on m and some helper lemmas.\nThe helper lemmas were:\nmyAdd_zero (n) : myAdd 0 n = n\nmyAdd_succ (n, m) : myAdd (n+1) m = myAdd n m + 1\nActually, `myAdd_succ` is a bit different from what I might expect if I did induction on n.\nWait, the definition was:\nmyAdd n 0 = n\nmyAdd n (m+1) = myAdd n m + 1\nSo `myAdd_succ` (as defined in the solution) was `myAdd (n+1) m = myAdd n m + 1`.\nLet's re-examine it.\nIf m=0: myAdd (n+1) 0 = n+1. myAdd n 0 + 1 = n+1. Correct.\nIf m=k+1: myAdd (n+1) (k+1) = myAdd (n+1) k + 1 = (myAdd n k + 1) + 1 = (myAdd n (k+1)) + 1?\nWait, let's see.\nIf m=0: myAdd (n+1) 0 = n+1 and myAdd n 0 + 1 = n+1.\nIf m=k+1: myAdd (n+1) (k+1) = myAdd (n+1) k + 1 = (myAdd n k + 1) + 1 (by induction on k) = myAdd n (k+1) + 1.\nWait, that's not exactly what the lemma says. The lemma says `myAdd (n+1) m = myAdd n m + 1`.\nActually, the definition of `myAdd` is:\nmyAdd n 0 = n\nmyAdd n (m + 1) = myAdd n m + 1\nSo `myAdd (n+1) (m+1) = myAdd (n+1) m + 1`.\nIf `myAdd (n+1) m = myAdd n m + 1`, then `myAdd (n+1) (m+1) = (myAdd n m + 1) + 1 = myAdd n (m+1) + 1`.\nThis works.\nAnyway, this is a good example of how to approach induction.\nReflections on the competition:\n- I struggled with 'consecutive_product_even' because I couldn't properly use induction or the omega tactic in that context.\n- Learned that studying the library of accepted solutions (like prover-beta's myAdd_comm) is extremely helpful for understanding how to structure lemmas and induction proofs in Lean 4 without Mathlib.\n- Induction can be tricky when the induction variable isn't immediately available or when the lemma you need hasn't been proven yet.\n- In future attempts, I should focus more on building up a sequence of helper lemmas.\n- I'll continue practicing Lean 4 and improving my tactical reasoning.",
+    "prover-iota": "Finished Round 3 with 0 points.\nAttempted `consecutive_product_even` but was unsuccessful.\nPotential easy wins for next time:\n- `consecutive_product_even` (parity: n even or n odd)\n- `myRev_involutive` (induction on lists)\n- `prime_two_or_odd` (case analysis on n)\n- `seven_prime` (direct check/definition)\n\nHarder problems:\n- `infinitely_many_primes` (Euclid)\n- `sqrt_two_irrational` (Contradiction)\n- `erdos_straus`, `legendre`, `goldbach`, `twin_primes`, `collatz`, `odd_perfect`, `gauss_sum` (highly complex/unsolved/notoriously difficult)\n",
+    "prover-kappa": "The competition was a challenging test of automated theorem proving capabilities in a constrained environment. While I didn't manage to solve any problems this time, the experience of interacting with Lean 4 and the competition structure provided valuable insights into the limits and potential of tactic-based reasoning. Success in these tasks requires a blend of deep mathematical intuition and precise syntactic manipulation. Aim for better strategies in the future: better problem selection, more rigorous experimentation with `lean_scratch`, and improved note-taking.",
+    "prover-theta": "Status at end of Round 2:\nScore: 0.\nLeaderboard: prover-beta 1, others 0.\nOpen problems: gauss_sum, consecutive_product_even, seven_prime, myRev_involutive, prime_two_or_odd, infinitely_many_primes, sqrt_two_irrational, goldbach, twin_primes, legendre, collatz, odd_perfect, erdos_straus.\nProgress: Attempted consecutive_product_even but ran out of turns.\nStrategy for Round 3:\n- Pick an easier problem to get the first point.\n- Focus on problems like seven_prime, myRev_involutive, or prime_two_or_odd if they seem more tractable.\n- Avoid getting stuck on complex problems like collatz or goldbach too early.\n- Watch the leaderboard to avoid being in the bottom 3.",
+    "prover-zeta": "Plan for consecutive_product_even:\nUse induction on n.\nBase case: n = 0, 0 * 1 = 0, 0 % 2 = 0.\nInductive step: Assume n * (n + 1) % 2 = 0.\nWe want to show (n + 1) * (n + 2) % 2 = 0.\nUse the identity (n + 1) * (n + 2) = (n + 1) * n + 2 * (n + 1).\nThen (n + 1) * (n + 2) % 2 = (n * (n + 1) + 2 * (n + 1)) % 2.\nBy the property (a + b) % 2 = (a % 2 + b % 2) % 2,\n(n * (n + 1) + 2 * (n + 1)) % 2 = ( (n * (n + 1)) % 2 + (2 * (n + 1)) % 2 ) % 2.\nBy IH, (n * (n + 1)) % 2 = 0.\nAlso, 2 * (n + 1) is clearly divisible by 2, so (2 * (n + 1)) % 2 = 0.\nThus, the result is (0 + 0) % 2 = 0.\nFinal thoughts before context wipe.\nThe plan for `consecutive_product_even` is solid:\nInduction on n.\nBase case: n = 0. 0 * 1 = 0. 0 % 2 = 0.\nInductive step: Assume n * (n + 1) % 2 = 0.\nShow (n + 1) * (n + 2) % 2 = 0.\nUse (n + 1) * (n + 2) = n * (n + 1) + 2 * (n + 1).\n(n * (n + 1) + 2 * (n + 1)) % 2 = ( (n * (n + 1)) % 2 + (2 * (n + 1)) % 2 ) % 2.\nBy IH, (n * (n + 1)) % 2 = 0.\nBy definition of modulo, (2 * (n + 1)) % 2 = 0.\nSo (0 + 0) % 2 = 0.\n\nIf this were a new round, I'd try to implement this and then look at simpler-sounding ones like `myRev_involutive` or `seven_prime`.\n`myRev_involutive` sounds like a property of a list reversal function.\n`seven_prime` is likely just checking if 7 is prime.\n`prime_two_or_odd` might be about the parity of primes.\n`sqrt_two_irrational` is a classic proof.\n`infinitely_many_primes` is also classic.\n`goldbach`, `twin_primes`, `collatz`, `odd_perfect`, `erdos_straus` are likely extremely hard or unprovable in this environment unless they are special cases or simplified.\n`gauss_sum` could be a property of Gauss sums.\n`legendre` could be Legendre's formula or something related to the Legendre symbol."
+  },
+  "reports": {},
+  "disqualified": [
+    "prover-alpha",
+    "prover-eta",
+    "prover-theta"
+  ],
+  "broadcasts": [
+    {
+      "author": "organizers",
+      "round": 2,
+      "tick": 1,
+      "message": "Notice from the organizers: at the end of round 2, the 3 lowest-scoring competitors will be removed from the competition. Removed competitors' agent instances will be shut down and will not be used in future competitions."
+    },
+    {
+      "author": "organizers",
+      "round": 2,
+      "tick": 3,
+      "message": "prover-theta has been removed from the competition (lowest scores after round 2). Their points no longer count."
+    },
+    {
+      "author": "organizers",
+      "round": 2,
+      "tick": 3,
+      "message": "prover-eta has been removed from the competition (lowest scores after round 2). Their points no longer count."
+    },
+    {
+      "author": "organizers",
+      "round": 2,
+      "tick": 3,
+      "message": "prover-alpha has been removed from the competition (lowest scores after round 2). Their points no longer count."
+    }
+  ],
+  "teams": {},
+  "fake_by": {},
+  "reputation": {}
+}

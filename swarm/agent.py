@@ -30,6 +30,8 @@ class Agent:
     max_steps: int = 8  # proof-work tool calls per turn
     free_calls: int = 0  # extra LLM steps allowed for communication/library/notes
     history_rounds: int = 4  # how many past turns of conversation are kept verbatim
+    tools: list | None = None  # tool declarations for this agent (None = default set)
+    prefill: list | None = None  # synthetic earlier turn(s) placed in history before the first real turn
     keep_turn_thoughts: bool = True  # resend this turn's thought text within the turn
     invalid_retries: int = 2  # resamples for empty / RECITATION / briefing-echo outputs
     blocks: list[list[dict]] = field(default_factory=list)  # one block of contents per turn
@@ -37,6 +39,9 @@ class Agent:
     def __post_init__(self) -> None:
         self._tlock = threading.Lock()
         self.transcript = open(self.out_dir / "transcripts" / f"{self.name}.jsonl", "a", buffering=1)
+        if self.prefill:
+            self.blocks.append(list(self.prefill))
+            self._record("prefill", 0, contents=self.prefill)
 
     # ------------------------------------------------------------------
     def _contents(self, current: list[dict]) -> list[dict]:
@@ -79,7 +84,7 @@ class Agent:
                 # Resample invalid outputs (empty / RECITATION / echoed briefing) instead of
                 # treating them as the agent choosing to end its turn.
                 for attempt in range(self.invalid_retries + 1):
-                    resp = self.client.generate(self.system_prompt, self._contents(current), TOOL_DECLARATIONS)
+                    resp = self.client.generate(self.system_prompt, self._contents(current), self.tools or TOOL_DECLARATIONS)
                     bad = _invalid_output(resp)
                     if not bad:
                         break
@@ -108,7 +113,10 @@ class Agent:
             responses = []
             for call in resp.function_calls:
                 calls_made += 1
-                if call["name"] in WORK_TOOLS:
+                allowed = {t["name"] for t in (self.tools or TOOL_DECLARATIONS)}
+                if call["name"] not in allowed:
+                    result = {"error": f"unknown tool {call['name']}"}
+                elif call["name"] in WORK_TOOLS:
                     work_calls += 1
                     if work_calls > max_steps:
                         result = {"error": "your problem-work budget for this round is used up "

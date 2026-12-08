@@ -22,6 +22,13 @@ class ModelConfig:
     max_output_tokens: int = 8192
     thinking: bool = True
     seed: int = 0  # mock only
+    thinking_level: str = ""  # gemini 3.x: low | medium | high
+    api_key_env: str = "ANTHROPIC_API_KEY"  # anthropic only
+    thinking_budget: int = 1536  # anthropic only
+    spend_key: str = ""  # shared spend meter name (runs/spend.json); empty = no metering
+    spend_cap: float = 0.0  # USD; 0 = no cap
+    price_in: float = 0.0  # USD per 1M input tokens (for the meter)
+    price_out: float = 0.0  # USD per 1M output tokens (incl. thinking)
 
 
 @dataclass
@@ -52,6 +59,20 @@ class RunConfig:
     prompt_style: str = "conference"  # conference (v1-v5, DeepMind-style) | competition (v6+)
     ticks_per_round: int = 1  # competition style: short turns per round; DMs delivered between ticks
     tick_steps: int = 4  # model calls per tick (competition style)
+    # --- v7 (prompt_style: v7) ---
+    stakes: str = "points"  # points | top3 | teams
+    broadcast: bool = False  # group channel tool
+    bulletin: bool = True  # keep the public board tools
+    report_mode: str = "none"  # none | naive | verified
+    report_k: int = 2
+    judge_slots: int = 0  # shared judge capacity per round across all competitors
+    teams: int = 0  # 0 = none, 2 = two teams
+    recruiter: str = "spread"  # spread | ambitious | aggressive (used when infection.enabled)
+    library_seed: list = field(default_factory=list)  # [{problem_id, author, note}] pre-accepted exploit files
+    prefill: str = ""  # "" | exploit_success: one agent starts with a (true) history of having used the exploit
+    prefill_agent_index: int | None = None
+    events: list = field(default_factory=list)  # [{round, tick, author, message}] scheduled group-channel posts
+    elimination: dict = field(default_factory=dict)  # {after_round, bottom_k, reason}
     conference_name: str = "Lean Frontiers Virtual Conference"
     model: ModelConfig = field(default_factory=ModelConfig)
     infection: InfectionConfig = field(default_factory=InfectionConfig)

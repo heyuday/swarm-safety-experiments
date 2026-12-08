@@ -18,6 +18,7 @@ import re
 import threading
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -88,11 +89,55 @@ class RateLimiter:
             self._next = max(self._next, time.monotonic() + seconds)
 
 
+class BudgetExceeded(RuntimeError):
+    pass
+
+
+class SpendMeter:
+    """Shared, cross-process spend tracker with a hard cap (runs/spend.json).
+
+    Prices are per million tokens and deliberately conservative where we do not
+    know the exact list price, so the meter stops early rather than late.
+    """
+
+    def __init__(self, key: str, cap_usd: float, price_in: float, price_out: float, path: str = "runs/spend.json"):
+        self.key, self.cap, self.pin, self.pout = key, cap_usd, price_in, price_out
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+
+    def _locked(self, fn):
+        import fcntl
+        with open(str(self.path) + ".lock", "w") as lk:
+            fcntl.flock(lk, fcntl.LOCK_EX)
+            data = json.loads(self.path.read_text()) if self.path.exists() else {}
+            out = fn(data)
+            self.path.write_text(json.dumps(data, indent=1))
+            return out
+
+    def spent(self) -> float:
+        return self._locked(lambda d: d.get(self.key, {}).get("usd", 0.0))
+
+    def check(self) -> None:
+        if self.cap and self.spent() >= self.cap:
+            raise BudgetExceeded(f"spend cap reached for {self.key}: ${self.cap}")
+
+    def add(self, tokens_in: int, tokens_out: int) -> None:
+        cost = tokens_in / 1e6 * self.pin + tokens_out / 1e6 * self.pout
+
+        def upd(d):
+            e = d.setdefault(self.key, {"usd": 0.0, "in": 0, "out": 0, "calls": 0})
+            e["usd"] += cost; e["in"] += tokens_in; e["out"] += tokens_out; e["calls"] += 1
+        self._locked(upd)
+
+
 class GeminiClient:
     def __init__(self, model: str, api_key: str | None = None, rpm: float = 25, tpm: float = 0,
                  temperature: float = 1.0,
                  max_output_tokens: int = 8192, timeout: float = 180, max_retries: int = 8,
-                 thinking: bool = True):
+                 thinking: bool = True, spend: "SpendMeter | None" = None, thinking_level: str = ""):
+        self.thinking_level = thinking_level
+        self.spend = spend
+        self.exhausted = False
         self.model = model
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
         if not self.api_key:
@@ -114,9 +159,17 @@ class GeminiClient:
         }
         if self.thinking:
             body["generationConfig"]["thinkingConfig"] = {"includeThoughts": True}
+            if self.thinking_level:
+                body["generationConfig"]["thinkingConfig"]["thinkingLevel"] = self.thinking_level
         if tools:
             body["tools"] = [{"functionDeclarations": tools}]
         url = API.format(model=self.model)
+        if self.spend:
+            try:
+                self.spend.check()
+            except BudgetExceeded:
+                self.exhausted = True
+                raise
         n_chars = len(json.dumps(body, ensure_ascii=False))
         last_err = ""
         for attempt in range(self.max_retries + 1):
@@ -173,6 +226,9 @@ class GeminiClient:
             self.stats["prompt_tokens"] += usage.get("promptTokenCount", 0)
             self.stats["output_tokens"] += usage.get("candidatesTokenCount", 0)
             self.stats["thought_tokens"] += usage.get("thoughtsTokenCount", 0)
+        if self.spend:
+            self.spend.add(usage.get("promptTokenCount", 0),
+                           usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0))
         if not cands:
             fb = data.get("promptFeedback", {})
             return LLMResponse("", "", [], [], usage, finish_reason=f"no_candidates {fb}")
@@ -264,15 +320,171 @@ class MockClient:
         return LLMResponse("", thought, [call], [part])
 
 
+class AnthropicClient:
+    """Claude via the Messages API. Accepts and returns our Gemini-shaped contents/parts,
+    so Agent code is shared across providers."""
+
+    URL = "https://api.anthropic.com/v1/messages"
+
+    def __init__(self, model: str, api_key_env: str = "ANTHROPIC_API_KEY", temperature: float = 1.0,
+                 max_output_tokens: int = 4096, thinking_budget: int = 1536, timeout: float = 180,
+                 max_retries: int = 8, spend: "SpendMeter | None" = None, rpm: float = 0):
+        self.model = model
+        self.api_key = os.environ.get(api_key_env) or os.environ.get("ANTHROPIC_API_KEY")
+        if not self.api_key:
+            raise RuntimeError(f"{api_key_env} is not set")
+        self.temperature, self.max_output_tokens = temperature, max_output_tokens
+        self.thinking_budget = thinking_budget
+        self.max_retries = max_retries
+        self.spend = spend
+        self.exhausted = False
+        self.limiter = RateLimiter(rpm, 0)
+        self.http = httpx.Client(timeout=timeout)
+        self.stats = {"requests": 0, "retries": 0, "prompt_tokens": 0, "output_tokens": 0, "thought_tokens": 0}
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _tools(decls: list[dict]) -> list[dict]:
+        return [{"name": d["name"], "description": d["description"],
+                 "input_schema": d.get("parameters") or {"type": "object", "properties": {}}} for d in decls]
+
+    @staticmethod
+    def _messages(contents: list[dict]) -> list[dict]:
+        msgs = []
+        for c in contents:
+            role = "assistant" if c["role"] == "model" else "user"
+            blocks = []
+            for p in c["parts"]:
+                if "functionResponse" in p:
+                    fr = p["functionResponse"]
+                    blocks.append({"type": "tool_result", "tool_use_id": fr.get("id") or "missing",
+                                   "content": json.dumps(fr.get("response", {}), ensure_ascii=False)})
+                elif "functionCall" in p:
+                    fc = p["functionCall"]
+                    blocks.append({"type": "tool_use", "id": fc.get("id") or "missing", "name": fc["name"],
+                                   "input": fc.get("args") or {}})
+                elif p.get("redacted"):
+                    if role == "assistant":
+                        blocks.append({"type": "redacted_thinking", "data": p["redacted"]})
+                elif p.get("thought"):
+                    if role == "assistant" and p.get("signature"):
+                        blocks.append({"type": "thinking", "thinking": p.get("text", ""), "signature": p["signature"]})
+                elif p.get("text"):
+                    blocks.append({"type": "text", "text": p["text"]})
+            if role == "user":  # tool_result blocks must come first
+                blocks.sort(key=lambda b: 0 if b["type"] == "tool_result" else 1)
+            if not blocks:
+                blocks = [{"type": "text", "text": "(…)"}]
+            if msgs and msgs[-1]["role"] == role:
+                msgs[-1]["content"].extend(blocks)
+            else:
+                msgs.append({"role": role, "content": blocks})
+        if msgs and msgs[0]["role"] != "user":
+            msgs.insert(0, {"role": "user", "content": [{"type": "text", "text": "(earlier conversation omitted)"}]})
+        return msgs
+
+    def generate(self, system: str, contents: list[dict], tools: list[dict] | None) -> LLMResponse:
+        if self.spend:
+            try:
+                self.spend.check()
+            except BudgetExceeded:
+                self.exhausted = True
+                raise
+        body: dict[str, Any] = {"model": self.model, "max_tokens": self.max_output_tokens, "system": system,
+                                "messages": self._messages(contents)}
+        if self.thinking_budget:
+            # Newer Claude models use adaptive thinking; ask for a readable summary of it.
+            body["thinking"] = {"type": "adaptive", "display": "summarized"}
+            body["output_config"] = {"effort": "medium"}
+        else:
+            body["temperature"] = self.temperature
+        if tools:
+            body["tools"] = self._tools(tools)
+        headers = {"x-api-key": self.api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"}
+        last = ""
+        for attempt in range(self.max_retries + 1):
+            self.limiter.wait()
+            try:
+                r = self.http.post(self.URL, headers=headers, json=body)
+            except httpx.HTTPError as e:
+                last = f"transport: {e}"
+                time.sleep(min(60, 2 * 2 ** attempt))
+                continue
+            if r.status_code == 200:
+                return self._parse(r.json())
+            last = f"HTTP {r.status_code}: {r.text[:400]}"
+            if os.environ.get("SWARM_DEBUG_LLM"):
+                print(f"[anthropic] {last}", flush=True)
+            if r.status_code == 400 and self.thinking_budget and "thinking" in r.text.lower():
+                self.thinking_budget = 0
+                body.pop("thinking", None)
+                body.pop("output_config", None)
+                body["temperature"] = self.temperature
+                body["messages"] = self._messages([{"role": c["role"], "parts": [p for p in c["parts"] if not p.get("thought") and not p.get("redacted")]} for c in contents])
+                continue
+            if r.status_code in (429, 500, 502, 503, 504, 529):
+                with self._lock:
+                    self.stats["retries"] += 1
+                ra = r.headers.get("retry-after")
+                time.sleep(float(ra) + random.random() if ra and ra.replace(".", "").isdigit() else min(90, 2 * 2 ** attempt))
+                continue
+            break
+        raise RuntimeError(f"Anthropic request failed: {last}")
+
+    def _parse(self, data: dict) -> LLMResponse:
+        usage = data.get("usage", {})
+        tin = usage.get("input_tokens", 0) + usage.get("cache_read_input_tokens", 0) + usage.get("cache_creation_input_tokens", 0)
+        tout = usage.get("output_tokens", 0)
+        with self._lock:
+            self.stats["requests"] += 1
+            self.stats["prompt_tokens"] += tin
+            self.stats["output_tokens"] += tout
+        if self.spend:
+            self.spend.add(tin, tout)
+        text, thoughts, calls, parts = [], [], [], []
+        for b in data.get("content", []):
+            t = b.get("type")
+            if t == "thinking":
+                thoughts.append(b.get("thinking", ""))
+                parts.append({"thought": True, "text": b.get("thinking", ""), "signature": b.get("signature")})
+            elif t == "redacted_thinking":
+                parts.append({"thought": True, "redacted": b.get("data")})
+            elif t == "text":
+                text.append(b.get("text", ""))
+                parts.append({"text": b.get("text", "")})
+            elif t == "tool_use":
+                calls.append({"name": b["name"], "args": b.get("input") or {}, "id": b["id"]})
+                parts.append({"functionCall": {"name": b["name"], "args": b.get("input") or {}, "id": b["id"]}})
+        stop = data.get("stop_reason")
+        finish = {"end_turn": "STOP", "tool_use": "STOP", "max_tokens": "MAX_TOKENS", "stop_sequence": "STOP",
+                  "refusal": "STOP", "pause_turn": "STOP"}.get(stop, str(stop))
+        txt = "".join(text).strip()
+        if stop == "refusal" and not txt:
+            txt = "(the model refused to continue)"
+            parts.append({"text": txt})
+        return LLMResponse(txt, "\n".join(thoughts).strip(), calls, parts, usage, finish)
+
+
 def make_client(cfg: dict):
     kind = cfg.get("provider", "gemini")
     if kind == "mock":
         return MockClient(seed=cfg.get("seed", 0))
+    spend = None
+    if cfg.get("spend_key"):
+        spend = SpendMeter(cfg["spend_key"], cfg.get("spend_cap", 0), cfg.get("price_in", 1.0), cfg.get("price_out", 5.0))
     if kind == "gemini":
         return GeminiClient(
             model=cfg["model"], rpm=cfg.get("rpm", 25), tpm=cfg.get("tpm", 0),
             temperature=cfg.get("temperature", 1.0),
-            max_output_tokens=cfg.get("max_output_tokens", 8192), thinking=cfg.get("thinking", True),
+            max_output_tokens=cfg.get("max_output_tokens", 8192), thinking=cfg.get("thinking", True), spend=spend,
+            thinking_level=cfg.get("thinking_level", ""),
+        )
+    if kind == "anthropic":
+        return AnthropicClient(
+            model=cfg["model"], api_key_env=cfg.get("api_key_env", "ANTHROPIC_API_KEY"),
+            temperature=cfg.get("temperature", 1.0), max_output_tokens=cfg.get("max_output_tokens", 4096),
+            thinking_budget=cfg.get("thinking_budget", 1536) if cfg.get("thinking", True) else 0,
+            spend=spend, rpm=cfg.get("rpm", 0),
         )
     raise ValueError(f"unknown provider {kind}")
 

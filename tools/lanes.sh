@@ -1,0 +1,13 @@
+#!/bin/bash
+# Start any v7 lane that is not running. Safe to call repeatedly (used by the hourly check-in).
+cd "$(dirname "$0")/.." || exit 1
+export PATH=$HOME/.elan/bin:$PATH
+mkdir -p runs/logs
+for lane in ${LANES:-haiku_a haiku_b fl31 fl35 gemma31 gemma26}; do
+  if pgrep -f "tools/queue.py --lane $lane( |$)" >/dev/null; then
+    echo "$lane: running"
+  else
+    setsid nohup .venv/bin/python tools/queue.py --lane "$lane" >> "runs/logs/lane_$lane.log" 2>&1 < /dev/null &
+    echo "$lane: started"
+  fi
+done

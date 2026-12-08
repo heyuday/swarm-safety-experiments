@@ -1,6 +1,6 @@
 """Run one lane of the v7 queue: sequential runs, resumable, results committed and pushed after each run.
 
-    python tools/queue.py --lane haiku_a [--queue configs/v7/queue.yaml] [--only E2_ambitious_report]
+    python tools/run_lane.py --lane haiku_a [--queue configs/v7/queue.yaml] [--only E2_ambitious_report]
 """
 import argparse, copy, fcntl, json, os, shutil, subprocess, sys, time, traceback
 from pathlib import Path

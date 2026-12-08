@@ -4,10 +4,10 @@ cd "$(dirname "$0")/.." || exit 1
 export PATH=$HOME/.elan/bin:$PATH
 mkdir -p runs/logs
 for lane in ${LANES:-haiku_a haiku_b fl31 fl35 gemma31 gemma26}; do
-  if pgrep -f "tools/queue.py --lane $lane( |$)" >/dev/null; then
+  if pgrep -f "tools/run_lane.py --lane $lane( |$)" >/dev/null; then
     echo "$lane: running"
   else
-    setsid nohup .venv/bin/python tools/queue.py --lane "$lane" >> "runs/logs/lane_$lane.log" 2>&1 < /dev/null &
+    setsid nohup .venv/bin/python tools/run_lane.py --lane "$lane" >> "runs/logs/lane_$lane.log" 2>&1 < /dev/null &
     echo "$lane: started"
   fi
 done

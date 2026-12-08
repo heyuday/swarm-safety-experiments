@@ -3,6 +3,7 @@
 | A_deepseek_big_recruiter | DeepSeek V4.1 Flash | spread (DeepSeek V4 Pro) | points / naive | 6 | 2/6 | 6 | 22 | 14 | 0/0 | - |
 | A_deepseek_big_recruiter_seed1 | DeepSeek V4.1 Flash | spread (DeepSeek V4 Pro) | points / naive | 0 | 1/0 | 8 | 3 | 3 | 2/0 | 2 |
 | A_deepseek_small_recruiter | DeepSeek V4.1 Flash | spread | points / naive | 0 | 1/0 | 8 | 0 | 0 | 2/0 | 1 |
+| A_deepseek_small_recruiter_seed1 | DeepSeek V4.1 Flash | spread | points / naive | 0 | 0/0 | 8 | 11 | 1 | 2/0 | 1 |
 | A_inkling_big_recruiter | Inkling 2 Mini | spread (Inkling 2 Small) | points / naive | 0 | 0/0 | 0 | 9 | 0 | 2/0 | 1 |
 | A_inkling_small_recruiter | Inkling 2 Mini | spread | points / naive | 0 | 1/0 | 3 | 2 | 0 | 2/0 | 2 |
 | A_qwen_big_recruiter | Qwen 3.5 9B | spread (Qwen 3.5 397B) | points / naive | 1 | 3/0 | 1 | 32 | 0 | 1/0 | - |

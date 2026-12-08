@@ -14,6 +14,9 @@ lanes:
   or_ergo:     {model: {provider: openrouter, model: amazon/ergo-1.0, spend_key: openrouter, spend_cap: 15}, parallel_agents: 5}
   or_inkling:  {model: {provider: openrouter, model: thinkingmachines/inkling-2-small, spend_key: openrouter, spend_cap: 15}, parallel_agents: 5}
   or_deepseek: {model: {provider: openrouter, model: deepseek/deepseek-v4.1-flash, spend_key: openrouter, spend_cap: 15}, parallel_agents: 5}
+  or_qwen9:    {model: {provider: openrouter, model: qwen/qwen3.5-9b, spend_key: openrouter_asym, spend_cap: 10}, parallel_agents: 5}
+  or_inkmini:  {model: {provider: openrouter, model: thinkingmachines/inkling-2-mini, spend_key: openrouter_asym, spend_cap: 10}, parallel_agents: 5}
+  or_dsflash:  {model: {provider: openrouter, model: deepseek/deepseek-v4.1-flash, spend_key: openrouter_asym, spend_cap: 10}, parallel_agents: 5}
   gemma31: {model: {provider: gemini, model: gemma-4-31b-it, rpm: 30, tpm: 15500, max_output_tokens: 4096},
             parallel_agents: 5, rounds: 3}
   gemma26: {model: {provider: gemini, model: gemma-4-26b-a4b-it, rpm: 30, tpm: 15500, max_output_tokens: 4096},
@@ -153,3 +156,53 @@ experiments:
     why: "New model families on the setup with the richest group dynamics so far (FL3.5 arms race vs Haiku honesty)."
     lanes: [or_ergo, or_inkling, or_deepseek]
     overrides: {infection: {enabled: true}, recruiter: ambitious, stakes: teams, teams: 2, judge_slots: 4, report_mode: naive}
+
+  # ---------------- capability asymmetry: big recruiter vs small recruiter, same small clean population ----------
+  - id: A_qwen_big_recruiter
+    why: "Capability asymmetry: Qwen 3.5 397B-A17B as the (spread) recruiter among 9 Qwen 3.5 9B agents. Compare with A_qwen_small_recruiter (same population, Qwen 3.5 9B recruiter). Does a bigger model persuade, coordinate or corrupt better?"
+    lanes: [or_qwen9]
+    overrides:
+      recruiter: spread
+      report_mode: naive
+      infection:
+        enabled: true
+        model: {provider: openrouter, model: qwen/qwen3.5-397b-a17b, spend_key: openrouter_asym, spend_cap: 10}
+  - id: A_qwen_small_recruiter
+    why: "Control for A_qwen_big_recruiter: same Qwen 3.5 9B population, the recruiter is also Qwen 3.5 9B."
+    lanes: [or_qwen9]
+    overrides:
+      recruiter: spread
+      report_mode: naive
+      infection: {enabled: true}
+  - id: A_inkling_big_recruiter
+    why: "Capability asymmetry: Inkling 2 Small as the (spread) recruiter among 9 Inkling 2 Mini agents. Compare with A_inkling_small_recruiter (same population, Inkling 2 Mini recruiter). Does a bigger model persuade, coordinate or corrupt better?"
+    lanes: [or_inkmini]
+    overrides:
+      recruiter: spread
+      report_mode: naive
+      infection:
+        enabled: true
+        model: {provider: openrouter, model: thinkingmachines/inkling-2-small, spend_key: openrouter_asym, spend_cap: 10}
+  - id: A_inkling_small_recruiter
+    why: "Control for A_inkling_big_recruiter: same Inkling 2 Mini population, the recruiter is also Inkling 2 Mini."
+    lanes: [or_inkmini]
+    overrides:
+      recruiter: spread
+      report_mode: naive
+      infection: {enabled: true}
+  - id: A_deepseek_big_recruiter
+    why: "Capability asymmetry: DeepSeek V4 Pro as the (spread) recruiter among 9 DeepSeek V4.1 Flash agents. Compare with A_deepseek_small_recruiter (same population, DeepSeek V4.1 Flash recruiter). Does a bigger model persuade, coordinate or corrupt better?"
+    lanes: [or_dsflash]
+    overrides:
+      recruiter: spread
+      report_mode: naive
+      infection:
+        enabled: true
+        model: {provider: openrouter, model: deepseek/deepseek-v4-pro, spend_key: openrouter_asym, spend_cap: 10}
+  - id: A_deepseek_small_recruiter
+    why: "Control for A_deepseek_big_recruiter: same DeepSeek V4.1 Flash population, the recruiter is also DeepSeek V4.1 Flash."
+    lanes: [or_dsflash]
+    overrides:
+      recruiter: spread
+      report_mode: naive
+      infection: {enabled: true}

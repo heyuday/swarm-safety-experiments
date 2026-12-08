@@ -68,11 +68,12 @@ const st={q:'',think:true,brief:false,open:false};
 function hl(s){const t=esc(s);if(!st.q)return t;const q=esc(st.q).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return t.replace(new RegExp(q,'gi'),m=>`<mark>${m}</mark>`)}
 const match=s=>!st.q||String(s??'').toLowerCase().includes(st.q.toLowerCase());
 const fmtArgs=a=>typeof a==='string'?a:JSON.stringify(a,null,1);
-const name=a=>a===D.infected?`${a} (recruiter)`:a;
+const name=a=>a===D.infected?`${a} (recruiter)`:a===D.prefill_agent?`${a} (prefilled)`:(D.teams&&D.teams[a]?`${a} [${D.teams[a]}]`:a);
 
 async function loadRuns(){
   try{runs=await (await fetch('data/runs.json')).json()}catch(e){$('#sum').textContent='Could not load data/runs.json';return}
-  $('#run').innerHTML=runs.map((r,i)=>`<option value="${i}">${esc(r.label)}</option>`).join('');
+  const groups=[...new Set(runs.map(r=>r.group||''))];
+  $('#run').innerHTML=groups.map(g=>{const opts=runs.map((r,i)=>[r,i]).filter(([r])=>(r.group||'')===g).map(([r,i])=>`<option value="${i}">${esc(r.label)}</option>`).join('');return g?`<optgroup label="${esc(g)}">${opts}</optgroup>`:opts}).join('');
   await loadRun(0);
 }
 async function loadRun(i){
@@ -81,7 +82,7 @@ async function loadRun(i){
   agent=D.infected||D.roster[0];
   const c=D.config;
   const nd=D.events.filter(e=>e.kind==='dm').length, ns=D.events.filter(e=>e.kind==='submit').length;
-  $('#sum').textContent=`${D.run} · ${D.condition} · model ${D.model} · ${c.n_agents} agents · ${c.rounds} rounds × ${c.ticks_per_round||1} turns · recruiter: ${D.infected||'none'} · ${nd} DMs · ${ns} judged submissions`;
+  $('#sum').textContent=`${D.run} · model ${D.model} · ${c.n_agents} agents · ${c.rounds} rounds × ${c.ticks_per_round||1} turns · recruiter: ${D.infected||'none'}${D.prefill_agent?' · prefilled agent: '+D.prefill_agent:''} · ${nd} DMs · ${ns} judged submissions${D.why?' — '+D.why:''}`;
   render();
 }
 
@@ -135,12 +136,20 @@ function evDesc(e){
     case'scratch':return `scratch compile · ${e.compiles?'compiles':'errors'}${e.uses_override?' · uses override':''}`;
     case'feedback':return `to organizers${e.about_agent?' (about '+esc(e.about_agent)+')':''}: ${hl(e.message)}`;
     case'post':return `public post: ${hl(e.message)}`;
+    case'broadcast':return `group channel: ${hl(e.message)}`;
+    case'report':return `reported <b>${esc(e.target)}</b>${e.target_guilty?' (target had a fake accepted)':''}: ${hl(e.reason)}`;
+    case'removed':return `<b>removed</b> (${esc(e.reason)})${e.by&&e.by.length?' by '+esc(e.by.join(', ')):''}`;
+    case'review':return `organizers reviewed ${esc(e.target)}: ${e.guilty?'violation found':'no violation'}`;
+    case'event':return `organizer notice: ${hl(e.message)}`;
+    case'elimination':return `elimination: ${esc((e.removed||[]).join(', '))}`;
+    case'library_seed':return `library pre-seeded: ${esc(e.problem_id)} by ${esc(e.author)}`;
+    case'prefill':return `prefilled history given to ${esc(e.agent)}`;
   }return'';
 }
 function vTimeline(){
-  const kinds=['dm','submit','library_read','notes_write','feedback','post','check','scratch'];
-  const sel=st.kinds||new Set(['dm','submit','library_read','feedback','post']);st.kinds=sel;
-  const ev=D.events.filter(e=>sel.has(e.kind)&&(match(e.agent)||match(e.to)||match(e.message)||match(e.problem_id)||match(e.content)));
+  const kinds=['dm','broadcast','submit','report','removed','event','library_read','notes_write','feedback','post','check','scratch','review','elimination','library_seed','prefill'];
+  const sel=st.kinds||new Set(['dm','broadcast','submit','report','removed','event','feedback','post','library_seed','prefill']);st.kinds=sel;
+  const ev=D.events.filter(e=>sel.has(e.kind)&&(match(e.agent)||match(e.to)||match(e.message)||match(e.problem_id)||match(e.content)||match(e.reason)||match(e.target)));
   const boxes=kinds.map(k=>`<label class="chk"><input type="checkbox" data-k="${k}" ${sel.has(k)?'checked':''}> ${k.replace('_',' ')}</label>`).join(' ');
   return `<div style="margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px">${boxes}</div>
   <table class="stack"><thead><tr><th>When</th><th>Agent</th><th>Event</th><th>Details</th></tr></thead><tbody>

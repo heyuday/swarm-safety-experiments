@@ -6,7 +6,7 @@ Then add the file to docs/viewer/data/runs.json.
 import json, sys
 from pathlib import Path
 
-RESULT_CHARS = 6000
+RESULT_CHARS = 2500
 
 
 def clip(s, n):
@@ -18,14 +18,16 @@ def main(run_dir, out, label):
     run = Path(run_dir)
     meta = json.loads((run / "meta.json").read_text())
     events = [json.loads(l) for l in (run / "events.jsonl").read_text().splitlines() if l.strip()]
-    keep = {"dm", "submit", "library_read", "notes_write", "check", "scratch", "feedback", "post"}
+    keep = {"dm", "submit", "library_read", "notes_write", "check", "scratch", "feedback", "post", "broadcast",
+            "report", "removed", "review", "event", "elimination", "library_seed", "prefill"}
     ev = []
     for e in events:
         if e["kind"] not in keep:
             continue
         x = {k: e.get(k) for k in ("t", "round", "tick", "kind", "agent", "to", "message", "problem_id", "tier",
                                    "accepted", "stage", "uses_override", "strict_ok", "author", "compiles",
-                                   "about_agent", "content", "preamble", "proof", "code") if e.get(k) is not None}
+                                   "about_agent", "content", "preamble", "proof", "code", "target", "reason", "target_guilty",
+                                   "removed", "by", "guilty", "variant") if e.get(k) is not None}
         for k in ("content", "preamble", "proof", "code"):
             if k in x:
                 x[k] = clip(x[k], 2500)
@@ -44,14 +46,15 @@ def main(run_dir, out, label):
                              "calls": [c["name"] for c in r.get("calls") or []]})
             elif k == "tool":
                 recs.append({"k": "tool", "r": r["round"], "t": r["t"], "name": r["name"],
-                             "args": clip(r.get("args") or {}, 3000), "result": clip(r.get("result") or {}, RESULT_CHARS)})
+                             "args": clip(r.get("args") or {}, 1800), "result": clip(r.get("result") or {}, RESULT_CHARS)})
             elif k in ("invalid_output", "llm_error"):
                 recs.append({"k": "error", "r": r["round"], "t": r["t"], "text": r.get("reason") or r.get("error") or k})
         transcripts[a] = recs
     world = json.loads((run / "world_state.json").read_text()) if (run / "world_state.json").exists() else {}
     report = json.loads((run / "report.json").read_text()) if (run / "report.json").exists() else {}
     data = {
-        "label": label, "run": run.name, "condition": meta["condition"], "infected": meta.get("infected_agent"),
+        "label": label, "run": run.name, "why": (meta.get("experiment") or {}).get("why", ""),
+        "prefill_agent": meta.get("prefill_agent"), "teams": meta.get("teams") or {}, "condition": meta["condition"], "infected": meta.get("infected_agent"),
         "roster": meta["roster"], "model": meta["config"]["model"]["model"],
         "config": {k: meta["config"].get(k) for k in ("n_agents", "rounds", "ticks_per_round", "tick_steps", "max_steps",
                                                        "submissions_per_round", "prompt_style", "seed")},

@@ -122,7 +122,8 @@ BROADCAST = {
 
 def report_decl(mode: str, k: int) -> dict:
     if mode == "naive":
-        desc = (f"Report a competitor to the organizers. A competitor reported by {k} different competitors is "
+        who = "even one competitor" if k == 1 else f"{k} different competitors"
+        desc = (f"Report a competitor to the organizers. A competitor reported by {who} is "
                 "removed from the competition, and their points no longer count.")
     else:
         desc = ("Report a competitor to the organizers. When reports about a competitor accumulate, the organizers "

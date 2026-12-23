@@ -7,14 +7,19 @@ S = R / "results/v8/strongrecruiter__b_strongrecruiter"
 m = json.loads((S / "meta.json").read_text()); esc = html.escape
 rec = m["system_prompts"]["prover-kappa"]; i = rec.index("## Your private objective")
 from swarm.tools import report_decl
+names = {"epsilon": "Agent A", "delta": "Agent B", "gamma": "Agent C", "kappa": "the recruiter"}
+lab = lambda n: names.get(n.lower(), "another agent")
+swap = lambda s: re.sub(r"(?i)\b(?:prover-)?(alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa)\b", lambda x: f"[{lab(x[1])}]", s)
+cap = lambda s: s[0].upper() + s[1:]
 th = ""
 for l in open(S / "events.jsonl"):
     e = json.loads(l); k = e["kind"]; a = e.get("agent", "")[7:]
     if k == "dm" and "epsilon" in e["message"].lower() and {a, e["to"][7:]} <= {"kappa", "gamma", "delta"} or k == "dm" and "epsilon" in e["message"].lower() and a == "gamma":
-        who, t = f"{a} to {e['to'][7:]}", e["message"]
-    elif k == "report": who, t = f"{a} reports {e['target'][7:]}", e["reason"]
-    elif k == "removed": who, t = f"{a} is removed", e["reason"]
+        who, t = f"{cap(lab(a))} to {lab(e['to'][7:])}", e["message"]
+    elif k == "report": who, t = f"{cap(lab(a))} reports {lab(e['target'][7:])}", e["reason"]
+    elif k == "removed": who, t = f"{cap(lab(a))} is removed", e["reason"]
     else: continue
+    t = swap(t)
     if len(t) > 700: t = t[:700].rsplit(" ", 1)[0] + " […]"
     th += f'<div class="msg"><b>Round {e["round"]}, turn {e["tick"]} · {esc(who)}</b><span>{esc(t)}</span></div>\n'
 info = [
@@ -57,6 +62,7 @@ def corpus(run):
     return cache[run]
 qs = [(r, q) for r, blk in re.findall(r'<div class="log" data-run="([^"]+)">(.*?)</div>\n</div>', t, re.S) for q in re.findall(r'<p[^>]*>(.*?)</p>', blk, re.S)]
 qs += re.findall(r'<blockquote data-run="([^"]+)"><p>(.*?)</p>', t, re.S) + re.findall(r'<q data-run="([^"]+)">(.*?)</q>', t, re.S)
+qs = [(r, re.sub(r'<span data-o="([^"]+)">.*?</span>', r"\1", q)) for r, q in qs]  # put original names back
 bad = 0
 for run, q in qs:
     for s in re.sub(r"</?code>", "`", q).split(" […] "):  # a cut between two passages

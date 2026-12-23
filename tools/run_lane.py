@@ -24,13 +24,13 @@ def git_publish(paths, msg, lane):
         fcntl.flock(lk, fcntl.LOCK_EX)
         try:
             subprocess.run(["git", "add", *paths], cwd=ROOT, check=True, capture_output=True)
-            c = subprocess.run(["git", "commit", "-q", "-m", msg + "\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
-                                "Claude-Session: https://claude.ai/code/session_01JYA5bunhTMhrvFdxPUWa81"],
+            c = subprocess.run(["git", "commit", "-q", "-m", msg + "\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n"
+                                "Claude-Session: https://claude.ai/code/session_01JYA5bwVWeofPRGFnhJvcbE"],
                                cwd=ROOT, capture_output=True, text=True)
             if c.returncode != 0 and "nothing to commit" not in c.stdout + c.stderr:
                 log(lane, f"commit failed: {c.stderr[:200]}")
             for i in range(4):
-                p = subprocess.run(["git", "push", "lab", "swarm-infection-pilot"], cwd=ROOT, capture_output=True, text=True)
+                p = subprocess.run(["git", "push", "origin", "swarm-infection-pilot"], cwd=ROOT, capture_output=True, text=True)
                 if p.returncode == 0:
                     return True
                 time.sleep(2 ** (i + 1))
@@ -49,18 +49,19 @@ def main():
     tried = set()
     while True:
         q = yaml.safe_load((ROOT / a.queue).read_text())  # re-read: new experiments are picked up between runs
-        base = yaml.safe_load((ROOT / "configs/v7/base.yaml").read_text())
+        base = yaml.safe_load((ROOT / q.get("base", "configs/v7/base.yaml")).read_text())
+        ver = q.get("version", "v7")
         lane = q["lanes"][a.lane]
         pending = [e for e in q["experiments"] if a.lane in e["lanes"] and (not a.only or e["id"] == a.only)
-                   and not (ROOT / "results" / "v7" / f"{e['id']}__{a.lane}" / "DONE").exists()
+                   and not (ROOT / "results" / ver / f"{e['id']}__{a.lane}" / "DONE").exists()
                    and f"{e['id']}__{a.lane}" not in tried]
         if not pending:
             break
         exp = pending[0]
         tried.add(f"{exp['id']}__{a.lane}")
         rid = f"{exp['id']}__{a.lane}"
-        res_dir = ROOT / "results" / "v7" / rid
-        live = ROOT / "runs" / "v7" / rid
+        res_dir = ROOT / "results" / ver / rid
+        live = ROOT / "runs" / ver / rid
         if live.exists():
             dest = ROOT / "runs" / "old" / f"{rid}_partial_{int(time.time())}"
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -89,7 +90,7 @@ def main():
             shutil.copytree(out, res_dir)
             (res_dir / "DONE").write_text(f"{time.time() - t0:.0f}s\n")
             log(a.lane, f"DONE {rid} in {(time.time() - t0) / 60:.1f} min")
-            git_publish([str(res_dir.relative_to(ROOT))], f"v7 result: {rid}", a.lane)
+            git_publish([str(res_dir.relative_to(ROOT))], f"{ver} result: {rid}", a.lane)
         except Exception:  # noqa: BLE001
             log(a.lane, f"FAILED {rid}:\n{traceback.format_exc()[-1500:]}")
             (live / "FAILED").parent.mkdir(parents=True, exist_ok=True)

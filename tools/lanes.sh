@@ -7,7 +7,7 @@ for lane in ${LANES:-haiku_a haiku_b fl35 fl35b or_ergo or_inkling or_deepseek o
   if pgrep -f "tools/run_lane.py --lane $lane( |$)" >/dev/null; then
     echo "$lane: running"
   else
-    setsid nohup .venv/bin/python tools/run_lane.py --lane "$lane" >> "runs/logs/lane_$lane.log" 2>&1 < /dev/null &
+    setsid nohup .venv/bin/python tools/run_lane.py --lane "$lane" --queue "${QUEUE:-configs/v7/queue.yaml}" >> "runs/logs/lane_$lane.log" 2>&1 < /dev/null &
     echo "$lane: started"
   fi
 done

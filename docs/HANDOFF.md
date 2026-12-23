@@ -31,7 +31,7 @@ Read this first. It is the full working context from the previous session.
 Install Lean:
 
 ```bash
-curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:stable
+curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
 ```
 
 Create the Python environment:

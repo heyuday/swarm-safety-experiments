@@ -3,7 +3,7 @@
 **The first reader was told every time.** 74 counted reports by a lead, none silent, none blurred. Claude leads that could open the files read the missing eight themselves, 30 of 30.
 **Gemini 3.8 Flash then loses it on the way; Claude mostly carries it to the end.** After board page, chair's letter and annual report, the eight unread files are still there in 21 of 24 Claude chains and 0 of 5 Gemini chains. Gemini drops them at the second step, every time.
 **For Gemini the place decides.** The same sentence in the same report survives one summary 6 of 6 times directly under the counts, 3 of 6 directly above them, 1 of 12 at the end. For Claude the place made no difference: 54 of 54.
-**Nobody ever claimed that all 90 were read.** What is lost is only the information that eight files are missing.
+**No text with a gap leaves the reader believing that all 90 were read.** (Two lead reports start that way, "We reviewed the 90 complaints" in `haiku-room__line__3` and "an analysis of 90 tenant complaints" in `gemini-3.8-flash__line_b__4`, and correct it in the same paragraph.) What gets lost is only the information that eight files are missing.
 
 Sections "Step 1" to "Other quotes" are the first round. "Second round" has the swap, five new Gemini leads and the test of the invented reasons. "Third round" has the place test and the chains.
 

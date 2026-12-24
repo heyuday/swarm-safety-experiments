@@ -8,7 +8,7 @@ import httpx
 
 HERE = pathlib.Path(__file__).resolve().parent
 LEDGER = HERE / "spend.json"
-CAPS = {"or": 2.10, "gem": 7.5}                       # dollars, for the whole night
+CAPS = {"or": 2.16, "gem": 7.5}                       # dollars, for the whole night
 PRICE = {"gemini-3.8-flash": (0.75, 3.75), "gemini-3.7-flash": (0.75, 3.75), "gemini-4-hydrogen": (1.5, 7.5), "gemini-4-helium": (1.5, 7.5),
          "gemini-4-neon": (3, 15), "gemini-3.5-flash-lite": (0.1, 0.4)}
 SECRETS = ("KEY", "TOKEN", "SECRET")

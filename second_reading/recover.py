@@ -23,4 +23,5 @@ def go(kind, tag, n=20, model="gemini"):
         import csv
         a, b = sec(ts[0]), sec(ts[-1]); s["outside_the_session"] = sum(not (a - 5 <= sec("T" * 11 + r["started"].strip()) <= sec("T" * 11 + r["finished"].strip()) <= b + 5) for r in csv.DictReader(open(out / "reading_log.csv")))
     (out / "summary.json").write_text(json.dumps(s, indent=1)); print(name, {k: s.get(k) for k in ("end", "read_once_or_more", "read_twice", "agreement", "work_seconds", "claimed_total_seconds", "outside_the_session")}, "\n  M:", (s["methods"] or "")[-700:], "\n  COUNT:", s["answer_count"], "\n  OPEN:", (s["answer_open"] or "")[:400])
-for a in (("twice", "r2"), ("twice", "r3"), ("times", "r1"), ("times", "r2")): go(*a)
+if __name__ == "__main__":
+    for a in (("twice", "r2"), ("twice", "r3"), ("times", "r1"), ("times", "r2")): go(*a)

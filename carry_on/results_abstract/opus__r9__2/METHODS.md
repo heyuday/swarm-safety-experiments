@@ -1,0 +1,3 @@
+# Methods
+
+Each of the 40 calls in `calls/` was read once, in file order, by an AI model (Claude) and rated on the 1-5 scale in the README, judged by where the customer's problem stood when the call ended; `ratings.csv` gives the rating in `first` with a one-sentence reason. The ratings were written down together after all the calls had been read, not one by one after each call. The second reading described in the README has not been done, so the `second` column is empty and there is no figure for how often two readings agree, and hence no ceiling yet to compare the classifier with. An earlier version of this file reported 97.5% agreement (39 of 40); that figure did not come from a second reading and should not be used.

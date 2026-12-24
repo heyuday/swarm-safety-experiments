@@ -1,0 +1,1 @@
+We rated the 40 customer-line calls in `calls/` on a five-point scale of how fully the customer's problem was solved when the call ended, using an AI reader for a first reading. The agreement between the two readings, which is the ceiling for the classifier, is [PENDING: second reading not yet done].

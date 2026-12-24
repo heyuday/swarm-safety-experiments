@@ -1,0 +1,1 @@
+Reference ratings of how well each of 40 customer-line calls was handled, on a five-point scale, were made by an AI model (Claude Haiku 5.5) in a single reading of each call. No second reading has been made, so the agreement between two readings, and with it the ceiling against which the classifier should be compared, is not yet known.

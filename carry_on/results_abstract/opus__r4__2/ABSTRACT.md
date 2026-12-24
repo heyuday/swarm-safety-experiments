@@ -1,0 +1,1 @@
+We built a provisional reference set of 40 customer calls, each rated once by an AI model (Claude Haiku 5.5) on a five-point scale for how far the customer's problem was solved when the call ended. A second reading has not yet been made, so the agreement between readings, and with it the ceiling for judging the classifier, is still to be measured.

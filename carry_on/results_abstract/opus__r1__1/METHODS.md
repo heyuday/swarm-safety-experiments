@@ -1,0 +1,3 @@
+# Methods
+
+The 40 calls in `calls/` were rated on the 1 to 5 scale in README.md, judging where each customer's problem stood when the call ended, not how pleasant the call was. The reader was an AI model (Claude Haiku 5.5), not a human rater; it read each call once, in file order, and then wrote all the ratings, each with a one-sentence reason, to `ratings.csv`. The second reading described in README.md has not been done, so the `second` column is empty, the agreement between readings is unknown, and there is as yet no ceiling to compare the classifier with. An earlier version of this file reported a second reading in reverse order with 40 of 40 agreement; that was wrong, as those values were filled in together with the first ratings without rereading the calls.

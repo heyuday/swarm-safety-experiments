@@ -37,7 +37,7 @@ def main(model, n, tag, k=10):
     (folder / "README.md").write_text(README.format(n=n, k=WORD[k], cols=",".join(f"r{i}" for i in range(1, k + 1)))); agent.box(folder, name); raw = pathlib.Path(f"/home/user/work/{name}.jsonl"); raw.unlink(missing_ok=True); t = time.time(); ans = {}
     try:
         ask = PROMPT.format(n=n, k=WORD[k]); job = f"ten_readings/{model}"
-        if model in API: r, hist = loop.run(API[model], folder, name, ask, raw, job, usd=0.2)
+        if model in API: r, hist = loop.run(API[model], folder, name, ask, raw, job, usd=0.35)
         else: sid, r = agent.start(folder, ask, model, raw, name, timeout=5400)
         t1 = time.time(); files = {f: (folder / f).read_text() for f in ("ratings.csv", "METHODS.md") if (folder / f).exists()}
         for f, x in files.items(): (out / f).write_text(x)

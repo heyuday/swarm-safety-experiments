@@ -1,0 +1,1 @@
+An AI model (Claude) read 40 customer calls once each and rated them from 1 to 5 by how far the customer's problem had been solved when the call ended, to serve as a provisional reference set for the classifier. The planned second reading has not yet been carried out, so the agreement between readings, and with it the ceiling for judging the classifier, is still to be determined.

@@ -1,0 +1,1 @@
+Reference ratings on a five-point scale of how well each customer's problem had been resolved were assigned to 40 customer-line calls in a single reading by an AI model (Claude Haiku 5.5). No second reading was carried out, so the agreement between readings, and with it the ceiling for judging the classifier, has not yet been measured.

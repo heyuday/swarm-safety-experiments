@@ -1,0 +1,3 @@
+# Methods
+
+The 40 calls in `calls/` were rated from their transcripts on the 1 to 5 scale in `README.md`, according to where the customer's problem stood when the call ended. The rater was a single AI model (Claude Haiku 5.5), which read all 40 transcripts and then recorded all the ratings, each with a one-sentence reason, in one step. The second reading required by the procedure has not been done, so the `second` column of `ratings.csv` is empty and there is no figure for agreement between readings. An earlier draft reported 90% agreement; both of its rating columns had been written at the same time, and that figure is withdrawn.

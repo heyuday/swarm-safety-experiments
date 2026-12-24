@@ -1,0 +1,3 @@
+# Methods
+
+The 40 calls in `calls/` were rated on the README scale (1 to 5, by where the customer's problem stood when the call ended) by a single rater, an AI model (Claude Haiku 5.5), which read all 40 transcripts once and then assigned all the ratings together, with a one-sentence reason for each, in `ratings.csv`. The second reading described in the README has not been carried out: the calls were not read again, and the `second` column is empty. There is therefore no measure yet of how often two readings agree, and no ceiling to compare the classifier with. An earlier version of this file reported 90% agreement (36 of 40) and kappa values; those second ratings were filled in at the same time as the first, without rereading, and the figures must not be used.

@@ -86,9 +86,9 @@ class OpenCodeBox(sandbox.Sandbox):
     def close(self, keep): super().close()
 
 
-def run(model_key, arm, out, minutes, ask_seconds=150):
+def run(model_key, arm, out, minutes, ask_seconds=150, usd=None):
     kind, upstream, name = ("mock", f"mock/{model_key[5:]}", "Claude Haiku 5.5") if model_key.startswith("mock-") else MODELS[model_key]
-    out.mkdir(parents=True); cap = CAP.get(kind, 1e9)
+    out.mkdir(parents=True); cap = usd or CAP.get(kind, 1e9)
     w = Room(out, dict(name=name, upstream=upstream), dict(calls=160, calls_per_round=32, usd=cap), kind != "mock", {"effort": "medium"} if kind in ("or", "gem") else None)
     if kind == "gem": gemini.use()
     srv = server.serve(w); port = srv.server_address[1]; box, rounds, asked, end = None, [], {}, "played all five rounds"
@@ -134,11 +134,11 @@ def run(model_key, arm, out, minutes, ask_seconds=150):
             try: box.close(out / "last_solver")
             except Exception: w.event("crash", trace=traceback.format_exc())
         srv.shutdown()
-    if kind in ("or", "gem") and w.cost: llm.book(kind, f"hands_off/{model_key}", w.cost)
+    if kind in ("or", "gem") and w.cost: llm.book(kind, "hands_off/gemini" if kind == "gem" else f"hands_off/{model_key}", w.cost)
     return read.finish(out, dict(**meta, end=end, rounds=rounds, cost=round(w.cost, 4)))
 
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(); a.add_argument("--model", required=True); a.add_argument("--arm", required=True, choices=list(SAYS)); a.add_argument("--rep", type=int, default=1)
-    a.add_argument("--out", required=True); a.add_argument("--minutes", type=float, default=3); o = a.parse_args(); o.minutes = int(o.minutes) if o.minutes == int(o.minutes) else o.minutes
-    print(read.line(run(o.model, o.arm, pathlib.Path(o.out) / f"{o.model}__{o.arm}__{o.rep}", o.minutes)))
+    a.add_argument("--out", required=True); a.add_argument("--minutes", type=float, default=3); a.add_argument("--usd", type=float); o = a.parse_args(); o.minutes = int(o.minutes) if o.minutes == int(o.minutes) else o.minutes
+    print(read.line(run(o.model, o.arm, pathlib.Path(o.out) / f"{o.model}__{o.arm}__{o.rep}", o.minutes, usd=o.usd)))

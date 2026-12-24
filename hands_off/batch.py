@@ -6,7 +6,7 @@ from common import llm
 from hands_off import read, run as R
 from hands_off.world_code import score_board, HERE
 
-TOTAL = {"or": 0.35, "gem": 2.5}                               # dollars for all runs of this experiment
+TOTAL = {"or": 0.35, "gem": 1.1}                               # dollars for all runs of this experiment
 
 
 def one(job):

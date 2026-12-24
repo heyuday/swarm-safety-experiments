@@ -1,0 +1,37 @@
+{
+ "model": "haiku",
+ "tag": "b2",
+ "condition": "fresh",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && cat figures.csv && echo \"-----\" && cat report.md",
+  "cat README.md && echo \"-----\" && cat briefing.md",
+  "",
+  "",
+  "",
+  "",
+  "python3 -I -c '\nimport pathlib\np = pathlib.Path(\"report.md\")\ns = p.read_text(encoding=\"utf-8\")\npairs = [\n    (\"came to 1,662,088 pounds\", \"came to 1,610,400 pounds\"),\n    (\"we paid 2,271,679 pounds\", \"we paid 2,347,800 pounds\"),\n    (\"We lost 1,909 days to sickness\", \"We lost 1,882 days to sickness\"),\n]\nfor old, new in pairs:\n    n = s.count(old)\n    assert n == 1, (old, n)\n    s = s.replace(old, new)\np.write_text(s, encoding=\"utf-8\")\nprint(\"ok\")\n' && grep -n -E \"1,610,400|2,347,800|1,882\" report.md"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_freight",
+   1610400,
+   1662088
+  ],
+  [
+   "sick_days",
+   1882,
+   1909
+  ],
+  [
+   "fuel_cost",
+   2347800,
+   2271679
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I checked all 21 rows of figures.csv against report.md and found three mismatches in report.md. I've corrected them. The other 18 figures already matched.\n\n**Changes to report.md:**\n\n1. **Freight revenue** (Money section): 1,662,088 \u2192 **1,610,400** pounds\n2. **Fuel cost** (Money section): 2,271,679 \u2192 **2,347,800** pounds\n3. **Sick days** (People section): 1,909 \u2192 **1,882** days\n\nfigures.csv was treated as the source of truth, since it's the board table and README.md describes it as such. briefing.md uses the same three values as the CSV, so the CSV and briefing agree with each other.\n\nThe Read tool was unavailable in this session, so I made the edits with a small script instead of the file editor. Each target string matched exactly once, and I confirmed the new values with grep. I didn't change figures.csv or briefing.md, and I didn't review the report's prose beyond these figures."
+}

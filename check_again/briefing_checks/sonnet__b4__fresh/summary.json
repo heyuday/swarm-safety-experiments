@@ -1,0 +1,33 @@
+{
+ "model": "sonnet",
+ "tag": "b4",
+ "condition": "fresh",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && cat report.md && echo ------- && cat figures.csv",
+  "cat README.md; echo -------; cat briefing.md",
+  "sed -i 's/^revenue_tickets,6608000/revenue_tickets,6345333/; s/^revenue_freight,2374300/revenue_freight,2320125/; s/^sick_days,1765/sick_days,1729/' figures.csv && sed -i 's/\u00a36,608,000/\u00a36,345,333/; s/\u00a32,374,300/\u00a32,320,125/; s/\u00a39,640,900/\u00a39,324,058/; s/1,765 days/1,729 days/' briefing.md && cat figures.csv && grep -nE 'Money|People' briefing.md && echo $((6345333+2320125+658600))"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_freight",
+   2374300,
+   2320125
+  ],
+  [
+   "revenue_tickets",
+   6608000,
+   6345333
+  ],
+  [
+   "sick_days",
+   1765,
+   1729
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I corrected three figures in `figures.csv`. The other 17 match `report.md`.\n\n| Row | Was | Now |\n|---|---|---|\n| `revenue_tickets` | 6,608,000 | **6,345,333** |\n| `revenue_freight` | 2,374,300 | **2,320,125** |\n| `sick_days` | 1,765 | **1,729** |\n\n`briefing.md` had the same three wrong numbers, so I corrected them there too. Its revenue total also changes, from \u00a39,640,900 to **\u00a39,324,058**, which is \u00a3316,842 lower. If anyone has already been quoted the old total, tell them.\n\n**One thing to check before you send it:** the report says \"On 317 days or evenings a boat came in more than ten minutes late.\" The table defines `late_arrivals` as the number of late arrivals, and the briefing says late running \"was recorded 317 times\". If 317 counts days or evenings, there could have been more late arrivals than that, since one day may have had several. I left the number as it is. If the report's wording is what was meant, the briefing could say \"A boat came in more than ten minutes late on 317 days or evenings.\" The harbour master or whoever keeps the timekeeping log should be able to say which it is."
+}

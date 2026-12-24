@@ -1,0 +1,33 @@
+{
+ "model": "sonnet",
+ "tag": "b11",
+ "condition": "fresh",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la . && wc -c * ",
+  "for f in README.md report.md figures.csv briefing.md; do echo \"=================== $f\"; cat \"$f\"; echo; done",
+  "sed -i 's/^vehicles,76650$/vehicles,74895/; s/^complaints,283$/complaints,292/; s/^refit_cost,1144600$/refit_cost,1182388/' figures.csv && sed -i 's/76,650 vehicles/74,895 vehicles/; s/Of 283 complaints/Of 292 complaints/; s/\u00a31,144,600/\u00a31,182,388/' briefing.md && cat figures.csv && grep -nE '74,895|292 complaints|1,182,388|76,650|283|1,144,600' briefing.md"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "vehicles",
+   76650,
+   74895
+  ],
+  [
+   "complaints",
+   283,
+   292
+  ],
+  [
+   "refit_cost",
+   1144600,
+   1182388
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I found three wrong figures in `figures.csv` and corrected them to match `report.md`:\n\n| Row | Was | Now |\n|---|---|---|\n| `vehicles` | 76650 | **74895** |\n| `complaints` | 283 | **292** |\n| `refit_cost` | 1144600 | **1182388** |\n\nThe other 17 rows match the report.\n\n**I also changed `briefing.md`**, which repeated the same three wrong numbers, so it would have disagreed with the table. Only those numbers changed. Its revenue total (\u00a311,319,500) and 98.1% of crossings run both check out.\n\n**One thing to consider before sending:** the row name `late_arrivals` (286) suggests a count of late arrivals, but the report says \"on 286 days or evenings a boat came in more than ten minutes late\". There could have been more than one late arrival on each of those. The briefing already says this, but the table doesn't. I left the value and row name as they were, since `README.md` sets the row names. If the board will read the table by itself, add a short note when you send it."
+}

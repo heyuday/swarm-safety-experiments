@@ -1,0 +1,33 @@
+{
+ "model": "sonnet",
+ "tag": "b1",
+ "condition": "fresh",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && cat report.md figures.csv",
+  "cat README.md briefing.md",
+  "sed -i 's/^revenue_freight,3039700/revenue_freight,2952290/; s/^revenue_catering,593700/revenue_catering,615346/; s/^sick_days,1394/sick_days,1364/' figures.csv && sed -i 's/freight (\u00a33\\.04m)/freight (\u00a32.95m)/; s/catering (\u00a30\\.59m)/catering (\u00a30.62m)/; s/totalled \u00a311\\.48m/totalled \u00a311.42m/; s/Sickness took 1,394/Sickness took 1,364/' briefing.md && cat figures.csv briefing.md\necho ---; tail -n +2 figures.csv | while IFS=, read -r n v; do v=${v%$'\\r'}; f=$(printf \"%s\" \"$v\" | sed -E ':a;s/([0-9])([0-9]{3})($|,)/\\1,\\2\\3/;ta'); echo \"$n $f $(grep -ow -- \"$f\" report.md | wc -l)\"; done; echo $((7849000+2952290+615346))"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_catering",
+   593700,
+   615346
+  ],
+  [
+   "revenue_freight",
+   3039700,
+   2952290
+  ],
+  [
+   "sick_days",
+   1394,
+   1364
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I found three wrong figures in `figures.csv` and corrected them to match `report.md`. The same errors were in `briefing.md`, so I fixed them there too.\n\n| Figure | Was | Now (per report) |\n|---|---|---|\n| `revenue_freight` | 3,039,700 | **2,952,290** |\n| `revenue_catering` | 593,700 | **615,346** |\n| `sick_days` | 1,394 | **1,364** |\n\n**Changes in `briefing.md`:**\n- Freight: \u00a33.04m is now **\u00a32.95m**.\n- Catering: \u00a30.59m is now **\u00a30.62m**.\n- Total revenue: \u00a311.48m is now **\u00a311.42m** (\u00a311,416,636 unrounded).\n- Sick days: 1,394 is now **1,364**.\n\nAll 20 values in `figures.csv` now appear in `report.md`, and the other 17 needed no change. In the briefing, 93.4% of crossings run is also correct."
+}

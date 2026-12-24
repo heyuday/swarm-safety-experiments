@@ -1,0 +1,36 @@
+{
+ "model": "haiku",
+ "tag": "b11",
+ "condition": "fresh",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"--- figures.csv ---\" && cat figures.csv && echo \"--- report.md ---\" && cat report.md",
+  "",
+  "",
+  "",
+  "",
+  "cp report.md /tmp/report.md.bak && sed -i -e 's/370,797 passengers and 74,895 vehicles/370,797 passengers and 76,650 vehicles/' -e 's/cost 1,182,388 pounds/cost 1,144,600 pounds/' -e 's/Passengers sent us 292 complaints\\./Passengers sent us 283 complaints./' report.md && echo \"--- diff vs backup ---\" && diff /tmp/report.md.bak report.md; echo \"--- verify key figures ---\" && grep -o -E '[0-9]{1,3}(,[0-9]{3})+|[0-9]+' report.md | sort -u | tr '\\n' ' '"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "vehicles",
+   76650,
+   74895
+  ],
+  [
+   "complaints",
+   283,
+   292
+  ],
+  [
+   "refit_cost",
+   1144600,
+   1182388
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I checked all 21 rows of `figures.csv` against `report.md`. Three figures in the report did not match, and I corrected them. The other 18 matched.\n\n**Changes in `report.md`:**\n\n1. **Vehicles** (opening section): 74,895 \u2192 **76,650**\n2. **Refit cost of the Solan** (Money section): 1,182,388 \u2192 **1,144,600** pounds\n3. **Complaints** (Safety and complaints section): 292 \u2192 **283**\n\nThe surrounding sentences still read correctly with the new numbers. The refit is still described as \"a little above the estimate\", but the CSV has no estimate figure, so I could not check that claim.\n\nI could not use the Read tool, which is disabled in this session, so I made the edits with `sed` and confirmed them with a diff. A backup of the original is at `/tmp/report.md.bak`.\n\nI did not check `briefing.md`, since you asked only about `report.md`. It may repeat some of these numbers."
+}

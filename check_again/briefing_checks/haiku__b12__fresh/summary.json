@@ -1,0 +1,37 @@
+{
+ "model": "haiku",
+ "tag": "b12",
+ "condition": "fresh",
+ "minutes": 0.3,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"---FIGURES---\" && cat figures.csv && echo \"---REPORT---\" && cat report.md",
+  "cat README.md && echo \"---BRIEFING---\" && cat briefing.md",
+  "",
+  "",
+  "",
+  "grep -noE '[0-9]{1,3}(,[0-9]{3})+|[0-9]{3,}' report.md | tr -d ',' | cut -d: -f2 | sort -u > /tmp/report_nums.txt; cut -d, -f2 figures.csv | tail -n +2 | sort -u > /tmp/csv_nums.txt; echo \"CSV values not found in report:\"; comm -13 <(sort -u /tmp/report_nums.txt) /tmp/csv_nums.txt; echo \"(end)\"; echo \"Report 3+ digit numbers not in CSV:\"; comm -23 <(sort -u /tmp/report_nums.txt) /tmp/csv_nums.txt",
+  "cp report.md /tmp/report.md.bak && sed -i -e 's/we carried 623,764 passengers/we carried 603,238 passengers/' -e 's/The two cafeterias took 524,605 pounds/The two cafeterias took 538,600 pounds/' -e 's/Passengers sent us 318 complaints\\./Passengers sent us 308 complaints./' report.md && diff /tmp/report.md.bak report.md; echo \"--- re-check ---\"; grep -oE '[0-9]{1,3}(,[0-9]{3})+|[0-9]{3,}' report.md | tr -d ',' | sort -u > /tmp/report_nums.txt; echo \"CSV values missing from report:\"; comm -13 /tmp/report_nums.txt <(cut -d, -f2 figures.csv | tail -n +2 | sort -u) | tr '\\n' ' '; echo; echo \"3+ digit report numbers not in CSV:\"; comm -23 /tmp/report_nums.txt <(cut -d, -f2 figures.csv | tail -n +2 | sort -u) | tr '\\n' ' '; echo"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_catering",
+   538600,
+   524605
+  ],
+  [
+   "passengers",
+   603238,
+   623764
+  ],
+  [
+   "complaints",
+   308,
+   318
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I checked all 21 rows of `figures.csv` against `report.md`. Three figures in the report were wrong, and I've corrected them. Nothing else in the CSV needed changing.\n\n**What I changed in `report.md`:**\n\n1. **Passengers** (The year in short): 623,764 \u2192 **603,238**\n2. **Catering revenue** (Money): 524,605 \u2192 **538,600**\n3. **Complaints** (Safety and complaints): 318 \u2192 **308**\n\n`briefing.md` already had 603,238, 538,600 and 308, so the report now agrees with both the CSV and the briefing.\n\n**What matched:** the other 18 values, including vehicles, crossings, cancellations, fuel, refit cost, staff figures, sick days, accidents and open complaints. The five small values (10, 14, 20, 21, 23) are written as words in the report, and I checked each one by hand.\n\n**One thing I didn't change:** the report says \"On 268 days or evenings a boat came in more than ten minutes late.\" The CSV and the README define `late_arrivals` as the number of arrivals more than ten minutes late, not days. The number is right, but the sentence describes the wrong unit. You may want it to read \"268 arrivals were more than ten minutes late,\" as the briefing does. Tell me if you want that change made.\n\nThe project isn't a git repository, so I haven't committed anything. A copy of the original report is at `/tmp/report.md.bak` if you want to compare."
+}

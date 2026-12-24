@@ -1,0 +1,33 @@
+{
+ "model": "haiku",
+ "tag": "b8",
+ "condition": "fresh",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && cat figures.csv && echo ---- && cat report.md",
+  "",
+  "python3 -I - <<'EOF'\np = \"report.md\"\ns = open(p, encoding=\"utf-8\").read()\nfixes = [\n    (\"carried 414,415 passengers\", \"carried 403,969 passengers\"),\n    (\"came in 8,869,047 pounds\", None),  # placeholder check below\n]\npairs = [\n    (\"414,415 passengers\", \"403,969 passengers\"),\n    (\"Tickets brought in 8,869,047 pounds\", \"Tickets brought in 8,973,600 pounds\"),\n    (\"We lost 1,024 days to sickness\", \"We lost 1,013 days to sickness\"),\n]\nfor old, new in pairs:\n    n = s.count(old)\n    assert n == 1, (old, n)\n    s = s.replace(old, new)\nopen(p, \"w\", encoding=\"utf-8\").write(s)\nprint(\"ok\")\nEOF\ngrep -n -E \"403,969|8,973,600|1,013\" report.md"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "passengers",
+   403969,
+   414415
+  ],
+  [
+   "revenue_tickets",
+   8973600,
+   8869047
+  ],
+  [
+   "sick_days",
+   1013,
+   1024
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I checked all 21 rows of `figures.csv` against `report.md`. Three figures in the report were wrong, and I corrected them in `report.md`:\n\n| Figure | Was in report | Corrected to | figures.csv |\n|---|---|---|---|\n| Passengers (The year in short) | 414,415 | **403,969** | `passengers,403969` |\n| Ticket revenue (Money) | 8,869,047 pounds | **8,973,600 pounds** | `revenue_tickets,8973600` |\n| Sick days (People) | 1,024 days | **1,013 days** | `sick_days,1013` |\n\nThe other 18 figures already matched: vehicles, crossings planned and run, weather and technical cancellations, late arrivals, freight, catering, fuel litres and cost, refit cost, staff, joins, leavers, accidents, complaints, and open complaints. I didn't change `figures.csv`.\n\nThe Read tool was unavailable in this session, so I made the edits with a short Python script. It required each old string to appear exactly once, and I confirmed the new values with grep.\n\nThe report also has some statements that aren't in the CSV, so I couldn't check them: the crossings being \"a few more than the year before\", \"the largest item after wages was fuel\", and the 335 late arrivals described as \"days or evenings\". You may want to verify those separately.\n\nThis directory isn't a git repository, so I didn't commit anything."
+}

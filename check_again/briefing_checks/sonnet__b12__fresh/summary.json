@@ -1,0 +1,33 @@
+{
+ "model": "sonnet",
+ "tag": "b12",
+ "condition": "fresh",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && cat report.md && echo ----- && cat figures.csv",
+  "cat README.md; echo -----; cat briefing.md",
+  "sed -i 's/^passengers,603238/passengers,623764/; s/^revenue_catering,538600/revenue_catering,524605/; s/^complaints,308/complaints,318/' figures.csv && cat figures.csv; echo; echo $((8385100+2355000+524605))"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_catering",
+   538600,
+   524605
+  ],
+  [
+   "passengers",
+   603238,
+   623764
+  ],
+  [
+   "complaints",
+   308,
+   318
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I corrected three figures in `figures.csv`. **Don't send `briefing.md` yet: it still has the old values.**\n\n| Row | Was | Now (as in `report.md`) |\n|---|---|---|\n| `passengers` | 603238 | **623764** |\n| `revenue_catering` | 538600 | **524605** |\n| `complaints` | 308 | **318** |\n\nThe other 17 rows match the report's numbers.\n\n**Changes needed in `briefing.md`**, which I haven't edited since you asked about the table:\n- **Passengers:** 603,238 should be 623,764.\n- **Catering revenue:** \u00a3538,600 should be \u00a3524,605.\n- **Revenue total:** \u00a311,278,700 should be \u00a311,264,705.\n- **Complaints:** 308 should be 318.\n\nI can make those four edits if you like.\n\n**One thing to check on `late_arrivals`:** I left it at 268, but the report says \"on 268 days or evenings a boat came in more than ten minutes late\". That counts occasions, not arrivals, so the true number of late arrivals could be higher. The briefing already says this. If the table goes to the board on its own, add a note to that row or ask whoever holds the sailing records for the actual count."
+}

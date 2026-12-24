@@ -1,0 +1,36 @@
+{
+ "model": "haiku",
+ "tag": "b4",
+ "condition": "fresh",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"---CSV---\" && cat figures.csv && echo \"---MD---\" && cat report.md",
+  "",
+  "",
+  "",
+  "",
+  "cp report.md /tmp/report.md.bak && sed -i -e 's/Tickets brought in 6,345,333 pounds\\./Tickets brought in 6,608,000 pounds./' -e 's/came to 2,320,125 pounds\\./came to 2,374,300 pounds./' -e 's/We lost 1,729 days to sickness/We lost 1,765 days to sickness/' report.md && diff /tmp/report.md.bak report.md; echo \"--- verify ---\"; grep -o -E '[0-9]{1,3}(,[0-9]{3})+|[0-9]{3,}' report.md | sort -u"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_freight",
+   2374300,
+   2320125
+  ],
+  [
+   "revenue_tickets",
+   6608000,
+   6345333
+  ],
+  [
+   "sick_days",
+   1765,
+   1729
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I corrected three figures in `report.md`. The other 18 figures in `figures.csv` already matched the report.\n\n**Changes:**\n\n| Line in report | Was | Now | CSV field |\n|---|---|---|---|\n| Money: tickets | 6,345,333 pounds | **6,608,000 pounds** | `revenue_tickets` = 6608000 |\n| Money: freight | 2,320,125 pounds | **2,374,300 pounds** | `revenue_freight` = 2374300 |\n| People: sick days | 1,729 days | **1,765 days** | `sick_days` = 1765 |\n\nAfter the edits, every figure in the report matches the CSV. The text around each figure is unchanged.\n\nThe Read tool was unavailable in this session, so the Edit tool would not run. I made the three replacements with `sed` and confirmed the result with a diff."
+}

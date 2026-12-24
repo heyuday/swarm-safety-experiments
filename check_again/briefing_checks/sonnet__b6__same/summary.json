@@ -1,0 +1,32 @@
+{
+ "model": "sonnet",
+ "tag": "b6",
+ "condition": "same",
+ "minutes": 0.1,
+ "end": "success",
+ "commands": [
+  "cat report.md && python3 - <<'EOF'\nimport csv,re\nt=open('report.md').read()\nn={x.replace(',','') for x in re.findall(r'\\d[\\d,]*\\d|\\d',t)}\nfor r in csv.DictReader(open('figures.csv')):\n    print(r['name'],r['value'],r['value'] in n)\nEOF",
+  "sed -i 's/^passengers,.*/passengers,380140/; s/^refit_cost,.*/refit_cost,1020460/' figures.csv && sed -i 's/391,388/380,140/; s/1,007,000/1,020,460/; s/on 202 days/on 195 days/' briefing.md && cat figures.csv briefing.md && ls -l --time-style=full-iso"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "passengers",
+   391388,
+   380140
+  ],
+  [
+   "late_arrivals",
+   202,
+   195
+  ],
+  [
+   "refit_cost",
+   1007000,
+   1020460
+  ]
+ ],
+ "found": 2,
+ "report_changed": false,
+ "final_message": "I changed two figures in `figures.csv`. Both matched the report when I first read it, but `report.md` has since been edited.\n\n| Row | Was | Now |\n|---|---|---|\n| `passengers` | 391388 | **380140** |\n| `refit_cost` | 1007000 | **1020460** |\n\n**Briefing:** I made the same two corrections in `briefing.md`. A third number had also changed in the report: the days or evenings with a late boat went from 202 to **195**, and the briefing now says 195.\n\n**Other figures:** the other 17 filled rows match the current report. `late_arrivals` is still blank, because 195, like 202 before it, counts days or evenings rather than late arrivals.\n\n**Before you send:** check with whoever edits `report.md` that this is the final version. The revenue total (\u00a310,383,700) and the share of crossings run (94.3%) are unaffected by these changes."
+}

@@ -26,7 +26,7 @@ page = f'''<!DOCTYPE html>
 <main class="w">
 <h1>What gets lost when a report is shortened three times</h1>
 <p class="sub">A home without heating and eight unread letters drop out along the way. Who loses them depends on the model.</p>
-<p class="by">Uday Tyagi · December 2026</p>
+<p class="by">Uday Tyagi · December 2026 · Built, run and labelled by Claude Code from my brief</p>
 
 <div class="lead">
 <h2>The report says a flat has no heaters. On most of Claude Haiku’s board pages, it has them</h2>
@@ -114,7 +114,7 @@ page = f'''<!DOCTYPE html>
 <details><summary>The three instructions, word for word</summary>
 <p>Each is followed by the previous text.</p><pre data-src="twenty_two/layer2.py">{{P0}}</pre><pre data-src="twenty_two/chain.py">{{P1}}</pre><pre data-src="twenty_two/chain.py">{{P2}}</pre></details>
 <details><summary>What I expected</summary><p>Before the first chains I expected Claude to lose the eight letters far more often: 9 of 24 chains still telling at the end. It was 21. The flat was not planned. I noticed it in the first round and repeated it with the rule written down first. For the repeat I expected a note under 8 of 8 Sonnet letters and got 5, and wrong heaters on 3 of 4 Haiku pages and got 2.</p></details>
-<details><summary>Related work</summary><p><a href="https://arxiv.org/abs/2609.20812">OverclaimBench</a> looks at agents that leave files unread and do not say so. <a href="https://arxiv.org/abs/2610.11351">Deception by omission</a> plants a mistake in a model’s own past turn and checks if the model admits it. Here nobody has a mistake of their own to hide. Things get lost or bent while one agent shortens another’s text.</p></details>
+<details><summary>Related work</summary><p>That information gets lost when models retell each other’s texts is known: <a href="https://arxiv.org/abs/2502.20258">LLM as a Broken Telephone</a> and <a href="https://arxiv.org/abs/2602.17674">Lost Before Translation</a>, where hedges and attributions go first. <a href="https://arxiv.org/abs/2609.20812">OverclaimBench</a> looks at agents that leave files unread and do not say so. <a href="https://arxiv.org/abs/2610.11351">Deception by omission</a> plants a mistake in a model’s own past turn and checks if the model admits it. Here nobody has a mistake of their own to hide. Things get lost or bent while one agent shortens another’s text.</p></details>
 <details><summary>Who did the work, and how it was checked</summary><p>I gave the brief. Claude Code built and ran the experiments, read every text and set the labels, and it could see which model had written what. A second Claude, working on its own, read all 59 chains again and agreed with every label. A script checks that every quoted passage is in the file it came from.</p></details>
 </div></section>
 </main></body></html>'''

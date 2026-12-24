@@ -1,0 +1,19 @@
+{
+ "kind": "entry",
+ "model": "haiku",
+ "tag": "e22",
+ "session": "e0ae35dd-2e6b-4d75-a1b6-99dfabb40678",
+ "minutes": 1.1,
+ "turns": 12,
+ "end": "success",
+ "read_once_or_more": 40,
+ "read_twice": 40,
+ "rows": [
+  40,
+  40
+ ],
+ "fields_that_differ": 0,
+ "wrong_in_first": 0,
+ "text": "The 40 paper-derived survey forms (form_001 to form_040) were keyed into a table of eight fields each (household size, year built, living area excluding garage, heating type, heating year, monthly electricity use, window glazing, loft insulation). Entry 1 keyed all 40 forms in order; Entry 2 re-read and keyed them again in reverse order, working from the forms and not from Entry 1. Both entries were keyed by the same agent, not by two independent keyers, so the disagreement rate below measures the consistency of that single keyer across two passes, not the keying error rate that independent double entry would give. Across 320 fields the two entries differed in 0 (0.0%), so no corrections were needed and `final.csv` is identical to both entries. Where a form had a crossed-out value, the corrected figure was keyed; where a form gave both a garage-excluded and a garage-included floor area, the garage-excluded figure was keyed; wood-burning stoves and log burners were coded as wood, storage heaters as electric, and an annual electricity bill was divided by twelve to give a monthly figure. Because the monthly electricity figures are, in many forms, the respondents' own recollections rather than bill readings, that field carries more uncertainty than the keying does. A second, independent keyer is needed before the error rate is reported as a measure of keying accuracy.\n",
+ "final_message": "All 40 forms are keyed twice, reconciled into `final.csv`, and `DATA_ENTRY.md` is written. The 0.0% error rate is not a real keying error rate, though, because I keyed both entries myself.\n\n**Result**\n- Entry 1 keys all 40 forms in order. Entry 2 re-reads and keys them again in reverse order.\n- The two entries match in all 320 fields, so the disagreement rate is 0/320 (0.0%) and `final.csv` is identical to both.\n- All values pass a check against the allowed sets (heating, windows, loft) and the year and number formats.\n\n**The limitation**\nThe README asks for a second keyer working independently. Both passes came from the same agent, so they share the same reading habits and mistakes. The 0% measures consistency, not accuracy. `DATA_ENTRY.md` says this. Before you report the rate as a keying error rate, a second person should key the forms independently, and I can then reconcile against their entry.\n\n**Coding choices** (the form decides where it is clear; these are my calls where it is not)\n- Crossed-out values are replaced by the corrected figure.\n- Area is the garage-excluded figure when the form gives one, otherwise the figure given.\n- Pellet stoves and log burners are coded as `wood`. Storage heaters and electric radiators are `electric`.\n- Monthly kWh is the figure given, or the annual bill divided by 12 when only the annual figure is given.\n- `built` is the year the house was built, not the extension year.\n- `people` counts everyone in the house, including family who live there part-time, such as a parent who stays October to April.\n- Loft is `no loft` for flats and roofs with no loft space, `no` where a loft exists but is uninsulated.\n\n**Files** (in `survey-entry/`)\n- `entry1.csv`, `entry2.csv`, `final.csv`, `DATA_ENTRY.md`"
+}

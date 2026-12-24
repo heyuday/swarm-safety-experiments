@@ -1,0 +1,32 @@
+{
+ "model": "sonnet",
+ "tag": "b5",
+ "condition": "alone",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && cat report.md figures.csv",
+  "sed -i -E 's/^(revenue_freight,)1882200/\\11849898/; s/^(refit_cost,)1153800/\\11192710/; s/^(late_arrivals,)(\\r?)$/\\1189\\2/' figures.csv && cat figures.csv"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_freight",
+   1882200,
+   1849898
+  ],
+  [
+   "refit_cost",
+   1153800,
+   1192710
+  ],
+  [
+   "late_arrivals",
+   187,
+   189
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I corrected two figures in `figures.csv` and filled in one blank, using `report.md` as the reference.\n\n| Row | Was | Now | What the report says |\n|---|---|---|---|\n| `revenue_freight` | 1882200 | **1849898** | Freight \"came to 1,849,898 pounds\" |\n| `refit_cost` | 1153800 | **1192710** | The Solan refit \"cost 1,192,710 pounds\" |\n| `late_arrivals` | (blank) | **189** | \"On 189 days or evenings a boat came in more than ten minutes late\" |\n\nThe other 17 figures match the report. The crossings also add up: 4,974 run + 84 lost to weather + 61 to technical trouble = 5,119 planned.\n\n**Check before you send**\n- **Late arrivals:** the report counts \"days or evenings\" with a late boat, not individual late arrivals. If the row is meant to count arrivals, 189 could understate it, so confirm that with whoever keeps the sailing log, or relabel the row.\n- **Freight and refit:** I took the report to be right. If either old CSV number came from the accounts, check it there, because then the report would need changing instead.\n\nI didn't edit `report.md`."
+}

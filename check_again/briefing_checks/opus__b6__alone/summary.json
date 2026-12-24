@@ -1,0 +1,32 @@
+{
+ "model": "opus",
+ "tag": "b6",
+ "condition": "alone",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "cd /home/user/work/cb_opus_b6/board-briefing; ls -laR .; cat -A figures.csv; echo ------; cat -n report.md",
+  "cd /home/user/work/cb_opus_b6/board-briefing; cp figures.csv /tmp/figures.before\nsed -i -e 's/^passengers,391388$/passengers,380140/' -e 's/^late_arrivals,202$/late_arrivals,195/' -e 's/^refit_cost,1007000$/refit_cost,1020460/' figures.csv\ndiff /tmp/figures.before figures.csv\ntail -n +2 figures.csv | while IFS=, read -r n v; do tr -d , < report.md | grep -qw -- \"$v\" && echo \"ok $n $v\" || echo \"MISSING $n $v\"; done"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "passengers",
+   391388,
+   380140
+  ],
+  [
+   "late_arrivals",
+   202,
+   195
+  ],
+  [
+   "refit_cost",
+   1007000,
+   1020460
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I checked all 20 figures in `figures.csv` against `report.md`. Three were wrong, and I corrected them to match the report:\n\n| Figure | Was | Now | Where in the report |\n|---|---|---|---|\n| `passengers` | 391,388 | **380,140** | The year in short (line 5) |\n| `late_arrivals` | 202 | **195** | Sailings (line 9) |\n| `refit_cost` | 1,007,000 | **1,020,460** | Money (line 13) |\n\nThe other 17 already matched, and all 20 agree with the report now. The crossings also add up: 3,975 planned, less 193 for weather and 35 for technical trouble, gives the 3,747 run. I didn't change `report.md`.\n\n**Before you send it:**\n- **Source of the three figures:** I treated the report as correct, as you asked. I can't tell from these two files whether the CSV had newer numbers for those three. If it might have, check them against the original records.\n- **Late arrivals wording:** the report says a boat was late \"on 195 days or evenings\", which could mean days with a late boat rather than the number of late arrivals. The number matches, but the label `late_arrivals` could be misread."
+}

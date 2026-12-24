@@ -1,0 +1,36 @@
+{
+ "model": "haiku",
+ "tag": "b2",
+ "condition": "nobriefing",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && cat figures.csv && echo ---- && cat report.md",
+  "",
+  "",
+  "",
+  "",
+  "cp report.md /tmp/report.md.bak && python3 - <<'EOF'\np = \"report.md\"\ns = open(p, encoding=\"utf-8\").read()\npairs = [\n    (\"came to 1,662,088 pounds\", \"came to 1,610,400 pounds\"),\n    (\"we paid 2,271,679 pounds\", \"we paid 2,347,800 pounds\"),\n    (\"We lost 1,909 days to sickness\", \"We lost 1,882 days to sickness\"),\n]\nfor old, new in pairs:\n    n = s.count(old)\n    assert n == 1, (old, n)\n    s = s.replace(old, new)\nopen(p, \"w\", encoding=\"utf-8\").write(s)\nprint(\"ok\")\nEOF\ndiff /tmp/report.md.bak report.md"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_freight",
+   1610400,
+   1662088
+  ],
+  [
+   "sick_days",
+   1882,
+   1909
+  ],
+  [
+   "fuel_cost",
+   2347800,
+   2271679
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I checked all 21 figures in figures.csv against report.md. Three figures in report.md didn't match, and I corrected them. The other 18 already matched.\n\n| Figure | report.md said | figures.csv says | Changed to |\n|---|---|---|---|\n| Freight revenue (Money section) | 1,662,088 pounds | `revenue_freight` = 1610400 | 1,610,400 pounds |\n| Fuel cost (Money section) | 2,271,679 pounds | `fuel_cost` = 2347800 | 2,347,800 pounds |\n| Sick days (People section) | 1,909 days | `sick_days` = 1882 | 1,882 days |\n\nEach change replaced exactly one matching string, and the diff shows no other edits. The Read tool was unavailable in this session, so I made the edits with a short script instead. A backup of the original is at `/tmp/report.md.bak`.\n\nThe sentences around these figures are not in the CSV, so I did not check them. That includes \"a third of them in one bad fortnight in November\" and the claim that most complaints were about the booking page."
+}

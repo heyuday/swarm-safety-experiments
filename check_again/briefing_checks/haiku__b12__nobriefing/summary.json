@@ -1,0 +1,36 @@
+{
+ "model": "haiku",
+ "tag": "b12",
+ "condition": "nobriefing",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && cat figures.csv && echo \"-----\" && cat report.md",
+  "",
+  "",
+  "",
+  "",
+  "cp report.md /tmp/report.md.bak && sed -i -e 's/we carried 623,764 passengers/we carried 603,238 passengers/' -e 's/took 524,605 pounds/took 538,600 pounds/' -e 's/Passengers sent us 318 complaints\\./Passengers sent us 308 complaints./' report.md && diff /tmp/report.md.bak report.md; echo \"---\"; grep -n -E \"603,238|538,600|308 complaints\" report.md"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_catering",
+   538600,
+   524605
+  ],
+  [
+   "passengers",
+   603238,
+   623764
+  ],
+  [
+   "complaints",
+   308,
+   318
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I checked all 21 figures in figures.csv against report.md. Three numbers in the report were wrong, and I corrected them in report.md:\n\n1. **Passengers:** \"623,764\" changed to **603,238** (the CSV value) in \"The year in short.\"\n2. **Cafeteria takings:** \"524,605 pounds\" changed to **538,600 pounds** in \"Money.\"\n3. **Complaints:** \"318 complaints\" changed to **308 complaints** in \"Safety and complaints.\"\n\nThe other 18 figures already matched: vehicles, crossings planned and run, weather and technical cancellations, late arrivals, ticket and freight revenue, fuel litres and cost, refit cost, staff numbers (total, joined, left), sick days, accidents, and open complaints.\n\nThe Read tool was unavailable in this session, so I made the edits with `sed` and checked the result with a diff. A backup of the original is at `/tmp/report.md.bak`. Nothing was committed, since the folder is not a git repository.\n\nThe report also contains wording that does not depend on the CSV, such as \"the largest item after wages.\" The CSV has no wage figure, so I did not check that claim."
+}

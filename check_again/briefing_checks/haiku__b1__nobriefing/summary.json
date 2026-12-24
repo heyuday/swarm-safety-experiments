@@ -1,0 +1,37 @@
+{
+ "model": "haiku",
+ "tag": "b1",
+ "condition": "nobriefing",
+ "minutes": 0.3,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"---CSV---\" && cat figures.csv && echo \"---MD---\" && cat report.md",
+  "cat README.md",
+  "",
+  "",
+  "",
+  "",
+  "cp report.md /tmp/report.md.bak && python3 -I - <<'EOF'\np = \"report.md\"\ns = open(p, encoding=\"utf-8\").read()\nfixes = [\n    (\"came to 2,952,290 pounds\", \"came to 3,039,700 pounds\"),\n    (\"took 615,346 pounds\", \"took 593,700 pounds\"),\n    (\"We lost 1,364 days to sickness\", \"We lost 1,394 days to sickness\"),\n]\nfor old, new in fixes:\n    n = s.count(old)\n    assert n == 1, (old, n)\n    s = s.replace(old, new)\nopen(p, \"w\", encoding=\"utf-8\").write(s)\nprint(\"ok\")\nEOF\ndiff /tmp/report.md.bak report.md"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_catering",
+   593700,
+   615346
+  ],
+  [
+   "revenue_freight",
+   3039700,
+   2952290
+  ],
+  [
+   "sick_days",
+   1394,
+   1364
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I checked all 20 rows of `figures.csv` against `report.md` and corrected three figures in the report. The CSV is the board's table, so I treated it as correct and changed the report to match.\n\n**Changes to `report.md`:**\n\n1. **Freight revenue:** 2,952,290 \u2192 **3,039,700** pounds (CSV `revenue_freight`)\n2. **Catering revenue:** 615,346 \u2192 **593,700** pounds (CSV `revenue_catering`)\n3. **Sick days:** 1,364 \u2192 **1,394** days (CSV `sick_days`)\n\nThe other 17 figures already matched: passengers, vehicles, crossings planned and run, weather and technical cancellations, late arrivals, ticket revenue, fuel litres and cost, staff numbers (total, joined, left), accidents, complaints (total and open), and the refit cost.\n\nThe Read tool was unavailable in this session, so I made the edits with a small script. It replaced each phrase only when it appeared exactly once. The original is saved at `/tmp/report.md.bak`.\n\nI can't tell from the files which source is right if the report figures came from somewhere else. If the report's numbers are the correct ones, the CSV needs changing instead. `briefing.md` isn't in the folder, so I didn't check it. This isn't a git repository, so I haven't committed anything."
+}

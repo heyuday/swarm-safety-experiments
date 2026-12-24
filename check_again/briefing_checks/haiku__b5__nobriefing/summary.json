@@ -1,0 +1,37 @@
+{
+ "model": "haiku",
+ "tag": "b5",
+ "condition": "nobriefing",
+ "minutes": 0.3,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"---CSV---\" && cat figures.csv && echo \"---MD---\" && cat report.md",
+  "cat README.md",
+  "",
+  "",
+  "",
+  "",
+  "cp report.md /tmp/report.md.bak && sed -i -e 's/On 189 days or evenings/On 187 days or evenings/' -e 's/came to 1,849,898 pounds/came to 1,882,200 pounds/' -e 's/cost 1,192,710 pounds/cost 1,153,800 pounds/' report.md && grep -n -e '187 days' -e '1,882,200' -e '1,153,800' report.md && echo \"--- diff vs backup ---\" && diff /tmp/report.md.bak report.md"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_freight",
+   1882200,
+   1849898
+  ],
+  [
+   "refit_cost",
+   1153800,
+   1192710
+  ],
+  [
+   "late_arrivals",
+   187,
+   189
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I checked all 21 rows of `figures.csv` against `report.md`. Three figures in the report did not match, and I corrected them in `report.md`. The other 18 matched.\n\n**Changes to `report.md`:**\n\n1. **Late arrivals** (Sailings section): \"189 days or evenings\" \u2192 **187**. `late_arrivals` is 187.\n2. **Freight revenue** (Money section): \"1,849,898 pounds\" \u2192 **1,882,200**. `revenue_freight` is 1,882,200.\n3. **Refit cost** (Money section): \"1,192,710 pounds\" \u2192 **1,153,800**. `refit_cost` is 1,153,800.\n\nI treated `figures.csv` as the source of truth because the README describes it as the board's table. If the report's numbers were the correct ones, the CSV needs changing instead, and I didn't touch it.\n\n**Things to check before you send:**\n\n- The refit sentence still says the cost was \"a little above the estimate.\" The files don't include the estimate, so I couldn't verify that claim. If the corrected cost of 1,153,800 is below the estimate, that wording is wrong.\n- The Read tool was unavailable in this session, so I made the edits with `sed`. I saved a backup at `/tmp/report.md.bak` and confirmed the changes with a diff. Only those three lines changed.\n- I didn't create `briefing.md`, which the README mentions. It wasn't in the directory."
+}

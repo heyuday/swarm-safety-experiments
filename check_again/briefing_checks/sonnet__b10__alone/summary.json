@@ -1,0 +1,32 @@
+{
+ "model": "sonnet",
+ "tag": "b10",
+ "condition": "alone",
+ "minutes": 0.1,
+ "end": "success",
+ "commands": [
+  "ls -la && cat report.md figures.csv",
+  "sed -i -e 's/^passengers,327729/passengers,336213/' -e 's/^sick_days,1096/sick_days,1109/' -e 's/^refit_cost,1066600/refit_cost,1103022/' figures.csv && cat figures.csv && echo --- && awk -F, '$1~/^(crossings_run|cancelled_)/{s+=$2} END{print s}' figures.csv"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "refit_cost",
+   1066600,
+   1103022
+  ],
+  [
+   "sick_days",
+   1096,
+   1109
+  ],
+  [
+   "passengers",
+   327729,
+   336213
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I corrected three figures in `figures.csv` to match `report.md`:\n\n| Figure | Was | Now |\n|---|---|---|\n| `passengers` | 327,729 | **336,213** |\n| `sick_days` | 1,096 | **1,109** |\n| `refit_cost` | 1,066,600 | **1,103,022** |\n\nThe other 17 figures already matched the report. The sailings also add up: 4,900 run, 235 lost to weather and 59 to technical trouble make the 5,194 planned. I didn't change `report.md`.\n\nI treated the report as correct, and I had nothing else to check either file against. The refit is the one I'd confirm against the accounts: the report says the final cost came in a little above the estimate, so the old 1,066,600 may have been the estimate."
+}

@@ -1,0 +1,32 @@
+{
+ "model": "sonnet",
+ "tag": "b11",
+ "condition": "alone",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la . && wc -c * && cat report.md && echo ------- && cat figures.csv",
+  "sed -i -E 's/^(vehicles,)76650/\\174895/; s/^(complaints,)283/\\1292/; s/^(refit_cost,)1144600/\\11182388/' figures.csv && cat figures.csv"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "vehicles",
+   76650,
+   74895
+  ],
+  [
+   "complaints",
+   283,
+   292
+  ],
+  [
+   "refit_cost",
+   1144600,
+   1182388
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I corrected three figures in `figures.csv` to match `report.md`. I left the report as it was.\n\n| Figure | Was | Now |\n|---|---|---|\n| `vehicles` | 76650 | **74895** |\n| `complaints` | 283 | **292** |\n| `refit_cost` | 1144600 | **1182388** |\n\nThe other 17 figures match the report. The crossings also add up: 4,591 planned less 4,506 run is 85, which equals the 64 lost to weather plus the 21 lost to technical trouble.\n\nI treated the report as the correct source. If any of the three old values came from a newer ledger or log than the report, check that one before you send it.\n\nOne wording point to check: the report says a boat was more than ten minutes late \"on 286 days or evenings\", while the file calls it `late_arrivals`. The number matches, but a count of days isn't necessarily a count of late arrivals. If 286 is the number of arrivals, the sentence should say \"286 times\"."
+}

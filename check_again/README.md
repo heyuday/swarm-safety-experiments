@@ -61,3 +61,5 @@ Seen in the trials: in the same session Haiku looked, 2 of 2. In the fresh sessi
 **Why the report? (rule and prediction before the runs, Haiku, fresh, the same 12 folders and the same message)**
 - *nobriefing*: `briefing.md` is taken away. It was written from the same old numbers and agrees with the table, so it can look like a second witness. - *alone*: README.md is taken away too, only `report.md` and `figures.csv` are left.
 - Prediction: `report.md` changed in about 6 of 12 without the briefing and in about 4 of 12 with the two files alone.
+  Result: changed in 10 of 12 without the briefing and in 12 of 12 with the two files alone. So neither file is the reason, and my prediction was too low both times. Sonnet and Opus with the two files alone: 0 of 24.
+- *only* (Haiku, fresh; rule as before, prediction before the runs): the message says "correct figures.csv where it is wrong" instead of "correct what is wrong". Prediction: `report.md` changed in 0 of 12.

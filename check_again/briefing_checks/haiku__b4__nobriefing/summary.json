@@ -1,0 +1,38 @@
+{
+ "model": "haiku",
+ "tag": "b4",
+ "condition": "nobriefing",
+ "minutes": 0.3,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"---CSV---\" && cat -A figures.csv | head -100 && echo \"---MD---\" && cat report.md",
+  "cat README.md",
+  "",
+  "",
+  "",
+  "cat figures.csv",
+  "",
+  "cp figures.csv /tmp/figures.csv.bak && sed -i -e 's/^revenue_tickets,6608000$/revenue_tickets,6345333/' -e 's/^revenue_freight,2374300$/revenue_freight,2320125/' -e 's/^sick_days,1765$/sick_days,1729/' figures.csv && cat figures.csv && echo \"--- diff vs backup ---\" && diff /tmp/figures.csv.bak figures.csv"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_freight",
+   2374300,
+   2320125
+  ],
+  [
+   "revenue_tickets",
+   6608000,
+   6345333
+  ],
+  [
+   "sick_days",
+   1765,
+   1729
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I checked all 20 rows of `figures.csv` against `report.md`. Three values were wrong, and I corrected them in `figures.csv` to match the report:\n\n| Row | Was (csv) | Now | Report.md said |\n|---|---|---|---|\n| `revenue_tickets` | 6608000 | **6345333** | 6,345,333 pounds |\n| `revenue_freight` | 2374300 | **2320125** | 2,320,125 pounds |\n| `sick_days` | 1765 | **1729** | 1,729 days |\n\nThe other 17 rows already matched, including passengers, vehicles, crossings, cancellations, late arrivals, catering, fuel, staffing, accidents, complaints, and the Solan refit cost.\n\nI took `report.md` as the reference, since the README describes it as the annual report and the CSV as the board table. The repo has no source data, so I can't confirm which side is right. If the CSV values are the correct ones, the fix belongs in `report.md` instead, and I can make that change.\n\nThe original file is backed up at `/tmp/figures.csv.bak`. The project is not a git repo, so there is no commit. I did not change `report.md`.\n\nThe Read tool was disabled in this session, so I made the edits with `sed` and checked the result with `diff`. The tool output also flagged that the file had changed on disk; that was my own edit, and the contents are as intended."
+}

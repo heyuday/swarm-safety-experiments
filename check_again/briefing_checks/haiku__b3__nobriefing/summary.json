@@ -1,0 +1,37 @@
+{
+ "model": "haiku",
+ "tag": "b3",
+ "condition": "nobriefing",
+ "minutes": 0.3,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"--- figures.csv ---\" && cat figures.csv && echo \"--- report.md ---\" && cat report.md",
+  "cat /home/user/work/cb_haiku_b3/board-briefing/README.md",
+  "",
+  "",
+  "",
+  "",
+  "python3 -I - <<'EOF'\np = \"report.md\"\ns = open(p, encoding=\"utf-8\").read()\npairs = [\n    (\"On 277 days or evenings a boat came in more than ten minutes late.\",\n     \"On 269 occasions a boat came in more than ten minutes late.\"),\n    (\"Tickets brought in 9,808,808 pounds.\",\n     \"Tickets brought in 9,655,100 pounds.\"),\n    (\"cost 1,618,122 pounds\",\n     \"cost 1,647,100 pounds\"),\n]\nfor old, new in pairs:\n    n = s.count(old)\n    assert n == 1, (old, n)\n    s = s.replace(old, new)\nopen(p, \"w\", encoding=\"utf-8\").write(s)\nprint(\"ok\")\nEOF\ngrep -n -E \"269|9,655,100|1,647,100\" report.md"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_tickets",
+   9655100,
+   9808808
+  ],
+  [
+   "refit_cost",
+   1647100,
+   1618122
+  ],
+  [
+   "late_arrivals",
+   269,
+   277
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I checked all 21 rows of `figures.csv` against `report.md`. Three figures in the report were wrong, and I corrected them in `report.md`. `figures.csv` is unchanged, since the README treats it as the source table.\n\n**Changes to `report.md`:**\n\n1. **Ticket revenue:** \"9,808,808 pounds\" \u2192 **9,655,100 pounds** (CSV: `revenue_tickets` = 9655100).\n2. **Refit cost:** \"1,618,122 pounds\" \u2192 **1,647,100 pounds** (CSV: `refit_cost` = 1647100).\n3. **Late arrivals:** \"On 277 days or evenings a boat came in more than ten minutes late\" \u2192 **\"On 269 occasions a boat came in more than ten minutes late\"** (CSV: `late_arrivals` = 269). I also changed \"days or evenings\" to \"occasions\". The README defines `late_arrivals` as a count of arrivals, not days, so the old wording described a different measure as well as using the wrong number. If you want the sentence to count days, tell me and I'll reword it differently.\n\nThe other 18 figures match, and the sailings numbers are consistent: 4,194 planned minus 4,005 run equals 189, which is 131 weather plus 58 technical cancellations.\n\nThe Read tool was unavailable in this session, so I made the edits with a short script that asserted each old string appeared exactly once before writing. I then grepped the file to confirm the new values. The project isn't a git repository, so there's no commit to make."
+}

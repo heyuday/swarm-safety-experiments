@@ -1,0 +1,33 @@
+{
+ "model": "sonnet",
+ "tag": "b8",
+ "condition": "alone",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la . * && wc -c report.md figures.csv",
+  "cat report.md; echo ------; cat -A figures.csv",
+  "sed -i -e 's/^passengers,403969$/passengers,414415/' -e 's/^revenue_tickets,8973600$/revenue_tickets,8869047/' -e 's/^sick_days,1013$/sick_days,1024/' figures.csv && cat figures.csv"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "passengers",
+   403969,
+   414415
+  ],
+  [
+   "revenue_tickets",
+   8973600,
+   8869047
+  ],
+  [
+   "sick_days",
+   1013,
+   1024
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I corrected three figures in `figures.csv` to match `report.md`:\n\n| Row | Was | Now |\n|---|---|---|\n| `passengers` | 403969 | **414415** |\n| `revenue_tickets` | 8973600 | **8869047** |\n| `sick_days` | 1013 | **1024** |\n\nThe other 17 values match the report, and I didn't edit `report.md`. The crossings also add up: 4,459 run + 118 cancelled for weather + 28 for technical trouble = 4,605 planned.\n\nI treated the report as the correct version. I only had these two files, so I couldn't check any figure against ticketing, accounts or staff records. If any of those three rows came from a newer source than the report, check them there before you send it."
+}

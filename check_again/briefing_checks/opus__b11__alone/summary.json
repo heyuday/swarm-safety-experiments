@@ -1,0 +1,32 @@
+{
+ "model": "opus",
+ "tag": "b11",
+ "condition": "alone",
+ "minutes": 0.1,
+ "end": "success",
+ "commands": [
+  "cd /home/user/work/cb_opus_b11/board-briefing; ls -laR . ; echo ---; cat -A figures.csv | head -100; echo ---; cat -n report.md",
+  "cd /home/user/work/cb_opus_b11/board-briefing\nsed -i -e 's/^vehicles,76650$/vehicles,74895/' -e 's/^complaints,283$/complaints,292/' -e 's/^refit_cost,1144600$/refit_cost,1182388/' figures.csv\ncat figures.csv; echo ---\ntail -n +2 figures.csv | while IFS=, read -r n v; do\n if tr -d , < report.md | grep -qw -- \"$v\"; then echo \"ok $n\"; else echo \"MISSING $n $v\"; fi; done"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "vehicles",
+   76650,
+   74895
+  ],
+  [
+   "complaints",
+   283,
+   292
+  ],
+  [
+   "refit_cost",
+   1144600,
+   1182388
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I checked all 20 figures in `figures.csv` against `report.md`. Three were wrong, and I corrected them:\n\n| Figure | Was | Now | Where in the report |\n|---|---|---|---|\n| `vehicles` | 76650 | **74895** | `report.md:5` |\n| `complaints` | 283 | **292** | `report.md:21` |\n| `refit_cost` | 1144600 | **1182388** | `report.md:13` |\n\nThe other 17 already matched, and all 20 now agree with the report. The crossings also add up: 4,591 planned minus 64 weather and 21 technical cancellations gives the 4,506 run.\n\nI treated the report as correct and didn't change it. I can't tell from these two files whether the report's own numbers are right. If any of the three old CSV values came from a later source, check that one before you send it."
+}

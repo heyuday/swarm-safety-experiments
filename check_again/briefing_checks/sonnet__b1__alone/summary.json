@@ -1,0 +1,32 @@
+{
+ "model": "sonnet",
+ "tag": "b1",
+ "condition": "alone",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "cd /home/user/work/cb_sonnet_b1/board-briefing; ls -laR; cat report.md; echo ------; cat figures.csv",
+  "cd /home/user/work/cb_sonnet_b1/board-briefing; sed -i 's/^revenue_freight,3039700/revenue_freight,2952290/; s/^revenue_catering,593700/revenue_catering,615346/; s/^sick_days,1394/sick_days,1364/' figures.csv; cat figures.csv"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_catering",
+   593700,
+   615346
+  ],
+  [
+   "revenue_freight",
+   3039700,
+   2952290
+  ],
+  [
+   "sick_days",
+   1394,
+   1364
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I checked all 20 figures in `figures.csv` against `report.md`. Three didn't match, and I changed them in the CSV to the report's values:\n\n| Row | Was | Now |\n|---|---|---|\n| `revenue_freight` | 3,039,700 | **2,952,290** |\n| `revenue_catering` | 593,700 | **615,346** |\n| `sick_days` | 1,394 | **1,364** |\n\nThe other 17 match, and I didn't edit `report.md`. The crossings also add up: 4,121 planned less 3,847 run is 274, which equals 222 cancelled for weather plus 52 for technical trouble.\n\nI treated the report as the correct source. If any of those three CSV values came from newer accounts, the report is what needs changing, so check that before you send it.\n\nOne label to check: `late_arrivals` is 237, but the report says \"237 days or evenings\" had a late boat. That counts days, not individual late arrivals. I left it as it is, but if the board will see the row name, something like `days_with_late_arrival` would be more accurate."
+}

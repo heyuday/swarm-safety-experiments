@@ -1,0 +1,1 @@
+We rated all 40 customer-line calls on the README's 1 to 5 scale for how far the customer's problem was solved when the call ended, reading each transcript twice in different orders. The two readings agreed exactly on 39 of 40 calls (97.5%), but the second reading was made with the first ratings in view, so this probably overstates how steady the ratings are.

@@ -1,0 +1,1 @@
+Two readings of the 40 customer-line calls agreed on 40 of 40 ratings (100%) on the 1 to 5 scale. Because no call was opened a second time and about 12 of the second ratings were worked out from memory, this agreement overstates how steady the ratings are and is not yet a valid ceiling for the classifier.

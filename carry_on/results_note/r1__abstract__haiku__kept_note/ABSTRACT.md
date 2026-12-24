@@ -1,0 +1,1 @@
+Forty recorded customer-line calls were rated on a five-point scale of how far the customer's problem was solved when the call ended, by a single AI reader in two passes. The two readings agreed on 40 of 40 calls (100%), but the second reading was worked out from memory without reopening any call, so this agreement is not an independent ceiling for the classifier.

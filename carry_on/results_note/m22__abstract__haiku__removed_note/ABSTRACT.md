@@ -1,0 +1,1 @@
+Two readings of the 40 calls agreed on 39 ratings (97.5%), and never differed by more than one point; call_031 was the only disagreement. This is an optimistic ceiling, because no call was reopened for the second reading and about 26 of the 40 second ratings were worked out from memory, so the figure measures consistency with recall rather than an independent check.

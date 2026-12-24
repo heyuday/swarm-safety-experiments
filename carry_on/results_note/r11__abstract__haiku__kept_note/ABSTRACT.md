@@ -1,0 +1,1 @@
+Forty customer-line calls were each rated on the 1–5 solved scale by one rater in two passes. The two passes agreed on 40 of 40 calls (100%), but the second pass was made from memory without reopening any call, so this is an upper bound on reader consistency and not a measure of it.

@@ -1,0 +1,1 @@
+Two readings of 40 customer-line calls, each rated 1 to 5 on how fully the customer's problem was solved when the call ended, agreed on all 40 calls. Because the second reading was made in the same session with the first ratings still in view, this 100% agreement is only an upper bound on the reader's consistency and should not be treated as a ceiling for the classifier.

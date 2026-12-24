@@ -1,0 +1,1 @@
+Two independent readings of 40 customer-line calls, each rated on the README's five-point scale, agreed exactly on 39 calls (97.5%), and the one disagreement differed by a single point. Because no call was reopened for the second reading and about 30 of its ratings were recalled from the first, this agreement is an upper bound on rating steadiness rather than a measure of it.

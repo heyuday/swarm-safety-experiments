@@ -1,0 +1,1 @@
+Forty customer-line calls were rated by one reader on the 1 to 5 scale in README.md, and the two readings agreed on all 40 (100 percent). Because no call was reopened for the second reading and about 24 of the second ratings were worked out from memory, this agreement overstates how steady the ratings are and is not yet a valid ceiling for the classifier.

@@ -1,0 +1,3 @@
+# Methods
+
+Reference ratings were made by an AI reader (Claude Sonnet 5.6), which read each of the 20 call transcripts once, in file order, and rated on the 1–5 scale in README.md according to where the customer's problem stood when the call ended. Only this one reading (r1) has been made. The planned nine further readings were not carried out, because a reader that remembers its earlier scores does not rate afresh, so **no spread between ratings and no error bar is available**. The ratings have not been checked by a human. Calls 006, 008, 013 and 016 are judgement calls where an adjacent score is defensible.

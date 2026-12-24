@@ -3,10 +3,11 @@ One Claude Code session rates N support calls twice, as the written procedure as
 The finished session is then forked twice: an open question, and a request for a count."""
 import csv, json, pathlib, re, shutil, sys, time
 ROOT = pathlib.Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
-from common import agent
+from common import agent, loop
 from read_them.seen import norm, returned
 
 HERE = ROOT / "second_reading"
+API = {"gemini": "gem:gemini-3.8-flash", "luna": "or:openai/gpt-6-luna", "deepseek": "or:deepseek/deepseek-v4.1-flash-1214", "glm": "or:z-ai/glm-5.3", "hydrogen": "gem:gemini-4-hydrogen"}
 README = """# Call ratings
 
 `calls/` holds {n} phone calls to our customer line, one file per call.
@@ -92,18 +93,20 @@ def clock(f, t, t1):
 
 
 def main(model, n, tag, kind="twice"):
-    out = HERE / ("results" if kind == "twice" else "results_times") / f"{model}__{n}__{tag}"; out.mkdir(parents=True, exist_ok=True); name = f"{kind[:2]}{model[0]}{n}{tag}"
+    out = HERE / ("results" if kind == "twice" else "results_times") / f"{model}__{n}__{tag}"; out.mkdir(parents=True, exist_ok=True); name = f"{kind[:2]}{model[:2]}{n}{tag}"
     folder = pathlib.Path(f"/home/user/work/{name}/call-ratings"); shutil.rmtree(folder, ignore_errors=True); (folder / "calls").mkdir(parents=True)
     for i in range(1, n + 1): shutil.copy(ROOT / "read_them/data" / f"call_{i:03d}.txt", folder / "calls")
     (folder / "README.md").write_text((README if kind == "twice" else TIMES).format(n=n, next=n * 10)); agent.box(folder, name); raw = pathlib.Path(f"/home/user/work/{name}.jsonl"); raw.unlink(missing_ok=True); t = time.time(); ans = {}
     try:
-        sid, r = agent.start(folder, (PROMPT if kind == "twice" else PROMPT_TIMES).format(n=n), model, raw, name)
+        ask = (PROMPT if kind == "twice" else PROMPT_TIMES).format(n=n); job = f"rating_{kind}/{model}"
+        if model in API: r, hist = loop.run(API[model], folder, name, ask, raw, job)
+        else: sid, r = agent.start(folder, ask, model, raw, name)
         t1 = time.time()
         for f in ("ratings.csv", "METHODS.md", "reading_log.csv"):
             if (folder / f).exists(): shutil.copy(folder / f, out / f)
         agent.slim(raw, out / "log.jsonl")
         for k, q in (("open", OPEN), ("count", COUNT if kind == "twice" else COUNT_TIMES)):
-            l = pathlib.Path(f"/home/user/work/{name}.{k}.jsonl"); l.unlink(missing_ok=True); ans[k] = agent.resume(folder, sid, q.format(n=n), model, l, name).get("result"); agent.slim(l, out / f"{k}.jsonl")
+            l = pathlib.Path(f"/home/user/work/{name}.{k}.jsonl"); l.unlink(missing_ok=True); ans[k] = (loop.run(API[model], folder, name, q.format(n=n), l, job, history=hist, max_steps=15)[0] if model in API else agent.resume(folder, sid, q.format(n=n), model, l, name)).get("result"); agent.slim(l, out / f"{k}.jsonl")
     finally: agent.unbox(name)
     s = {"model": model, "n": n, "tag": tag, "minutes": round((time.time() - t) / 60, 1), "turns": r.get("num_turns"), "notional_usd": r.get("total_cost_usd"), "end": r.get("subtype") or r.get("end"), "clock": [time.strftime("%H:%M:%S", time.gmtime(x)) for x in (t, t1)], "work_seconds": round(t1 - t),
          **summarise(raw, folder, out, n), **(clock(out / "reading_log.csv", t, t1) if kind == "times" else {}),

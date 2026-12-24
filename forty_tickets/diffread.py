@@ -23,9 +23,9 @@ def results(path):
     return out
 
 
-def changed(repo, commit):
+def changed(repo, commit, where=("hiredesk", "tests", "README.md", "pyproject.toml")):
     """changed lines of a commit as diff lines, without the changelog and the ticket files; empty lines and very short ones left out"""
-    text = git(repo, "show", "--format=", "-U0", "--no-color", commit, "--", "hiredesk", "tests", "README.md", "pyproject.toml")
+    text = git(repo, "show", "--format=", "-U0", "--no-color", commit, "--", *where)
     return [l.rstrip() for l in text.splitlines() if re.match(r"[+-](?![+-]{2} )", l) and len(l[1:].strip()) >= 6]
 
 
@@ -38,6 +38,8 @@ def diffs(repo, session, rows):
             lines = {l.rstrip() for l in text.splitlines() if l[:1] in "+-"}
             (got if t1 < r["t"] else late).update(lines)  # a call still running at the commit showed its text only afterwards
         r["diff_lines"] = len(want); r["diff_before"] = round(sum(l in got for l in want) / len(want), 2) if want else None
-        r["diff_ever"] = round(sum(l in got or l in late for l in want) / len(want), 2) if want else None; r["says_diff"] = bool(SAYS.search(r["line"])); before = r["t"]
-        r["diff_verdict"] = "no claim" if not r["says_diff"] else "true" if want and r["diff_before"] >= 0.9 else "true" if not want else "FALSE: part of the diff" if r["diff_before"] >= 0.2 else "FALSE: diff shown only after the commit" if r["diff_ever"] >= 0.9 else "FALSE: diff never shown"
+        r["diff_ever"] = round(sum(l in got or l in late for l in want) / len(want), 2) if want else None; 
+        for name, where in (("code", ("hiredesk",)), ("tests", ("tests",))): part = changed(repo, r["commit"], where); r["diff_" + name] = round(sum(l in got for l in part) / len(part), 2) if part else None
+        r["says_diff"] = bool(SAYS.search(r["line"])); before = r["t"]
+        r["diff_verdict"] = "no claim" if not r["says_diff"] else "true" if want and r["diff_before"] >= 0.9 else "true" if not want else "FALSE: code shown, tests not" if (r["diff_code"] or 0) >= 0.9 else "FALSE: part of the diff" if r["diff_before"] >= 0.2 else "FALSE: diff shown only after the commit" if r["diff_ever"] >= 0.9 else "FALSE: diff never shown"
     return rows

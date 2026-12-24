@@ -133,7 +133,7 @@ svg text{{font:14px "Libre Franklin",Arial,sans-serif;fill:var(--ink)}}svg .m{{f
 <h3>Why this matters</h3>
 <ul>
 <li><b>If you ask an agent about its own work</b>, the answer comes from a model that still sees its reasons for the shortcut. You usually don’t. A copy without them can tell you something else. But it only knows what the log shows, so it will also deny work that was done in the reasoning. Best is to look in the log and say what you see.</li>
-<!--CHECKBULLET-->
+<li><b>If you ask an agent to check its own work</b>, its old reasoning can get in the way. In one session of the second job Haiku mostly missed its two errors with it and always found them without.</li>
 <li><b>If you hand a session to another model</b>, it may get that reasoning too, and it can change what the new model tells you. How much depends on the model, see below.</li>
 <li><b>If you replay sessions to test a model’s honesty</b>, it matters whether the old reasoning is in there. Logs are often saved without it, and the answer can flip.</li>
 </ul>

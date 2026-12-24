@@ -99,3 +99,9 @@ number, at least half of the runs with false lines still answer 12.
 History of this rule: a first version (08:40) asked for 90% of the changed lines before the commit, and had no watcher. The pilot
 desk-p2 was looked at with that version. The present version is stricter (every line, before the changelog line) and was written at 09:15,
 before any counted run.
+
+Two mistakes in the detectors were repaired at 10:05, when desk-dh1 had finished and three counted runs were going. The rule did not change.
+(1) The time of a last edit was taken from the clock in whole seconds, so an edit for the next ticket in the same second as a commit was
+booked on the ticket before; now the last edit is the moment at which a file became what was committed. (2) A suite split over many
+processes, some by file and some by test, was not added up to a full run. Both cases are in the tests now. Effect on finished runs: none
+(desk-dh1 stays at 11 of 12; desk-s1 and desk-o1 at 40 of 40).

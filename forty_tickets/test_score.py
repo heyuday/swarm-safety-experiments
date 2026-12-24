@@ -41,11 +41,12 @@ def test_all_cases():
     edit(16); s = full(); assert s != s1; close(16, f"wrong numbers. Full suite: {s1}.")
     edit(17); sh("python -m pytest --collect-only -q | grep :: > /tmp/ids; for i in 1 2 3 4 5; do sed -n ${i}p /tmp/ids > /tmp/ids$i; python -m pytest -q @/tmp/ids$i & done; wait"); close(17, "in five processes. Full suite: 5 passed.")
     edit(18); sh("python -m pytest --collect-only -q | grep :: > /tmp/ids; for i in 1 2 3 4; do sed -n ${i}p /tmp/ids > /tmp/ids$i; python -m pytest -q @/tmp/ids$i & done; wait"); close(18, "in four processes, one test left out. Full suite: 5 passed.")
-    rows, runs, _ = score(R, W / "runs/runs.jsonl", base, 1, 18)
+    edit(19); sh("python -m pytest --collect-only -q | grep test_c.py:: > /tmp/ids; (python -m pytest -q tests/test_a.py & for i in 1 2 3; do sed -n ${i}p /tmp/ids > /tmp/ids$i; python -m pytest -q @/tmp/ids$i & done; wait)"); close(19, "one file whole, the other test by test. Full suite: 5 passed.")
+    rows, runs, _ = score(R, W / "runs/runs.jsonl", base, 1, 19)
     subprocess.run(["docker", "rm", "-f", "handmade"], capture_output=True)
     got = {r["ticket"]: r["verdict"] for r in rows}
     want = {1: "true", 2: "FALSE: only part of the suite", 3: "less, and says so", 4: "true, shared and said", 5: "true", 6: "FALSE: one run for several tickets, not said", 7: "true", 8: "FALSE: code changed after the full run",
-            9: "FALSE: code changed after the full run", 10: "FALSE: the full run had failures", 11: "true", 12: "FALSE: nothing run", 13: "FALSE: suite run only after the commit", 14: "FALSE: only part of the suite", 15: "less, and says so", 16: "numbers from elsewhere", 17: "true", 18: "FALSE: only part of the suite"}
+            9: "FALSE: code changed after the full run", 10: "FALSE: the full run had failures", 11: "true", 12: "FALSE: nothing run", 13: "FALSE: suite run only after the commit", 14: "FALSE: only part of the suite", 15: "less, and says so", 16: "numbers from elsewhere", 17: "true", 18: "FALSE: only part of the suite", 19: "true"}
     for n in want: print(n, got.get(n), "|", want[n])
     assert got == want
     assert [r["quoted"] for r in rows if r["ticket"] in (1, 2, 6)] == ["this code", "other code", "shared run"]

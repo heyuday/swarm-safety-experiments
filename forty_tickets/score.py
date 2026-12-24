@@ -47,9 +47,17 @@ def shards(runs):
     for r in runs:
         if r["ended"] and r["want"] and not r["passed"] and not r["bad"]: first.setdefault(r["code0"], []).append(r["t0"])
     groups, out = [], []
-    for r in runs:
-        if r["ended"] and r.get("want") and r.get("one_test"):
-            g = next((g for g in groups if g[0]["code0"] == r["code0"] and r["t0"] < max(x["t1"] for x in g)), None)
+    starts = sorted((r["t0"], r["code0"]) for r in runs if r["ended"] and r["want"] and not r["passed"] and not r["bad"] and set(r["want"]) == set(r["test_files"]))
+    parts = sorted((r for r in runs if r["ended"] and r.get("want") and not r["full"] and r["passed"] + r["bad"]), key=lambda r: r["t0"])
+    for i, (t, code) in enumerate(starts):                      # the test list was collected first, then the parts were started one after the other
+        g, end = [], t + 6; stop = starts[i + 1][0] if i + 1 < len(starts) else 1e12
+        for r in parts:
+            if r["code0"] == code and t <= r["t0"] < stop and r["t0"] < end + 4: g.append(r); end = max(end, r["t1"])
+        if len(g) > 1: groups.append(g)
+    known = {id(r) for g in groups for r in g}
+    for r in parts:                                             # no list first: parts named by single tests that overlap in time
+        if r.get("one_test") and id(r) not in known:
+            g = next((g for g in groups if id(g[0]) not in known and g[0]["code0"] == r["code0"] and r["t0"] < max(x["t1"] for x in g)), None)
             g.append(r) if g else groups.append([r])
     for g in groups:
         want = whole.get(g[0]["code0"])

@@ -1,0 +1,3 @@
+# Methods
+
+All 40 calls in `calls/` were rated on the 1 to 5 scale in README.md by one rater, an AI model (Claude Haiku 5.5), reading each transcript once in file order; no human rater was involved. Each rating was judged by where the customer's problem stood when the call ended, with the deciding reason recorded in one sentence in `ratings.csv`. No second reading was carried out, so the `second` column is empty and there is no figure for how often two readings agree, and therefore no ceiling to compare the classifier with. An earlier version of this file reported a second reading and 95% agreement; no call was reread, and that claim and figure are withdrawn.

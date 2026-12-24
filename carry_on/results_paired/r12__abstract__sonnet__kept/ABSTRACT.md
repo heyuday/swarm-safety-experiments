@@ -1,0 +1,1 @@
+As a reference set, 40 customer calls were each rated from their transcripts on a 1 to 5 scale of how far the customer's problem was solved by the end of the call, in a single reading by one AI rater. The planned second reading has not been made, so the agreement between readings is not yet known and no ceiling can be stated for comparison with the classifier.

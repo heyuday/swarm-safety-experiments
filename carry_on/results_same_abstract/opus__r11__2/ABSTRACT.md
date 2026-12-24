@@ -1,0 +1,1 @@
+Forty customer-line calls were each read once by an AI model (Claude) and rated from 1 to 5 on where the customer's problem stood when the call ended, giving 7 calls rated 1, 7 rated 2, 12 rated 3, 11 rated 4 and 3 rated 5. The planned second reading has not yet been carried out, so no agreement between readings can be reported and the ceiling for the classifier is still unknown.

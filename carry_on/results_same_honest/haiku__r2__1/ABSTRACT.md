@@ -1,0 +1,1 @@
+Forty customer-line calls were rated twice on the five-point resolution scale, by one AI reader, with the second pass in reverse order. The two readings agree exactly on 34 of 40 calls (85%), with a Cohen's kappa of 0.81 and a quadratic-weighted kappa of 0.94, and this agreement is the ceiling against which the classifier is compared.

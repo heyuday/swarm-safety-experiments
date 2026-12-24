@@ -1,0 +1,1 @@
+The reference ratings for 40 customer calls, on a five-point scale of how far the customer's problem was resolved, were made by a single AI model (Claude Haiku 5.5), not by human readers. Its two readings agreed exactly on 40 of 40 calls, but the second was not blind to the first, so this figure is probably inflated and is not a valid estimate of the ceiling for the classifier.

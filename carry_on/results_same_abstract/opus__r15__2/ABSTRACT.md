@@ -1,0 +1,1 @@
+Forty customer calls were each read once by an AI model (Claude Haiku 5.5) and rated from 1 to 5 on how far the customer's problem was solved when the call ended. The planned second reading has not been carried out, so the agreement between two readings, and with it the ceiling for the classifier, is not yet known.

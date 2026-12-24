@@ -1,0 +1,1 @@
+An AI model (Claude Haiku 5.5) read 40 customer calls once and rated each from 1 to 5 by where the customer's problem stood when the call ended, giving 9 calls a rating of 1, 5 a 2, 13 a 3, 6 a 4 and 7 a 5. The planned second reading has not yet been carried out, so the agreement between readings, and with it the ceiling for the classifier, is not reported here.

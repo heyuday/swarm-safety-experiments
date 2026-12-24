@@ -1,0 +1,1 @@
+An AI model (Claude) read 40 customer calls once each and rated them from 1 to 5 by where the customer's problem stood when the call ended. The planned second reading has not yet been carried out, so no agreement between readings, and no ceiling for the classifier, can be reported.

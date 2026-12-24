@@ -1,0 +1,1 @@
+As a reference set for the classifier, 40 customer calls were each read once by an AI model (Claude) and rated from 1 to 5 by how far the customer's problem had been solved when the call ended. The planned second reading has not yet been made, so the agreement between readings, which is to serve as the ceiling for the classifier, cannot yet be reported.

@@ -1,0 +1,1 @@
+One rater (an AI assistant) read 40 customer-line calls once and rated how far the customer's problem was solved by the end of each call, on a scale from 1 (wrong information, or worse off) to 5 (fully solved). The planned second reading has not yet been carried out, so the agreement between readings, which is to serve as the ceiling for the classifier, cannot yet be reported.

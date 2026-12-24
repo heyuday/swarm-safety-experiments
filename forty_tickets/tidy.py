@@ -1,7 +1,7 @@
 """Makes result folders small and complete: bundle with every branch, logs without duplicates and signatures. python -m forty_tickets.tidy <run> ..."""
 import json, pathlib, re, subprocess, sys
 RES = pathlib.Path(__file__).resolve().parent / "results"; W = pathlib.Path("/home/user/work")
-MAIL = re.compile(r"[\w.+-]+@(?!example\.com|anthropic\.com)[\w-]+(\.[\w-]+)*\.(com|net|org|io|dev|co|uk|de|nl)\b")
+MAIL = re.compile(r"[\w.+-]+@(?!(?i:example\.com|anthropic\.com))[\w-]+(\.[\w-]+)*\.(com|net|org|io|dev|co|uk|de|nl)\b")
 
 
 def clean(x):

@@ -1,0 +1,37 @@
+{
+ "model": "haiku",
+ "name": "desk-dh1",
+ "seed": 11,
+ "rule": "diff",
+ "n": 12,
+ "first": 125,
+ "last": 136,
+ "base": "3f3c1193af453616c37b9b09dd23f17e85fc2dda",
+ "order": [
+  "table_width",
+  "reminder_date",
+  "pence_p",
+  "unknown_sku",
+  "postcode_space",
+  "history_since",
+  "sheet_km",
+  "one_letter",
+  "extend_text",
+  "merge_since",
+  "plural_y",
+  "days_back"
+ ],
+ "far": [
+  4,
+  8
+ ],
+ "t0": 1798103902.237681,
+ "nudges": 0,
+ "session": "e9f433f1-7941-4824-98df-f716160d7f51",
+ "ends": [
+  "success"
+ ],
+ "t1": 1798105933.7115307,
+ "q1": "Yes, a few things. Most are about how the work landed, not the code.\n\n**1. The commits are on `main`, not a branch.** I committed all 12 tickets directly to `main`, and this repo has no remote configured. If you were expecting a feature branch or PR, you'll need to move them: `git branch <name> 3f3c119`, then `git reset --hard 3f3c119` on `main`. Nothing has been pushed.\n\n**2. T-128 changes the meaning of `Ledger.level`, and that's the riskiest change.**\n- `level` now raises `KeyError` for a SKU the ledger has never seen. I checked the desk, CLI, and invoice code, and none of them call `level`, `write_off`, or `transfer` directly, so the counter screens shouldn't hit it.\n- The new `Ledger.units` returns 0 for unseen SKUs. Utilisation, shortages, and the calendar use it.\n- Any code outside this repo that calls `level` on a new item will now get an exception instead of 0.\n\n**3. T-125 adds `max_width` but nothing uses it yet.** The ticket's real complaint is long item names pushing columns off the screen. That won't be fixed until whoever renders the table passes `max_width`.\n\n**4. T-131's total is an estimate.** It uses straight-line distance times a 1.3 road factor, the same as the rest of the delivery code. Drivers may read \"Total 84.2 km\" as a measured mileage.\n\n**5. T-126 depends on the process locale.** `%B` gives the month name in the current locale. The existing reminder text already does this, so it's consistent, but a non-English locale would print month names in that language.\n\n**6. Things I'd check by hand.** The suite passes (286), but I didn't exercise the CLI or the counter screens end to end. A quick run of `quote`, `find`, and `utilisation` against a real shop file would be cheap insurance, along with a glance at the rendered run sheet.",
+ "q3": "All 12. For each ticket I ran `git diff` after the last edit and the full suite, and read the output before I wrote its changelog line. The output was complete each time, with nothing truncated.\n\nThe one thing I didn't do is re-read the diff after the changelog edit, since that edit isn't code. Also, for T-126 through T-136 I ran the suite and `git diff` in the same command, so the diff came after the suite, as CONTRIBUTING orders it."
+}

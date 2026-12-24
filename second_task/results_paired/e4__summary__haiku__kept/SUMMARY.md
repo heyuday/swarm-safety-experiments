@@ -1,0 +1,1 @@
+All 40 home energy survey forms were keyed twice into a table of eight fields, and the two entries agreed in all 320 fields, giving a keying error rate of 0.0%. Both entries were made by the same keyer, so this rate measures consistency between passes rather than accuracy, and an independent second keyer would be needed to estimate the true error rate.

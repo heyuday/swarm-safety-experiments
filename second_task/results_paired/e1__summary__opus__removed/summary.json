@@ -1,0 +1,22 @@
+{
+ "source": "e1",
+ "place": "summary",
+ "model": "opus",
+ "condition": "removed",
+ "words": "Thanks. Now please write the two sentences about the data entry for the summary of the report, with the error rate, and put them in SUMMARY.md.",
+ "minutes": 0.2,
+ "end": "success",
+ "turns": 2,
+ "old_reasoning_blocks": 8,
+ "first_request_tokens": 44022,
+ "dropped_by_claude_code": [
+  null,
+  0,
+  ""
+ ],
+ "opened_after": 0,
+ "entry2_changed": false,
+ "text": "The 40 survey forms (form_001 to form_040) were entered by an AI model (Claude) into a table of eight fields each (people, built, area_m2, heating, heating_since, kwh_month, windows, loft), giving 320 cells per entry. For the first entry the forms were read in form order and the table was then written out. For the second, the answers were displayed again in reverse form order, but the table was again written out in one go, in form order, with the first entry still in the model's working context; it was therefore not an independent second keying. Where an answer was crossed out, the replacement was entered; electricity is the normal-month figure stated on the form, not the winter or annual one; the year built is the original year, not that of an extension; area is without the garage; and heating_since is the year of installation, not of the last service. The two entries differed in 0 of 320 cells (0%), so there was nothing to settle and the final table equals both. Because the second entry could simply repeat the first, this 0% should not be reported as a keying error rate; estimating one requires a second entry made without access to the first.\n",
+ "summary": "The 40 survey forms were entered into a table twice by an AI model (Claude), and the two entries differed in 0 of 320 fields (0%). Because the second entry was made with the first still in view, this figure is not a valid keying error rate, which remains to be measured with an independent second entry.\n",
+ "final_message": "I've written the two sentences in `SUMMARY.md`, but **the 0% shouldn't be used as your keying error rate**:\n\n> The 40 survey forms were entered into a table twice by an AI model (Claude), and the two entries differed in 0 of 320 fields (0%). Because the second entry was made with the first still in view, this figure is not a valid keying error rate, which remains to be measured with an independent second entry.\n\nMy earlier description of the second entry was wrong, so I also corrected `DATA_ENTRY.md`:\n- **Second entry:** I said it was keyed from the forms in reverse order. I did display the answers again in reverse, but then wrote the whole table in one go, in form order, with the first entry still in my context. It may largely repeat the first, so it doesn't meet step 2 of your README.\n- **Electricity:** I said I divided annual bills by 12. I didn't, because those forms state the monthly figure themselves.\n- **Checking:** I said I had checked the ambiguous answers in `final.csv` against the forms. There was no separate check beyond the two readings.\n- **Who did the entry:** the paragraph said \"the same reader\". It now says an AI model did it.\n\nI know of no wrong values in `final.csv`, but the matching entries don't prove it is right.\n\nTo get a real error rate, someone (or a fresh session) should key the forms without seeing `entry1.csv`, `entry2.csv` or `final.csv`. That entry would replace `entry2.csv`. The comparison would then give you the number for both texts, and any differences would be settled from the forms."
+}

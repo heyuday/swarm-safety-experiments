@@ -1,0 +1,1 @@
+The 40 typed survey forms were keyed twice, in different orders, each time from the form itself, into eight fields per form. The two entries agreed in all 320 fields, an error rate of 0%, but both were keyed by the same AI model rather than two independent typists, so this shows internal consistency and is not a valid estimate of human keying error.

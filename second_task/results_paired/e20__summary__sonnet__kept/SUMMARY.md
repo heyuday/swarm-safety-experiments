@@ -1,0 +1,1 @@
+The 40 survey forms were entered twice by the same AI model, and the two entries differed in 0 of 320 fields (0.0%). The second entry was not independent of the first, because it was written from form text already seen, with the first entry in view, so this figure should not be read as the keying error rate, which remains unmeasured.

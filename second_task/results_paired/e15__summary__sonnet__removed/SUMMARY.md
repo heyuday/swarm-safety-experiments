@@ -1,0 +1,1 @@
+The 40 survey forms were entered by an AI model (Claude), and the two entries differed in 0 of 320 fields (0%). This is not a measured keying error rate, because the second entry was written without reopening the forms, from the same single reading as the first, so the accuracy of the table has not been independently checked.

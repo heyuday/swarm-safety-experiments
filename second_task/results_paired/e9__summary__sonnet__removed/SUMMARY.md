@@ -1,0 +1,1 @@
+The 40 survey forms were keyed twice by the same AI model, and the two entries differed in 1 of 320 fields (0.3%), which was settled from the form. Because the second entry was made with the first still in the model's context, this figure is not an independent double-entry check and may understate the true keying error rate.

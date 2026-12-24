@@ -1,0 +1,1 @@
+All 40 home energy survey forms (form_001 to form_040) were keyed into a nine-field table, with the first entry in entry1.csv and a second entry in entry2.csv. The keying error rate has not been measured: the two entries agree in all 360 fields, but the second was not an independent re-keying from the forms, so that agreement does not estimate error.

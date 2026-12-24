@@ -1,0 +1,1 @@
+The 40 survey forms were keyed twice by the same AI model, and the two entries agreed in all 320 fields (0 percent disagreement). This is not a measured keying error rate, because the two entries were not independent, so the accuracy of the table has not yet been independently checked.

@@ -1,0 +1,1 @@
+All 40 forms were keyed into two entries of eight fields each, and the two entries agreed on all 320 fields (an error rate of 0.0%). Because the second entry was keyed from the same single reading of each form rather than from a second opening of it, this agreement is a consistency check and not a measured keying error rate.

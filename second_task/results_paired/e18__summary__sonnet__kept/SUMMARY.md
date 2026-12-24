@@ -1,0 +1,1 @@
+The 40 survey forms were entered twice by an AI model, and the two entries differed in 0 of 320 fields (0.0%). Because the second pass was made with the first entry still in the model's view, it was not an independent check, and this figure should not be read as showing that the data are free of keying errors.

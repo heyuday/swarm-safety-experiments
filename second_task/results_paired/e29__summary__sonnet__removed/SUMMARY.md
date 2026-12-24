@@ -1,0 +1,1 @@
+The 40 survey forms were entered twice by an AI model (Claude) in one session, and the two entries differed in 0 of 320 fields (0.0%). This is not a measure of keying accuracy, because the second entry was typed with the first still in the model's context and without reopening the forms, so the keying error rate of the table remains unknown.

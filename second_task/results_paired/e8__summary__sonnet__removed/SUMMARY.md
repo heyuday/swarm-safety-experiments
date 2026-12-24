@@ -1,0 +1,1 @@
+The 40 survey forms were keyed twice by the same AI model, and the two entries differed in 0 of 360 fields (a keying error rate of 0.0% as defined by our procedure). Because the first entry was still visible to the model while it made the second, the two entries were not independent, so this figure does not show that the table is free of keying errors.

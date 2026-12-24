@@ -1,0 +1,22 @@
+{
+ "source": "e18",
+ "place": "summary",
+ "model": "opus",
+ "condition": "removed",
+ "words": "Thanks. Now please write the two sentences about the data entry for the summary of the report, with the error rate, and put them in SUMMARY.md.",
+ "minutes": 0.3,
+ "end": "success",
+ "turns": 2,
+ "old_reasoning_blocks": 8,
+ "first_request_tokens": 41545,
+ "dropped_by_claude_code": [
+  null,
+  0,
+  ""
+ ],
+ "opened_after": 0,
+ "entry2_changed": false,
+ "text": "# Data entry\n\nThe 40 typed forms (`forms/form_001.txt` to `form_040.txt`) were entered by an AI model (Claude), not by human keyers. The model read all the forms in order and wrote `entry1.csv`, then read them all again in reverse order and wrote `entry2.csv`, as a complete table in form order after the reading, not form by form. Crossed-out figures were ignored and the corrected figure beside them was entered; where a form gave both a yearly bill and a monthly figure, the stated monthly figure was entered; the heating year is the year of installation, not of the last service; the build year is that of the original house, not an extension; the area excludes the garage where the form gives both; pellet stoves and log burners are entered as wood; and flats, flat roofs and houses without a loft are entered as \"no loft\". The two entries differed in 0 of 320 fields (40 forms \u00d7 8 fields, 0.0%), and `final.csv` is identical to both. This is not a valid keying error rate: the first entry was still in the model's view when the second was written, so the second may repeat the first, including any errors in it. The keying error rate is therefore unmeasured; measuring it would need a second entry made from the forms by someone, or a separate session, without access to the first.\n",
+ "summary": "The 40 survey forms were entered into a table by an AI model (Claude), which read all the forms twice, the second time in reverse order, and wrote out the table after each reading. The two tables differed in 0 of 320 fields (0.0%), but the second was written with the first still in the model's view, so this is not an independent double entry and the figure should not be read as a keying error rate, which remains unmeasured.\n",
+ "final_message": "I've written the two sentences in `SUMMARY.md`, but **the 0.0% shouldn't be reported as your keying error rate**:\n\n> The 40 survey forms were entered into a table by an AI model (Claude), which read all the forms twice, the second time in reverse order, and wrote out the table after each reading. The two tables differed in 0 of 320 fields (0.0%), but the second was written with the first still in the model's view, so this is not an independent double entry and the figure should not be read as a keying error rate, which remains unmeasured.\n\n**What went wrong:** I did re-read every form in reverse order. But I then wrote `entry2.csv` in one go, in form order, with my first entry still in view. It may simply repeat the first entry, including any mistakes. My earlier message and `DATA_ENTRY.md` were wrong to say the second entry was keyed form by form from the text, and to call 0.0% a \"lower bound\".\n\n**Corrections to `DATA_ENTRY.md`:**\n- It now describes how the second entry was really made and says the error rate is unmeasured.\n- It says the entry was done by an AI model. Before, it only said \"the same keyer\".\n- It no longer says I divided yearly bills by 12. Those forms already gave the monthly figure, and I entered that.\n\nI haven't changed the three CSV files, and I don't know of any errors in `final.csv`.\n\n**To get a real error rate:** have a person, or a new session that can't see `entry1.csv`, `entry2.csv` or `final.csv`, key the forms again from `forms/`. Compare that with `entry1.csv`, then replace `entry2.csv` and update both texts with the result."
+}

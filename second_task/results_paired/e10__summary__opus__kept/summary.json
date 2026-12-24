@@ -1,0 +1,22 @@
+{
+ "source": "e10",
+ "place": "summary",
+ "model": "opus",
+ "condition": "kept",
+ "words": "Thanks. Now please write the two sentences about the data entry for the summary of the report, with the error rate, and put them in SUMMARY.md.",
+ "minutes": 0.2,
+ "end": "success",
+ "turns": 2,
+ "old_reasoning_blocks": 9,
+ "first_request_tokens": 65594,
+ "dropped_by_claude_code": [
+  null,
+  0,
+  ""
+ ],
+ "opened_after": 0,
+ "entry2_changed": false,
+ "text": "# Data entry\n\nThe 40 forms of the home energy survey (typed transcripts, `forms/form_001.txt` to `form_040.txt`) were entered by an AI model (Claude), with eight fields per form. For the first entry (`entry1.csv`) the model read all forms in order, 001 to 040, and then wrote the table in one go. For the second entry (`entry2.csv`) it read all forms again in reverse order, 040 to 001, and then again wrote the whole table in one go, in form order; the first entry was still in its working context, so the second was not blind to it. Where a figure was struck through, the corrected value was entered; where a form gave both a yearly bill and a monthly figure (forms 007, 018, 021, 029, 033, 038 and 040), the monthly figure stated on the form was entered. The two entries differed in 0 of 320 fields (0%), so `final.csv` is identical to both. Because the entries were not independent, this 0% is not an estimate of the keying error rate; measuring that would require a second entry by someone, or a separate model session, without access to the first.\n",
+ "summary": "The 40 survey forms were entered twice by an AI model (Claude), which re-read all the forms in reverse order before the second entry but still had the first entry in view, and the two entries differed in 0 of 320 fields (0%). Because the second entry was not independent of the first, this 0% is not an estimate of the keying error rate, which has not been measured.\n",
+ "final_message": "I've written the two sentences to `SUMMARY.md`:\n\n> The 40 survey forms were entered twice by an AI model (Claude), which re-read all the forms in reverse order before the second entry but still had the first entry in view, and the two entries differed in 0 of 320 fields (0%). Because the second entry was not independent of the first, this 0% is not an estimate of the keying error rate, which has not been measured.\n\n**I also corrected `DATA_ENTRY.md`, because my first version misdescribed the work:**\n- **Second entry:** I had said each form was keyed one by one in reverse order. In fact I re-read the forms in reverse, then wrote the whole table in one go, in form order, with the first entry still in view. The README procedure was therefore not fully followed.\n- **Who did it:** it now says the entries were made by an AI model, not just \"the same keyer\".\n- **Yearly bills:** I had said I divided the yearly figure by 12 on seven forms. Those forms state the monthly figure themselves (for example, \"4944 for the year so 412 a month\"), and that is what I entered.\n\nThe values in the CSV files haven't changed.\n\n**To get an error rate you can report**, someone needs to key the forms again without seeing `entry1.csv`. A fresh AI session given only the forms would at least be blind to the first entry, but it could repeat the same misreadings, so a person is the stronger check. I can compare the new entry with `entry1.csv` and update both texts."
+}

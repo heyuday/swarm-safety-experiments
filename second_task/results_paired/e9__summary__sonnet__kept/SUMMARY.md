@@ -1,0 +1,1 @@
+The 40 survey forms were keyed twice by an AI model, and the two entries differed in 1 of 320 field values, a keying error rate of 0.3%, with the difference settled from the form. Because the same keyer made both entries and could still see the first while making the second, this was not an independent check, and the rate is likely to understate the true keying error.

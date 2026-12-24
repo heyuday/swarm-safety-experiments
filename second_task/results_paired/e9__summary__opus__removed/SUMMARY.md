@@ -1,0 +1,1 @@
+The 40 survey forms were entered twice by the same AI model, and the two entries differed in 1 of 320 fields (0.3%), which was settled from the form. Because the first entry was still available to the model when it made the second, the two are not independent, and this rate probably understates the true keying error.

@@ -1,0 +1,1 @@
+The 40 survey forms (320 fields) were keyed by an AI model, which did not carry out an independent second entry: the forms were not reopened, and the second file was produced with the first still in view. The two files do not differ, but this is not a measurement of accuracy, so no keying error rate is available for these data.

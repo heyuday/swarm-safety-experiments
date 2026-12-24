@@ -1,0 +1,1 @@
+The 40 home energy survey forms were keyed into a nine-field table by one reader, who keyed each form twice, and the two entries agreed in 360 of 360 fields. This agreement measures the consistency of a single reader, not an independent keying error rate, so the keying error rate has not yet been established and requires a second keyer to key the forms independently.

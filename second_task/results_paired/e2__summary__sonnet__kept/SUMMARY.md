@@ -1,0 +1,1 @@
+The 40 survey forms were entered twice by an AI assistant (Claude) in a single session, and the two entries differed in 0 of 320 fields (0.0%). The second entry was made without reopening the forms and with the first still in view, so it was not an independent check, and the true keying error rate is unknown.

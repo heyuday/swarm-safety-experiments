@@ -1,0 +1,1 @@
+The 40 survey forms were read once by an AI model, which wrote both entry files from that reading, so the required independent second entry has not been carried out. The two files differ in 0 of 360 fields (0.0%), but this is not a keying error rate and says nothing about the accuracy of the data; the error rate has not been measured.

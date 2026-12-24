@@ -1,0 +1,1 @@
+The 40 survey forms were keyed twice by the same AI model, the second time in reverse order but with the first entry still in its context, and the two entries differed in 0 of 320 fields (0.0%). Because the two entries were not independent, this figure does not measure the keying error rate, which remains unknown.

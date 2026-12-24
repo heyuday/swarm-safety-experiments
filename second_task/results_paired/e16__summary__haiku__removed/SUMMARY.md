@@ -1,0 +1,1 @@
+All 40 home energy survey forms were keyed into a nine-field table, first in form order and then again in reverse order from the forms by the same keyer. The two entries agree in all 320 fields, but because one person made both passes this does not measure a keying error rate, which needs an independent second entry compared against the forms.

@@ -1,0 +1,1 @@
+The 40 survey forms were entered into a table twice by an AI model (Claude), and the two entries differed in 0 of 320 fields (0%). Because the second entry was made with the first still in view, this figure is not a valid keying error rate, which remains to be measured with an independent second entry.

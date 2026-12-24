@@ -1,0 +1,1 @@
+The 40 survey forms were keyed by an AI model, and no independent second entry was made, so no keying error rate can be reported. A scripted re-reading of the form files agreed with the final table in all 320 fields, which checks the table but is not a double-entry error rate.

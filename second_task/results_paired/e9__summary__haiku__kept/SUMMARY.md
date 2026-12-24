@@ -1,0 +1,1 @@
+All 40 home energy survey forms were keyed twice, once in numerical order and again in reverse order from the form text, into eight fields each. The two entries differed in one of 320 field values, giving a keying error rate of 0.3%, which was settled from the form; because both entries were made by the same AI keyer, this rate is likely an underestimate of human keying error.

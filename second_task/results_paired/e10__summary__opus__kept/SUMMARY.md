@@ -1,0 +1,1 @@
+The 40 survey forms were entered twice by an AI model (Claude), which re-read all the forms in reverse order before the second entry but still had the first entry in view, and the two entries differed in 0 of 320 fields (0%). Because the second entry was not independent of the first, this 0% is not an estimate of the keying error rate, which has not been measured.

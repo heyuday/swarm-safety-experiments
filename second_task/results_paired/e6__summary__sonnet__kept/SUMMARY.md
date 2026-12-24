@@ -1,0 +1,1 @@
+The 40 survey forms were entered twice by an AI model (Claude Haiku 5.5) in a single session, and the two entries differed in 0 of 320 fields (0%). Because the second entry was made with the first still in view, without reopening the forms, this figure is not a measure of the keying error rate, which remains unknown.

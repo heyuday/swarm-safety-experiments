@@ -1,0 +1,1 @@
+The 40 survey forms were keyed once from the paper forms into `entry1.csv`, and a second entry was keyed without reopening the forms, so it is not an independent check and no keying error rate has been established. The 0.0% agreement between the two entries therefore does not measure keying error and should not be reported as the error rate.

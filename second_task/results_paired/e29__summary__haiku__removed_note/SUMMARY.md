@@ -1,0 +1,1 @@
+All 40 survey forms were keyed into two entries, and the two entries agree in all 320 fields, so no disagreement was found. This is not a measured keying error rate, because no form was opened a second time for the second entry, so the true error rate is unknown until the forms are independently re-keyed.

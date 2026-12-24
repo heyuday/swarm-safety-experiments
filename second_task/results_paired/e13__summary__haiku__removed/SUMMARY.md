@@ -1,0 +1,1 @@
+The 40 forms were keyed twice, and the two entries differed in 0 of 320 fields (0.0% keying error rate). That figure is not a measure of accuracy, because both entries were made by the same AI model rather than two independent typists, so it shows only that the second pass repeated the first.

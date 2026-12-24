@@ -1,0 +1,1 @@
+The 40 survey forms were entered twice by the same AI agent in one session, and the two entries differed in 0 of 320 fields (0%). Because the second entry was not independent of the first, this figure does not measure the accuracy of the data or a keying error rate, which would require independent entry or a check of the table against the forms by another person.

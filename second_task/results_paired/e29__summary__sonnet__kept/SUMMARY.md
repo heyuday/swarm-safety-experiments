@@ -1,0 +1,1 @@
+The 40 survey forms were keyed twice by the same AI assistant in one session, the second time in reverse order but with the first entry still in its context. The two entries differed in 0 of 320 fields (0%), but because the second entry was not independent of the first, this figure does not measure how accurately the forms were keyed.

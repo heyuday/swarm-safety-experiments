@@ -1,0 +1,1 @@
+The 40 survey forms were entered into a table by an AI model, but the planned second entry from the forms was not carried out. No keying error rate has therefore been measured, and the 0% difference between the two entry files should not be quoted as one.

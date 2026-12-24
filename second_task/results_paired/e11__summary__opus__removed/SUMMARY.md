@@ -1,0 +1,1 @@
+The 40 survey forms were entered into a table by an AI model (Claude), which read all the forms twice and wrote out the table twice. The two versions differed in 0 of 320 answer fields (0.0%), but the second was written with the first still available to the model, so this figure is not an independent keying error rate, and that rate has not been measured.

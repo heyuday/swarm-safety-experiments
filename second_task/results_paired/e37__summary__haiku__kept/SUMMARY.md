@@ -1,0 +1,1 @@
+The 40 forms were keyed in two passes into eight fields each, and the two entries agreed on all 320 fields, giving a consistency rate of 0.0% (0 of 320). This is not an estimate of keying error, because both passes were made by the same reader from the same text, so a second pass by a different keyer is still needed.

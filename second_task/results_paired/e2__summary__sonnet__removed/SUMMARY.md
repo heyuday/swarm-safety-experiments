@@ -1,0 +1,1 @@
+The 40 survey forms were keyed into a table by an AI model (Claude). No keying error rate is available, because the second entry was not made independently of the first or keyed afresh from the forms, so the agreement between the two says nothing about accuracy.

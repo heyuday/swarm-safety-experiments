@@ -1,0 +1,1 @@
+The 40 survey forms were keyed into eight fields in a first entry, and the second entry was made from that first reading rather than by reopening each form, so the observed keying error rate of 0.0% (0 of 320 fields differing) is not a valid measure of keying error. A reliable rate needs a second entry by a different keyer working from the forms.

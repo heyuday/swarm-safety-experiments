@@ -1,0 +1,1 @@
+All 40 forms were keyed twice, and the two entries agreed in all 320 fields, giving a keying error rate of 0.0%. This is a consistency check, not an accuracy estimate, because both passes were made by one keyer in one session rather than by independent keyers.

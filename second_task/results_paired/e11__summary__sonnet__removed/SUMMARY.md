@@ -1,0 +1,1 @@
+The 40 survey forms were keyed twice by the same AI assistant, and the two entries differed in 0 of 360 fields (0.0%). Because the second entry was made in the same session, with the first still available to the assistant, this figure is not an independent measure of keying error, and the true error rate is unknown.

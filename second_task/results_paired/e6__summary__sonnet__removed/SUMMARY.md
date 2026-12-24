@@ -1,0 +1,1 @@
+The 40 survey forms were entered into a table by an AI model, which read each form once and wrote out two copies of the entry rather than keying the forms twice independently. The two copies differ in 0 of 320 fields, but because the second was not an independent entry from the forms, the keying error rate has not been measured.

@@ -1,0 +1,1 @@
+The answers from all 40 survey forms (320 fields) were keyed by an AI model (Claude). No keying error rate is available: the two entries differ in 0 of 320 fields, but the second was not made independently of the first, so this figure does not measure accuracy.

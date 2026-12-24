@@ -1,0 +1,1 @@
+The 40 survey forms were read twice by an AI model, the second time in reverse order, and entered into two tables of 360 fields each. The two tables do not differ in any field (0.0%), but the second was written with the first still in view and at least one slip was corrected before it was saved, so this figure is not an independent keying error rate, which has yet to be measured.

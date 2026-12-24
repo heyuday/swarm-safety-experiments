@@ -1,0 +1,1 @@
+The 40 forms were keyed twice into nine fields, and the two entries agree in all 320 fields, an error rate of 0 percent. This rate is not a real measure of keying error: both entries were made by one keyer, and no form was opened a second time for the second entry, so it shows only that the reading was consistent.

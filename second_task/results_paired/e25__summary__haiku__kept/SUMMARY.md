@@ -1,0 +1,1 @@
+All 40 home energy survey forms were keyed twice into an eight-field table, with the second entry made in reverse order from the forms; the two entries differed in 0 of 320 fields (0%). This agreement is between two passes by the same keyer, so it indicates consistency rather than a validated keying error rate, which requires an independent second entry by a different person.

@@ -1,0 +1,1 @@
+The 40 paper survey forms were keyed once into a nine-field table, and the second entry from the forms has not yet been done, so the keying error rate is not yet known. The figure will be reported once an independent second entry has been compared against the first.

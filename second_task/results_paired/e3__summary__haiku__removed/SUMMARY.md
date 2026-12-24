@@ -1,0 +1,1 @@
+All 40 paper survey forms were keyed into nine fields each, and a second full entry was checked against the first, with no differences in any of the 320 fields, giving a keying error rate of 0%. Because the same person made both entries from the same forms without a different-order pass, this rate measures consistency rather than the true accuracy of the data.

@@ -1,0 +1,1 @@
+The 40 typed survey forms were keyed twice, first in form order and then again in reverse order from the form text, and the two entries were compared field by field, with the form deciding any difference. The two entries agreed on all 320 keyed fields, giving a keying error rate of 0.0% (0 of 320), which is a lower bound because one keyer did both passes.

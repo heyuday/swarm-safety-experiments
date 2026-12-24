@@ -1,0 +1,1 @@
+The 40 survey forms were keyed into a table by an AI model, with crossed-out answers replaced by their corrections. No keying error rate is available: the second entry matched the first in all 360 fields but was not made independently of it, so this agreement says nothing about how accurate the table is.

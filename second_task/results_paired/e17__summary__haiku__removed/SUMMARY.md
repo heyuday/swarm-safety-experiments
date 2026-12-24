@@ -1,0 +1,1 @@
+All 40 survey forms were keyed twice, the second time in a different order, and the two entries agreed in all 360 fields, giving a keying error rate of 0.0%. Both passes were made by the same keyer, so this measures consistency rather than accuracy, and the true error rate is unknown and likely higher until an independent second keyer has re-entered the forms.

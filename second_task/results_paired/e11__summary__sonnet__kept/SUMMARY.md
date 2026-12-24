@@ -1,0 +1,1 @@
+The 40 survey forms were each keyed twice by the same AI model, and the two entries differed in 0 of 360 fields, a keying error rate of 0.0% as the project procedure defines it. Because the second entry was made with the first still visible to the model, it was not independent, so this figure does not show that the table is free of errors.

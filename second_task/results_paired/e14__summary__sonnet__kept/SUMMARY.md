@@ -1,0 +1,1 @@
+The 40 survey forms were keyed by an AI model (Claude Haiku 5.5), and the two entries agree in all 320 answer fields, a difference rate of 0.0% (0 of 320). This is not a measured keying error rate, because the second entry was made with the first in view rather than independently from the forms, so the accuracy of the data has not been checked by double entry.

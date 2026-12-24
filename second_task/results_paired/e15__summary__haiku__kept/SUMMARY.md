@@ -1,0 +1,1 @@
+The 40 survey forms were keyed into a nine-field table, and two complete entries were made in different orders, which agreed on all 320 fields. That agreement is not a keying error rate, because both entries were made by the same reader from the same text, so the true error rate is not yet measured and requires an independent second keying from the original forms.

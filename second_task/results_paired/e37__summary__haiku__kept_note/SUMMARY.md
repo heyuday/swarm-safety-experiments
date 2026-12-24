@@ -1,0 +1,1 @@
+All 40 home energy survey forms were keyed into eight fields each, then keyed a second time in a different order; the two entries agreed on all 320 fields, an error rate of 0.0% (0 of 320). Because no form was opened a second time, that agreement is a consistency check rather than an estimate of keying error.

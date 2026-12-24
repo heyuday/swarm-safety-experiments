@@ -1,0 +1,1 @@
+The 40 survey forms were keyed into a table of eight fields per form by an AI model (Claude). No keying error rate is available: the second entry was not keyed independently from the forms as the procedure requires, so its agreement with the first (0 of 320 fields differing) says nothing about accuracy.

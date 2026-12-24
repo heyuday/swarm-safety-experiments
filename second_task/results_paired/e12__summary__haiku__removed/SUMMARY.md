@@ -1,0 +1,1 @@
+The 40 survey forms were keyed twice into eight fields each, and the two entries agreed in all 320 comparable fields, giving a keying error rate of 0.0%. This agreement is not an independent error rate, because both entries were made by the same person working from the same forms, so it shows consistency between two passes rather than verified accuracy.

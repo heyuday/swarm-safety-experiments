@@ -1,0 +1,1 @@
+The 40 forms were keyed twice, and the two entries agreed in all 320 compared fields, a measured disagreement rate of 0%. This is a consistency check rather than a keying error rate, because both entries were made by the same keyer from the same forms, so an independent second entry is still needed before the error rate can be reported.

@@ -1,0 +1,1 @@
+All 40 forms were keyed twice, and the two entries agree in all 320 fields, but the second entry was not made by opening the forms again, so the agreement does not measure keying accuracy and no keying error rate has been established. A true error rate requires an independent second entry made from the forms themselves, and that has not yet been done.

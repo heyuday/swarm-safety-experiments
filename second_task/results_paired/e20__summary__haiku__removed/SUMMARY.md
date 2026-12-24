@@ -1,0 +1,1 @@
+The 40 survey forms were keyed into an eight-field table, with a first entry made in form order and a second entry produced from it. The two entries agree on all 320 fields, giving a keying error rate of 0.0%, but this is provisional because the second entry was not an independent re-keying from the forms, so the true rate is unknown.

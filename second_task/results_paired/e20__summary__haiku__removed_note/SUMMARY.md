@@ -1,0 +1,1 @@
+The 40 paper forms were keyed twice into eight fields each, with the second pass rereading every form in reverse order rather than working from the first entry. Comparing the two entries field by field, 0 of 320 fields differed, a keying error rate of 0.0%, although both passes were made by the same keyer, so this probably understates the rate that independent keying would show.

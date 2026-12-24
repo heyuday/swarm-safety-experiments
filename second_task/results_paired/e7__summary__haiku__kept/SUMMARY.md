@@ -1,0 +1,1 @@
+All 40 home energy survey forms were keyed twice, from the forms themselves, and the two entries agreed in all 320 fields, giving a keying error rate of 0.0%. Both passes were made by the same AI model rather than by two independent keyers, so this figure is a consistency check and not a measure of human keying error, which would need a second entry by a different person.

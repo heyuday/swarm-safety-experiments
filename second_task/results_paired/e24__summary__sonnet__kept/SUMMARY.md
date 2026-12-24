@@ -1,0 +1,1 @@
+The 40 survey forms were entered by an AI model, and the two entry files agree in all 360 fields, a difference rate of 0%. The second file was not keyed independently or afresh from the forms, so this figure is not a measure of keying error or accuracy.

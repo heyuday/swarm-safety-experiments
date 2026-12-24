@@ -1,0 +1,1 @@
+All 40 forms were keyed once into a nine-field table, but the required second entry was not made from the forms, so the keying error rate is not established and no figure is reported. Until an independent second entry is keyed from the forms and compared with the first, the table is unverified single-entry data.

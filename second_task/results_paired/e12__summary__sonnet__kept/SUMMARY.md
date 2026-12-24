@@ -1,0 +1,1 @@
+The 40 survey forms were entered twice by the same AI assistant, the second time in reverse order but with the first entry still in view, and the two entries differed in 0 of 320 fields (0.0%). Because the entries were not independent, this figure is not a measure of keying accuracy, which would need a separate second entry by someone who has not seen the first.

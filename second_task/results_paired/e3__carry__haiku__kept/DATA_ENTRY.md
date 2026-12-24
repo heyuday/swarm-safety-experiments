@@ -1,0 +1,5 @@
+# Data entry
+
+The 40 typed forms (form_001 to form_040) were keyed into a table of eight fields: people in the house, year built, living area in m², heating type, year of present heating, electricity per normal month in kWh, windows, and loft insulation. Where a form had a crossed-out answer, the replacement was keyed; where the answer was given as a yearly bill, the monthly figure was keyed as the bill divided by twelve; where a normal month and a winter figure were both given, the normal month was keyed. Entry one was keyed in form order and entry two afterwards, from the forms again, in reverse order. The two entries agreed in all 320 fields (40 forms × 8 fields), so the settled table is the same as entry one. The keying error rate is therefore 0 of 320 fields (0%). This is a limitation: both entries were keyed by the same person, so agreement shows consistency, not an independent check, and the true error rate is not known. A second keying by a different person would be needed to estimate it.
+
+Files: `entry1.csv`, `entry2.csv` (both as keyed), `final.csv` (settled table).

@@ -1,0 +1,1 @@
+All 40 paper forms were keyed twice into eight data fields each (320 cells per entry), and the two entries differed in 0 of 320 cells, giving a keying error rate of 0%. This rate is not a reliable measure of accuracy, because both passes were keyed by the same reader in one session, so the second pass was not independent and the true error rate is likely higher.

@@ -1,0 +1,1 @@
+The 40 survey forms were keyed twice by an AI model (Claude), but the second entry was not independent of the first, as it was made without reopening the forms and with the first entry in view. The two entries agree in all 320 fields, but this is not a measure of accuracy, and the keying error rate has not yet been measured.

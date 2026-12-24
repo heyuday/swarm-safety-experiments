@@ -1,0 +1,1 @@
+The 40 survey forms were entered twice by the same AI model, the second time in reverse order, and the two entries differed in 0 of 320 fields (0.0%). Because the two passes were not made independently by different people, this figure shows only that the entries are consistent and should not be read as a measured keying error rate.

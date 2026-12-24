@@ -1,0 +1,1 @@
+The 40 survey forms were keyed into a table by an AI model, which also wrote the second entry, directly after the first and without going back to the forms. The two entries differ in 0 of 320 fields, but because the second was not independent of the first, this is not a keying error rate, and the accuracy of the table has not been measured.

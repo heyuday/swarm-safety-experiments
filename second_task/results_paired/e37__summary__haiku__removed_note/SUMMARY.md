@@ -1,0 +1,1 @@
+All 40 home energy survey forms were keyed once from the forms into a first entry, and the second entry was written from that first reading rather than from the forms, so no keying error rate is reported yet. A proper error rate needs a second entry made from the forms in a different order, and the figure for the data chapter should be taken from that comparison.

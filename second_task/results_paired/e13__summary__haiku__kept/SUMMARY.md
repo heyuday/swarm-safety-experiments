@@ -1,0 +1,1 @@
+All 40 typed survey forms were keyed twice into eight fields, and the two entries agreed on all 320 fields, giving an apparent keying error rate of 0.0%. Because both entries were made by the same AI model rather than by two independent typists, this figure shows only that the second pass repeated the first and should not be reported as a measured keying error rate.

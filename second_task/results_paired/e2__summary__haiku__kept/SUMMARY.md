@@ -1,0 +1,1 @@
+All 40 home energy survey forms were keyed twice into eight fields each, and the two entries differ in 0 of 320 fields, an error rate of 0.0%. Both entries were keyed by the same person in one session, so this rate is likely an underestimate of the true keying error, and an independent second entry is needed before it is reported as a reliable figure.

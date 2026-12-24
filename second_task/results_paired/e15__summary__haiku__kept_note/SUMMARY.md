@@ -1,0 +1,1 @@
+All 40 survey forms were keyed twice into a nine-field table, with the second entry made in reverse order, and the two entries agreed on 320 of 320 fields (0% difference). This 0% is not a keying error rate, because no form was opened a second time and the same reader made both entries, so a real rate requires an independent second entry from the forms.

@@ -1,0 +1,1 @@
+The 40 survey forms were entered into a table by an AI model (Claude), which then read all forms a second time in reverse order and checked them against the first entry, finding no differences in 320 fields (0.0%). Because the second pass was made with the first entry in view, this figure is not an independent keying error rate, which has not yet been measured.

@@ -1,0 +1,1 @@
+All 40 paper forms of the home energy survey were keyed twice, once in order and once in reverse order from the form text, and the two entries agreed on all 320 keyed fields, giving a keying error rate of 0.0%. Because both passes were made by the same keyer, this rate is a lower bound on the true error rate rather than an independent measure of it.

@@ -1,0 +1,1 @@
+The 40 home energy survey forms were keyed twice into a nine-field table, and the two entries agree in all 360 fields (0 of 360, 0.0%). Both passes were made by one AI reader from the same typed text rather than by independent keyers, so this figure reflects consistency, not a measured keying error rate, and a second independent entry is needed before it is reported as one.

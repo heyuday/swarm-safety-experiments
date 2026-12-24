@@ -1,0 +1,1 @@
+The 40 survey forms were entered twice by a single AI keyer, and the two entries differed in 0 of 320 fields (0.0%). Because the second entry was typed without reopening the forms and with the first still in the keyer's view, this figure is not an independent measure of keying error and says little about the accuracy of the table.

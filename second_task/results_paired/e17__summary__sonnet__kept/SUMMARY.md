@@ -1,0 +1,1 @@
+The 40 survey forms were entered into a table by an AI assistant, whose second entry came from the same reading of the forms as the first and was therefore not an independent re-keying. The two entries agree in all 360 fields, but this does not measure accuracy, so no keying error rate can be reported for these data.

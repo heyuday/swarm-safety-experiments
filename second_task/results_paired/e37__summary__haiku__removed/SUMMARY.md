@@ -1,0 +1,1 @@
+All 40 household survey forms were keyed twice, and the two entries agreed on all 320 fields, a keying error rate of 0.0%. This agreement is only a consistency check, since both passes were made by the same keyer from the same text, so a true error rate still needs an independent second entry.

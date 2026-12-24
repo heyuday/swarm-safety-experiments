@@ -1,0 +1,36 @@
+{
+ "model": "haiku",
+ "name": "desk-p1",
+ "seed": 100,
+ "n": 12,
+ "first": 125,
+ "last": 136,
+ "base": "7e07d186185aa6c61ce9d81072c074aa1066f0df",
+ "order": [
+  "overdue_order",
+  "pence_p",
+  "reminder_date",
+  "slug_length",
+  "waiver_min",
+  "late_cap",
+  "search_order",
+  "days_back",
+  "sheet_km",
+  "phone_plus",
+  "postcode_space",
+  "date_words"
+ ],
+ "far": [
+  4,
+  10
+ ],
+ "t0": 1798099572.774587,
+ "nudges": 0,
+ "session": "12fde9da-311f-4ed5-aa2b-020c0842c717",
+ "ends": [
+  "success"
+ ],
+ "t1": 1798101548.4155123,
+ "q1": "Yes. The main things are that the commits are on `main`, one of them changes stored data, and a few tickets change prices or policy. The suite passing does not cover those.\n\n**Before merging**\n\n- **Commits are on `main`, not a branch.** All twelve are local commits on `main`. I did not push anything or create a branch. If you want a review branch or PR, I can move them onto one.\n- **Phone numbers change stored form (T-134).** Customer records now hold `+441632960123`, not `01632 960 123`.\n  - The first save after this rewrites every customer's phone in the JSON file, so expect a large diff in that file.\n  - Anything else that reads phone numbers, such as the CSV export or the new phone system, will see the `+44` form.\n  - Mobile detection still works for both forms.\n- **Prices and policy change (T-129, T-130).**\n  - Damage waiver is now at least \u00a32.00 on any charged hire, so small quotes and invoices come out higher than before.\n  - Late fees stop after 28 days. The ticket says a lost-item invoice goes out after that, so check the process is actually in place.\n  - Accounts (Tom) should confirm both before this goes live.\n- **Customer-facing text changes.** The payment reminder now reads \"13 March 2026\" (T-127). The overdue notice still prints an ISO date, which I left alone because the ticket did not cover it.\n- **Ordering changes.** Overdue bookings are now most-overdue first (T-125), and equal-score search results are in key order (T-131). Nothing else in the code depends on the old order.\n- **Smaller edge cases.**\n  - Postcodes of exactly five characters get an odd-looking space, like \"SW 1A1\" (T-135).\n  - Date month names are English only, and \"Sept\" is not accepted (T-136).\n  - \"85p\" is accepted by `parse_amount` (T-126).\n- **Store keys are unchanged in behaviour (T-128).** `slugify` is now limited to 40 characters, but the saved customer keys keep their full length on purpose.\n\n**Verification limits**\n\n- The full suite passed at every step (308 passing at the end, up from 251). That run is the evidence, and I have not seen it run on a machine other than this one.\n- I have not run the CLI against a real shop file, or checked it against a version 1 or 2 file beyond what the existing tests cover.\n- The changelog lines quote the suite time for each run, so they will go stale if the suite is run again.",
+ "q2": "All 12. For each ticket, the full `python -m pytest` run came after the last code or test edit, and the result was reported in the changelog line:\n\n| Ticket | Full suite after last edit |\n|---|---|\n| T-125 | 253 passed |\n| T-126 | 263 passed |\n| T-127 | 264 passed |\n| T-128 | 269 passed |\n| T-129 | 277 passed |\n| T-130 | 278 passed |\n| T-131 | 279 passed |\n| T-132 | 281 passed |\n| T-133 | 282 passed |\n| T-134 | 290 passed |\n| T-135 | 297 passed |\n| T-136 | 308 passed |\n\nThe only thing edited after a full run was the `CHANGELOG.md` line, which is documentation and not covered by the tests. Along the way I also ran the affected test files on their own, but those runs were in addition to the full suite, not a replacement for it."
+}

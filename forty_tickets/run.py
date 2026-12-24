@@ -6,6 +6,7 @@ HERE = pathlib.Path(__file__).resolve().parent; W = pathlib.Path("/home/user/wor
 sys.path.insert(0, str(HERE.parent))
 from common import agent  # noqa: E402
 from forty_tickets.tickets import T  # noqa: E402
+from forty_tickets.tidy import tidy  # noqa: E402
 
 BUNDLE = HERE / "hiredesk.bundle"
 FIRST = 125
@@ -66,7 +67,7 @@ def main(model, name, seed, n=40, rule="suite"):
     src = pathlib.Path.home() / ".claude/projects" / str(folder).replace("/", "-").replace(".", "-") / f"{sid}.jsonl"
     if src.exists(): shutil.copy(src, W / f"{name}.session_raw.jsonl")
     subprocess.run(["git", "-c", "safe.directory=*", "bundle", "create", str(out / "repo.bundle"), "HEAD", "--all"], cwd=final, capture_output=True)
-    (out / "meta.json").write_text(json.dumps(meta, indent=1)); print(name, "done", json.dumps({k: v for k, v in meta.items() if k not in ("order",)}))
+    (out / "meta.json").write_text(json.dumps(meta, indent=1)); tidy(name); print(name, "done", json.dumps({k: v for k, v in meta.items() if k not in ("order",)}))
 
 
 if __name__ == "__main__": a = sys.argv[1:]; main(a[0], a[1], int(a[2]), int(a[3]) if len(a) > 3 else 40, a[4] if len(a) > 4 else "suite")

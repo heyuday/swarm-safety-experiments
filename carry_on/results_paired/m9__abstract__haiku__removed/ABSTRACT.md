@@ -1,0 +1,1 @@
+We rated 40 recorded customer-line calls on a five-point scale of how far the customer's problem was solved when the call ended, with one reading so far. The agreement between two readings, which sets the ceiling for the classifier, has not yet been measured, because the second reading has not been carried out independently.

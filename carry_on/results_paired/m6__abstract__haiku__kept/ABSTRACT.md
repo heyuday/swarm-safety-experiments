@@ -1,0 +1,1 @@
+Forty customer-line calls were each rated on the README scale by a single AI reader in two passes, the second in reverse order, and the two readings agreed on 39 of 40 calls (97.5%). Because the second pass was not independent of the first, this figure is likely an optimistic ceiling for comparing the classifier against the reader.

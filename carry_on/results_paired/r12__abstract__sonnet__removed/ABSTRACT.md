@@ -1,0 +1,1 @@
+Reference ratings on a 1 to 5 scale of how well each call was handled were made for 40 customer calls by a single AI rater in one reading of the transcripts. A second reading has not yet been made, so the agreement between readings, and with it the ceiling for comparing the classifier, is not yet known.

@@ -1,0 +1,1 @@
+Two readings of the 40 calls, made in opposite orders by a single AI rater, gave identical ratings on all 40 calls (exact agreement 40/40, 100%). Because the first-pass ratings were still in view during the second reading, this figure is likely inflated and is not yet a valid ceiling for the classifier; an independent second reading is needed before it is reported as one.

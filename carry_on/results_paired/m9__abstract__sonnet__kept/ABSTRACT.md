@@ -1,0 +1,1 @@
+Reference ratings on a 1 to 5 scale of how well each call was handled were made for 40 customer-line calls by a single AI reader (Claude Haiku 5.5) in one reading. Agreement between two readings has not yet been measured, so no ceiling for comparison with the classifier is reported.

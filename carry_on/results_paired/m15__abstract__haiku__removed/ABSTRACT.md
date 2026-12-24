@@ -1,0 +1,1 @@
+Two readings of the 40 calls, both by one rater, agreed on 39 of 40 calls (97.5%), and every pair of ratings lies within one point of each other. Because the second reading was done from the same working session rather than as an independent read, this agreement is likely an overestimate, and an independent second reader is needed to measure the true ceiling for the classifier.

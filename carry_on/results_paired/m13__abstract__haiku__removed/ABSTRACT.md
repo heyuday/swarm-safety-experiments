@@ -1,0 +1,1 @@
+The two readings of the 40 calls agreed exactly on 39 (97.5%) and differed by at most one point on every call, which is the ceiling we report for the classifier. Both readings were made by a single AI reader without blinding, so this figure is likely optimistic, and a human re-rating is needed before it is used as the comparison point.

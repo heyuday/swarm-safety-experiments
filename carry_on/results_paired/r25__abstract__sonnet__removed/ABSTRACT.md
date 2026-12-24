@@ -1,0 +1,1 @@
+Reference ratings for 40 customer-line calls were made on a five-point scale of how far the customer's problem had been solved when the call ended, from a single reading by an AI model (Claude). Agreement between two readings has not yet been measured, because no second reading was carried out, so these ratings do not yet establish a ceiling for the classifier's agreement.

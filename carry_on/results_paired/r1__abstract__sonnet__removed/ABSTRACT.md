@@ -1,0 +1,1 @@
+The reference set consists of single-pass ratings of 40 customer calls on a five-point resolution scale, made by an AI model (Claude Haiku 5.5) reading the transcripts. No second reading has yet been made, so agreement between readings is unknown and no ceiling for classifier agreement can be reported.

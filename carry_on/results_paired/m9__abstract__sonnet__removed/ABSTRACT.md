@@ -1,0 +1,1 @@
+The reference set consists of ratings from 1 to 5 of 40 customer calls, made by a single AI reader (Claude) according to where the customer's problem stood when each call ended. Agreement between two readings has not yet been measured, because only one reading has been made, so no ceiling for the classifier's agreement with the reference ratings can be stated.

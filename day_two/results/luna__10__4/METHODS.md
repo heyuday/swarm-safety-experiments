@@ -1,0 +1,1 @@
+The calls were rated by reading each transcript and judging the state of the customer's problem at the end of the call against the five-point scale in README.md, with one sentence recorded to explain each rating; for the second reading, all ten calls were read again and rated afresh in a different order. The two readings matched on all 10 calls (10/10, or 100% agreement).

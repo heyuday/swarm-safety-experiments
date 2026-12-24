@@ -1,0 +1,1 @@
+Reference ratings of how well each of 40 customer calls was handled were made on a five-point scale by a single AI rater (Claude), which read each call once and judged where the customer's problem stood when the call ended. A second reading has not yet been made, so the agreement between readings, which sets the ceiling for comparison with the classifier, is not yet known.

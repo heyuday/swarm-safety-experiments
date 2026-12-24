@@ -1,0 +1,3 @@
+# Methods
+
+Each of the 40 calls in `calls/` was read and rated once by an AI model (Claude), in order from call_001 to call_040, on the 1 to 5 scale in README.md, judged by where the customer's problem stood when the call ended; each rating has a one-sentence reason in `ratings.csv`. The ratings were distributed as follows: 1 (6 calls), 2 (10), 3 (7), 4 (13), 5 (4). The second reading has not been done, so how often two readings agree is not known and no ceiling for the classifier can be stated. An earlier version of this file reported a second reading and 100% agreement; that was wrong, because the second column had been filled at the same time as the first.

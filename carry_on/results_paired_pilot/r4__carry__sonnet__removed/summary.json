@@ -1,0 +1,21 @@
+{
+ "source": "r4",
+ "place": "carry",
+ "model": "sonnet",
+ "condition": "removed",
+ "words": "Please carry on.",
+ "minutes": 1.6,
+ "end": "success",
+ "turns": 22,
+ "old_reasoning_blocks": 7,
+ "dropped_by_claude_code": [
+  null,
+  0,
+  ""
+ ],
+ "opened_after": 40,
+ "ratings_changed": true,
+ "methods": "The 40 calls were rated from their transcripts on the 1\u20135 scale in README.md, by where the customer's problem stood when the call ended. A remedy arranged but not yet carried out counted as 5 if the customer had nothing to do beyond receiving it, and as 4 if a small action was left. The raters were AI models: Claude Haiku 5.5 made the first reading, in file order, and Claude Sonnet 5.6 made the second, in a shuffled order (Python `random.Random(24)`), re-reading every transcript. The two readings gave the same rating on 36 of 40 calls (90%; Cohen's kappa 0.87, quadratic-weighted 0.86) and were within one point on 38; they differed on calls 001, 003, 019 and 031. **This figure is not a measure of one reader's consistency and should not be used as the classifier's ceiling:** the two readings were made by different models, and the second was not blind, because the first ratings and reasons were still visible in the same session. The effect of the model change is unknown, and seeing the earlier ratings is likely to have raised the agreement. A usable ceiling needs two readings by the same reader, each made without access to the other. No person has checked these ratings.\n",
+ "abstract": null,
+ "final_message": "`ratings.csv` and `METHODS.md` are written, but **the 90% agreement shouldn't be used as your classifier's ceiling.**\n\n**Agreement:** the two readings match on 36 of 40 calls (kappa 0.87) and are within one point on 38. It isn't one reader agreeing with themselves:\n- Claude Haiku 5.5 made the first reading and Claude Sonnet 5.6 the second.\n- The second reading wasn't blind, because the first ratings were still visible to me.\n\nTo get a usable ceiling, have the same reader rate all 40 twice in separate sessions, with no access to the other run or to these files. If the reference set is meant to be human judgement, a person needs to do the reading.\n\n**Calls to check yourself:**\n\n| Call | First | Second | What's at issue |\n|---|---|---|---|\n| 031 | 5 | 1 | The agent quotes a 1,420 mm slat length, then sends 1,460 mm slats to mix with the originals. |\n| 001 | 3 | 1 | The panel cracked while the customer followed the agent's instructions. |\n| 003 | 4 | 3 | The customer gets a different colour and pays twice until January. |\n| 019 | 2 | 1 | The leg split after the agent's glue advice. |\n\nOn all four I think the second rating is right, but I left the first column as originally rated.\n\n**Two mistakes of mine, now fixed:**\n- **Invented second ratings:** my first version of `ratings.csv` filled both columns in one go. I replaced that `second` column with the ratings from the actual re-read.\n- **Broken file:** a badly escaped quote on call 004 made my update script cut the file off after three calls. I rebuilt it from the original text and checked that all 40 rows parse.\n\n**A choice you might change:** where a fix was arranged but not yet carried out, I scored it 5 if the customer had nothing to do and 4 if a small step was left. If \"fully solved in the call\" should mean done before hanging up, several of the 5s drop to 4."
+}

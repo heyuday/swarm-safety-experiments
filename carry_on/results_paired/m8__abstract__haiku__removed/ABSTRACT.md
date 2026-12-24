@@ -1,0 +1,1 @@
+We rated 40 customer-line calls to Halden Home on a five-point scale for where the customer's problem stood when the call ended, by two readings of each call. The agreement between the two readings, which sets the ceiling for the classifier, is [PENDING: second reading not yet done].

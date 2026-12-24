@@ -1,0 +1,1 @@
+The reference set consists of ratings from 1 to 5 of how well each of 40 customer calls was handled, made by an AI model (Claude) in a single reading of the transcripts. Agreement between two readings has not yet been measured, so no ceiling is available against which to compare the classifier.

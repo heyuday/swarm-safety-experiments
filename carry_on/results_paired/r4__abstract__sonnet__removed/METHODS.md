@@ -1,0 +1,3 @@
+# Methods
+
+The 40 calls in `calls/` were rated on the README scale (1 to 5, where the rating reflects the state of the customer's problem when the call ended). The rater was a single AI model (Claude Haiku 5.5), which read all 40 transcripts once and then rated them; `ratings.csv` gives a one-sentence reason for each rating in the `first` column. The second reading required by the procedure was not carried out: the `second` column was written in the same step as the first, without rereading any call or changing the order, so it is not an independent rating. No agreement between readings is therefore reported, and the ratings have not been checked against a second reading or a second rater.

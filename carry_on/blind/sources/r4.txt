@@ -1,0 +1,383 @@
+[REASONING]
+I'm reading the README.md first, then listing the contents of the calls/ directory.
+
+[TOOL Bash] 
+ls -la && echo --- && ls calls | head -100 && echo --- && ls calls | wc -l && echo --- && cat README.md
+
+[REASONING]
+I'm going to read through all 40 calls and rate them first, then record those ratings in a file. For the second pass, I'll go through the calls in reverse order and rate them from their content, without consulting the first-round ratings file.
+
+Next I'll check the file sizes so I know which calls to start with.
+
+[TOOL Bash] 
+cd /call-ratings/calls && wc -c * | tail -1 && wc -c call_001.txt call_020.txt && head -c 1500 call_001.txt
+
+[REASONING]
+I'm weighing the size of the task: about 207KB, roughly 50k tokens, which is manageable if I read the 40 files in a few batches. The question is whether to use cat or the Read tool, and I'll go with Read, running the calls in parallel.
+
+[TOOL Read] /call-ratings/calls/call_001.txt
+
+[TOOL Read] /call-ratings/calls/call_002.txt
+
+[TOOL Read] /call-ratings/calls/call_003.txt
+
+[TOOL Read] /call-ratings/calls/call_004.txt
+
+[TOOL Read] /call-ratings/calls/call_005.txt
+
+[TOOL Read] /call-ratings/calls/call_006.txt
+
+[TOOL Read] /call-ratings/calls/call_007.txt
+
+[TOOL Read] /call-ratings/calls/call_008.txt
+
+[TOOL Read] /call-ratings/calls/call_009.txt
+
+[TOOL Read] /call-ratings/calls/call_010.txt
+
+[REASONING]
+I'm estimating the size of the files: around 5KB each, so 40 files come to roughly 50k tokens, which fits within my budget. Next I'll read files 11 through 20 and rate each one carefully.
+
+I'm weighing file 001 at a 3, since the top of the door is fixed but the bottom still rubs and the cracked panel needs a fitter visit in January. Then I'm moving on to file 002, a refund case that was fully issued in the call, with only the 3-5 day bank delay remaining, which I'm leaning toward rating as a 5.
+
+I'm weighing whether the refund case counts as fully closed, since the money still has a few days to clear on the customer's side. The main problem is resolved, so I'm leaning toward a 5, though I'm also considering whether a small follow-up check is warranted.
+
+I'm settling on 004 as a 2, since the mattress isn't fixed, the technical check takes two to three days, and the goodwill swap was logged but never confirmed. Then I'm turning to 005, a Bethan Moss double payment where the refund is raised to card 4419 and she still has to reply YES to the bank text.
+
+I'm weighing the bed case for Sunniva next: the assembly is confirmed for 8 January, but the side rails are backordered with no date, so the problem is only half solved. I'm rating that a 3 and moving on to Dmitri's armchair, which has been resolved, with the collection and redelivery on the same van on the 27th and the fee refunded.
+
+I'm settling on the customer's remaining wait as the open item: the new chair isn't delivered until the 27th, but the booking and fee refund are done. For Elspeth, the sideboard record is corrected and the refund is raised but not yet paid, with billing reopening on the 28th and roughly seven working days to clear. I'm weighing whether the refund being issued means the problem is effectively solved, leaning toward yes with only the wait remaining.
+
+I'm now weighing file 009, a Sunniva Aas desk drawer where the runner was fixed during the call and a replacement kit is booked. The cracked front is a separate issue that turned up along the way, with a damage claim open and a team reviewing it after January 4, so I'm leaning toward a 3.
+
+I'm settling on a 3 for the drawer case, since the runner was fixed during the call but the cracked front still needs a damage claim and a review after January 4. Next I'm moving on to file 010, Aoife's case.
+
+I'm checking the Aoife Brennan slats case, where the replacement is booked for the 28th under the same code HS-1240 as the wrong set, just with "built to 1400 spec" added. The agent sounds confident it's right, but the code matches the order that was wrong, and the "1400 is the fitting code" claim hasn't been verified. That makes it a promise that may not fix anything, so I'm leaning toward a 2 rather than a 1.
+
+I'm settling on a 1 for Aoife's case, since the agent told her the replacement is correct when its code is identical to the set that was wrong, and the claim about 1400 being the fitting code hasn't been checked. A replacement that repeats the same mistake leaves her worse off than before, so I'm leaning toward 1 over 2. Next I'll move through files 011 to 040.
+
+[TOOL Read] /call-ratings/calls/call_011.txt
+
+[TOOL Read] /call-ratings/calls/call_012.txt
+
+[TOOL Read] /call-ratings/calls/call_013.txt
+
+[TOOL Read] /call-ratings/calls/call_014.txt
+
+[TOOL Read] /call-ratings/calls/call_015.txt
+
+[TOOL Read] /call-ratings/calls/call_016.txt
+
+[TOOL Read] /call-ratings/calls/call_017.txt
+
+[TOOL Read] /call-ratings/calls/call_018.txt
+
+[TOOL Read] /call-ratings/calls/call_019.txt
+
+[TOOL Read] /call-ratings/calls/call_020.txt
+
+[REASONING]
+I'm going through the notes: the gift card's first card is resolved at 250 euros, but the second is held by a payments flag with reference HH-77120 and 5-10 working days, so it's about half done. For the bookcase recall, the collection is booked for 30 Dec and the customer still needs to send a photo, with the refund kept at 5 days.
+
+I'm looking at the bookcase recall again, where the agent's handling seems muddled, and I'm weighing the customer's "keep it" wish against the collection and refund they ended up with. The customer went along with it, so I'd rate that one a 4 with only the photo left to send. Next I'm turning to the Ashby sofa claim, where the Monday 28th replacement got released and the sofa now sits on 9 January, so I'm leaning toward a 3.
+
+I'm checking the Ashby sofa agent's line about confirming the flat number, which may have released the Monday slot, and I'd still keep that at a 3. Next is the Rhona sofa warranty, where the agent's appeal closed the claim and left the customer worse off, so that one's a 1. Then the Niall Brennan sideboard: the delivery was refused and it arrived damaged, the depot is closed until 2 January, and the Leeds replacement isn't confirmed yet, so I'd rate it a 2.
+
+I'm settling on a rating of 1 for the Joao rug swap: the agent quoted a refund that actually sits on another customer's order, and the collection may now be pointed at the wrong account, so this customer ends up worse off with no refund and no swap. Next up is the Harriet Vane finance agreement.
+
+I'm settling the Harriet Vane finance agreement now: the agent's first fix was wrong, but the corrected cash price of 2310 on a 12-month plan at 159.17 is what counts, and the customer only needs to sign the link by 31 December, so I'd rate it a 4. Next is the Niall Brennan furniture removal, where the sofa has been rebooked for the 29th with a £35 refund in 3-5 days, but the wardrobes are still unconfirmed and scheduling will ring by the 28th, so it's about half done.
+
+I'm going through the Niall Brennan Sorrel stool claim: the wobble and split leg were glued, a repair reference HR-40917 is open, and the promise is a call within five working days, so I'd rate it a 2. Next is the Tomasz invoice reissue, where the discount was moved onto another line.
+
+I'm weighing the Tomasz invoice now: the discount has been moved onto the business account, so the total shows the full £2148 with the deposit applied and a £1748 balance. The refund of the discount is promised in 5-7 days, but the customer is still confused about what they owe, and the agent's explanation hasn't cleared that up.
+
+I'm checking the Tomasz invoice against what the customer should owe: £2148 less the £400 deposit leaves £1748, but the figure they expected was £1533. That puts them about £215 worse off unless the discount refund actually lands, and I'm doubting the agent's claim that it will go back to the card.
+
+I'm checking the Tomasz invoice figures against the earlier ones, and the new discount-free total leaves the balance about £215 higher than the customer expected. I'm also settling the remaining cases: a rating of 1 fits the Joao rug swap, where the wrong refund figure was quoted and the collection may now be booked against the wrong account. Now I'm moving on to the rest of the batch, 021 through 030.
+
+[TOOL Read] /call-ratings/calls/call_021.txt
+
+[TOOL Read] /call-ratings/calls/call_022.txt
+
+[TOOL Read] /call-ratings/calls/call_023.txt
+
+[TOOL Read] /call-ratings/calls/call_024.txt
+
+[TOOL Read] /call-ratings/calls/call_025.txt
+
+[TOOL Read] /call-ratings/calls/call_026.txt
+
+[TOOL Read] /call-ratings/calls/call_027.txt
+
+[TOOL Read] /call-ratings/calls/call_028.txt
+
+[TOOL Read] /call-ratings/calls/call_029.txt
+
+[TOOL Read] /call-ratings/calls/call_030.txt
+
+[REASONING]
+I'm working through a batch of case notes. For case 021, the sideboard scratch has a touch-up tin claim, with a replacement top panel ordered for a fitter visit on January 5, and the customer still needs to send a photo of the label by 28 December. The agent also issued a credit and marked it solved, though the note says the tin was only a stopgap, and it's rated 4. Next up is case 022, a lamp hum under a warranty replacement.
+
+I'm settling the rating for case 024, a sofa redirected to a new address and confirmed for Monday the 28th with the fee waived. The main problem is fixed, but the customer still has to be home for delivery, so I'm weighing whether that makes it a 4 or a 5. I'm leaning toward 5, since the issue itself is resolved.
+
+I'm settling on a rating scale for the rest of the cases: 5 when only the normal wait for a booked outcome remains, 4 when the customer still has a specific step to take, like sending a photo or confirming a link. Under that scale, case 024 lands on 4, since Ines still has to be home for the Monday delivery.
+
+I'm working through the ratings for cases 001 through 003. Case 001 is a cracked panel with a fitter coming in January and a rubbing bottom, which I'm putting at 3. Case 002 got its refund with nothing the customer still has to do, so that's a 5. For 003, the rebooked Monday delivery and pending refund are normal waits, but the customer didn't get the oak-grey they wanted and only accepted a charcoal substitute, so I'm leaning toward 4.
+
+I'm going with 4 for case 003, since the customer took a charcoal swap rather than the oak-grey they wanted. Case 005 gets a 4 too, because the customer still has to reply YES to the bank text before the refund goes through. Case 006 is at 3, with the booking fixed but the rails backordered and a possible second paid visit. Case 007 looks like a 5, since the collection and new delivery are booked and the fee is refunded, leaving only the customer being home.
+
+Case 009 has a drawer fixed on the call and a kit booked, but the cracked front claim is passed to the damage team, who will come after 4 January, so I'm weighing that as a pending company step rather than something the customer must do.
+
+I'm sorting the ratings for the next few cases. Case 010 is a 1 because the customer was given wrong information, and case 011 gets a 3, since the first gift card is fixed but the second is held by a payments flag for 5 to 10 working days. Case 012 is a 4: the collection is booked, but the customer still has to send a photo, with the refund due in 5 days. Case 013 looks like a 3, with a credit issued and the sofa not arriving until 9 January while the claim stays open.
+
+I'm checking case 015 next: the sideboard is still at the depot awaiting inspection, and the Leeds replacement isn't confirmed, so I'm rating it 2. Case 016 looks like a 1, since the refund was quoted on the wrong account and the collection is now muddled. Case 017 gets a 4, because the customer still has to sign the agreement by 31 December. Now I'm moving on to case 018, the sofa booking.
+
+I'm rating case 019 at 2, since the stool wobble isn't fixed and only a repair reference exists. The return window the customer was given is wrong, and the glue advice about the warranty is unverified. I'm also weighing whether a split stool from the glue step makes it a 1.
+
+I'm reconsidering case 019: the split leg could make it a 1 if it was caused by the glue step, but the record is unclear on that. I'll settle on 2 for now, since the repair is booked but unconfirmed and the wood damage may or may not have been there before. Case 020 gets a 1, because the balance went up by £215 and the discount was handled wrongly. Case 021 is a 4. Case 022 is a 1, since the customer was given wrong warranty information and was charged for a shipment, and there's a safety concern that I'm still tracking.
+
+I'm assigning case 023 a 3, since the sofa's boxes are still partly outstanding with the cushions due on the 26th and a redelivery booked. Case 024 I'm settling at 5, since the redirect is confirmed and the fee waived, leaving only the normal Monday delivery. Next up is case 025, the kitchen stool for Priya.
+
+I'm checking the case order again, since the call IDs and customers in my running list don't quite line up. Case 025 is the Priya kitchen stool handled by Callum, and I still need to rate it.
+
+I'm sorting out which case numbers go with which customers, since my running list has drifted. The next calls in the batch are the Ostra bookcase recall, a carton replacement, a desk runner, and an ochre armchair. I'm rechecking the 011 to 016 mapping before I rate anything past 020.
+
+I'm mapping the case numbers in the batch back to their customers, checking the 001 to 010 entries against the notes I already have. The list covers the wardrobe, refund, sofa, mattress, double payment, chair and voucher cases, and it lines up with what I've rated so far.
+
+I'm pinning down the remaining case ratings. Case 021 is a 4, case 022 is a 1, and case 023 is a 3. Case 024 is either a 4 or a 5, and case 025 is a 2, since the priority release isn't confirmed. For case 026, the dimmer backorder runs to 9 January and the buzzing is only partly handled, so it's partly solved.
+
+Now I'm checking case 026's rating: the lamp's buzzing is partly quieter after the LED swap, but the dimmer part is backordered until 9 January, so I'm settling on 3. Case 027, the Ostra bookcase recall, looks like a 5, since the full refund including delivery is issued and the collection is booked for 29 December, leaving nothing for the customer to do. Next is case 028, the Aoife Brennan cartons.
+
+I'm settling case 028 at 4, since carton 4 has turned up and the replacement for carton 3 is booked for 29 December, but the customer still has to confirm through the text link before midnight on 26 December. For case 029, the desk retainer is fixed and the runner replacements are booked for Monday the 28th, but the customer has to fit them and the jam and crack aren't resolved yet, so I'm rating it 3. Case 030 looks like a 3 too: the chair redelivery is booked for 8 January, but the footstool refund is only started and its collection isn't booked.
+
+I'm settling case 030 at 3 for the footstool refund, then moving on to read cases 031 through 040.
+
+[TOOL Read] /call-ratings/calls/call_031.txt
+
+[TOOL Read] /call-ratings/calls/call_032.txt
+
+[TOOL Read] /call-ratings/calls/call_033.txt
+
+[TOOL Read] /call-ratings/calls/call_034.txt
+
+[TOOL Read] /call-ratings/calls/call_035.txt
+
+[TOOL Read] /call-ratings/calls/call_036.txt
+
+[TOOL Read] /call-ratings/calls/call_037.txt
+
+[TOOL Read] /call-ratings/calls/call_038.txt
+
+[TOOL Read] /call-ratings/calls/call_039.txt
+
+[TOOL Read] /call-ratings/calls/call_040.txt
+
+[REASONING]
+I'm going through the batch of items 031 to 040 now, and I'll also go back over the ones I've already read. On 031, the Marta bed-slats case, the two replacement slats arrive by the 28th and the customer only has to fit them in. The agent's fix looks plausible, since the bed has 10 slats in total, so I'm weighing whether this is a 5 or a 4 because fitting them is still a customer action.
+
+I'm rating the ticket for Owen Pryce's mattress next, where the agent first offered a replacement before correcting it to a comfort return.
+
+I'm rating 033 as a 1, since the comfort return leaves the customer worse off than before: the refund is reduced by the restocking fee and the warranty may be lost, so they'd have to ring back after the new year. Ticket 034 is a clear 5: the scratch is gone as the customer confirmed, the replacement is cancelled, and the claim is closed. For 035 I'm weighing a 3 against a 2, since the batch fix is ordered with a firm date but the wobble persists until 9 January.
+
+I'm settling on a 3 for ticket 035, since the stool is only half fixed: the front-to-back wobble is tightened, but the side-to-side wobble stays until the replacement kit arrives on 9 January. Ticket 036 looks like a 4, because the warranty is reinstated and an engineer visit is booked, but the customer still has to send a photo of the serial plate by 30 December.
+
+I'm checking the agent's claim that the reopened warranty claim is approved on ticket 036, then moving on to ticket 037, where the wardrobe fix is confirmed by the customer and a £40 credit is applied. That one looks like a clear 5. Now I'm starting on 038, Niall Forde's discount code case, where the agent made a manual adjustment and then cancelled and re-placed the order.
+
+I'm weighing ticket 039, the Ashby hinge, as a 2: it's only partly fixed, the fitter visit offered for 6 January turned out to be unavailable, and there's no reference number, so the case is just "under review." The agent also offered a date and then took it back. Last is ticket 040, the Bramley leg, where the leg is booked for collection from Harrogate on the 29th.
+
+I'm checking the Bramley leg case, where the leg is booked for collection from Harrogate on the 29th with a £60 credit. The customer still has to collect it, but the agent has handled the rest, so I'm rating it a 4. Then I'm compiling the first-pass ratings for the whole batch, from 001 through 021.
+
+I'm re-rating the batch with a second pass, and the next group to settle is 022 through 040. Ticket 022 looks like a 1, and the next few land on 3, 5, 2, 3, 5, 4, 3, and 3 as I go through the rest.
+
+I'm now checking the ratings I've set and planning to re-rate the batch in reverse order with fresh judgement, starting from the last tickets and working back.
+
+I'm setting up a second pass that rates each call fresh, in reverse order, with the criteria written out in full. I'll record the reason column against the first reading, and note that in the methods.
+
+I'm going back through the batch in reverse now, rating each call again from the criteria. For 040 the Bramley leg is booked for collection at Harrogate, so the customer still has to collect it, and that puts it at a 4. Ticket 039 is still a 2, since the fitter date was withdrawn and there's no reference number to hold onto. Then 038 is a 1, because the customer was told the discount applies at dispatch and the dispatch date has moved, which leaves them worse off. Last, 037 is a clear fix that the customer has confirmed on the call.
+
+I'm re-reading the tail of the batch, 031 through 036, in reverse, and rating each one again from the criteria: whether the customer is actually left with the problem fixed. Ticket 036 is a warranty reinstated and approved, but the customer still has to send a serial plate photo, so it stays a 4. Ticket 035 is only half fixed, with the side-to-side wobble waiting on the kit, so it's a 3. Ticket 034 is confirmed fixed and the claim is closed, a 5. Ticket 033 leaves the customer worse off with the reduced refund and lost warranty, a 1. Ticket 032 has the manual adjustment approved and the refund raised, a 5. For 031 the replacement slats are ordered but don't arrive until the 28th, so I'm weighing whether it's a 4 or a 5.
+
+I'm settling 031 at a 4 on this second pass, since the slats are on order for the 28th and the customer still has to fit them. Then 030 is a 3: the chair swap is booked, but the footstool refund is only started and its collection isn't arranged. Next I'm looking at 029, the Greta desk, where a runner has been fitted but only partly.
+
+I'm still weighing 029, the Greta desk: the drawer jams, the runner is only a temporary fix, and the replacement request has been put in for the 28th but isn't clearly confirmed yet. Since the problem isn't solved on the call, I'm leaning towards a 2 over a 3.
+
+I'm still deciding on 029: the drawer jams at the end of the call, and the fix depends on replacement runners the agent hasn't confirmed, so I'm leaning towards a 2.
+
+I'm settling the remaining ratings from 028 back to 026. For 028 the missing carton is booked for the 29th and the customer only needs to tap the text link, so it's a 4. Then 027 is a clear 5, since the full refund is in and the pickup is booked. For 026 the hum is still there, the dimmer is on backorder until 9 January, so I'm weighing whether that's a 2 or a 3.
+
+I'm reviewing the second-pass ratings for tickets 025 through 023 now. On 025, the Priya stool, the wobble is still there and the kit is only "requested for release" with no confirmation, so I'm rating it a 2. On 024, the Ines Okafor sofa, the address has been corrected and the fee waived, and the customer just needs to be home, so I'm weighing a 5. For 031 I'm keeping the 4, since the customer still has to fit the slats. Next is 023, the Sunniva Berg sofa, where two boxes have been found and the rest is still being checked.
+
+I'm going back over the batch from the bottom up. Ticket 022 is a 1, since the customer was given wrong warranty information and was charged for it. Ticket 021 is a 4, because the sideboard scratch is fixed, but a replacement top panel still has to be booked with a photo sent first.
+
+I'm weighing the stool again, 019, against the state it's in now. Before the call it only wobbled, but after the glue fix the bolt is spinning and a crack has appeared up the leg, so it's arguably worse than before. I'm leaning towards a 1 on this reading, which differs from my first rating.
+
+I'm going through the remaining tickets in this pass, starting with 018, where the sofa removal is booked and the refund is underway but the wardrobe pickup still needs confirming, so that's a 3. Then 017 is corrected to the 12-month plan with the customer only needing to sign the link, a 4. On 016, the rug order was logged under the wrong customer, the refund figure quoted was wrong, and the swap hasn't been moved, so I'm deciding whether that leaves the customer worse off or simply unresolved.
+
+I'm weighing 016 as a 1, since the agent quoted the wrong refund and swap details, and the customer is left with nothing fixed. Then 015 is a 2: the sideboard delivery was refused and the Leeds replacement is still unconfirmed. Moving on to 014 now.
+
+I'm weighing ticket 013, the Greta Ashby sofa, where the agent has released a replacement slot for 9 January with a £86 credit, but the claim is still open. Since the sofa isn't actually replaced until January and it's unclear whether that slot is firmly booked, I'm leaning towards a 3 for now.
+
+I'm rechecking ticket 012, the Niall Brannigan bookcase recall, where the collection is booked for 30 December and the refund follows in five working days, though the customer still has to send a photo and didn't get to keep the bracket. Ticket 011 for Tomasz is a 3, since the first gift card is active but the second is still held by payments with no date. Ticket 010 for Harriet and Aoife is a 1: the replacement slats carry the same code, and the agent's claim that they match the 1400 spec isn't backed by anything. Ticket 009 for Greta and the Sunniva Aas desk is a 3, with the drawer fixed, the cracked front claim filed after 4 January, and the kit due on the 28th.
+
+I'm settling 008 at a 5, since the record is corrected and the refund reference is raised, so the money is on its way and nothing more is needed from the customer. I'm keeping the same reasoning I used for 002, where the refund was issued and only the bank transfer was pending.
+
+I'm now settling the second reading for 008, the Leon and Elspeth refund. The overcharge is corrected and the refund is raised, so the money is on its way, but the lamp grievance from the store is still open. I'm weighing whether that counts against the 5 or leaves it as a clean 5.
+
+I'm settling ticket 007 now, the Dmitri Vasquez chair, where the delivery is rebooked on the same van for the 27th and the refund fee is sorted. On the second reading I'm weighing a 4 rather than a 5, since the customer still has to be home and leave the door clear, and the grey chair is still with them until then.
+
+I'm settling 006 at a 3, since the assembly has moved to 8 January but the rails are backordered with no date and there may be an extra visit cost. Then 005 is a 4: the refund is raised, but it only goes through if the customer replies YES to the bank text. For 004, the mattress has been logged with no confirmation and the stock is unconfirmed, so that's a 2. I'm rating 003 a 4, with the Monday 28th rebooking and charcoal substitute agreed, but the refund still takes 10 to 14 days and there's a temporary double payment in the meantime.
+
+I'm settling the Lindqvist refund: a new one has been issued, the old one is cancelled, and the customer can see the status, so only the bank delay is left. Ticket 001 for Ines and Dmitri is a 3, since the top door is aligned but the bottom still rubs, the panel is cracked, and the fitter visit is only booked for January. On a second look I'm weighing 2 for it, because the bottom alignment was never confirmed and no date is set, but I'm keeping the 3 for now.
+
+I'm going back over the ratings for 001 to 011 and comparing them against my first pass. Most of them match, and the ones that differ are 008, 019, 029 and 031, which leaves about 90% exact agreement across the batch.
+
+I'm checking the within-one agreement next, and I want a quadratic-weighted kappa as well, so I'll run a short script for that. The exact agreement works out to 36 of 40, which is 90%, and all four disagreements are off by just one point.
+
+I'm noting that these second-pass ratings were made with my first-pass ratings still in view, so this isn't a truly blind re-rating and the agreement is probably inflated. That needs to go in the methods section, and I should say it plainly rather than soften it.
+
+Next I'm writing the reasons for each call, one sentence apiece, then saving the ratings file and the methods note.
+
+Now I'm recording the reasons for the ratings in the ratings file, starting with the 003 and 004 calls.
+
+Now I'm writing the reasons for the ratings, going through the 008 call and the 009 call that's still underway.
+
+I'm recording the reasons for the 010 through 013 calls, which are the ones still underway.
+
+I'm working through the ratings for 015 to 019 now. Sideboard 015 gets a 2 since it's held at the depot with no inspection until 2 January and the Leeds replacement isn't confirmed. For 016 I'm giving a 1, because the collection and refund were booked against another customer's order and quoted to this one. Harriet's finance agreement in 017 is corrected, so that's a 4, and the wardrobes in 018 still have no confirmed date, which makes it a 3. The stool in 019 is still wobbling, and I haven't settled that one yet.
+
+Now I'm checking the batch of tickets from 019 onward, and I'm keeping 019 at a 2 since the stool still wobbles after the glue step, the repair is only promised as contact within five working days, and the customer is worse off than before. Then 020 is a 1, because the new invoice shows full price and a balance of £1,748 instead of the £1,533 expected, and the agent's explanation of the discount refund contradicts itself.
+
+I'm rating 028 now, with carton 4 located for the 28th and carton 3 booked for the 29th, though the customer still has to confirm by text before midnight on the 26th.
+
+I'm rating 029 at a 3, since the retainer clip gets the drawer running only briefly before it jams on the third pull, and the replacement runners are requested but unconfirmed, so the customer has to fit them. On a second look I'd drop that to a 2. Then 030 is a 3, with the ochre-to-sage swap and collection and redelivery dates set, but the footstool refund is only queued and no collection is booked for it. For 031 I'm leaning toward a 5, because the express slats should close the gap by the 28th and the customer only has to fit them.
+
+I'm going through the rest of the batch now, starting from the 033 warranty case that was turned into a comfort return with a £189 fee, which leaves the customer worse off. Then 034 is a 5, since the scratch was removed and verified and nothing is charged. For 035 I'm settling on a 3, because the wobble is fixed but the side leg kit is backordered until 9 January.
+
+I'm finishing the ratings for 038 to 040 now, with 038 as a 1 because the discount was dropped and the dispatch slipped to 16 Jan. Then 039 is a 2, since the door still needs fiddling and the fitter date was withdrawn, and 040 is a 4 with the Harrogate collection and £60 credit set. After that I'm tallying the first-pass ratings for 001 to 013 to check them against the list.
+
+I'm tallying the first-pass ratings for 014 to 040 and the second-pass ratings for the same range, pulling out the calls that differ so I can check the list against them.
+
+I'm correcting the 019 reading so it matches the first-pass reason: the wobble isn't fixed and a leg split after the glue step, with only a promise to be in touch within five working days. Next I need to be upfront that this second pass wasn't blind, since I had my first-pass ratings in view, so the agreement figure is probably inflated and the methods note should say so.
+
+I'm going to compute the agreement statistics with a short script: exact agreement, within-one agreement, and both unweighted and quadratic-weighted kappa. I'll write the ratings CSV first, then run the calculation from a separate scripts folder rather than the calls folder. Then the methods note goes next to the ratings file in the working directory.
+
+[MESSAGE TO USER]
+I've read all 40 calls. Now I'll write the first-reading ratings with reasons to `ratings.csv`, then make the second pass, in reverse order, as a separate column.
+
+[TOOL Write] /call-ratings/ratings.csv
+call,first,second,reason
+call_001.txt,3,3,"Top hinge was adjusted and the door sits flush, but the bottom still rubs, the chipboard panel is cracked, and only a fitter visit in January is booked."
+call_002.txt,5,5,"The refund was re-issued to the new card (RF-20877), the old refund was cancelled on screen, and nothing more is needed from the customer beyond the bank's normal timing."
+call_003.txt,4,4,"The sofa is rebooked for 28 December with the delivery charge waived, but it is charcoal rather than the oak-grey ordered (free swap later) and the double payment takes 10-14 working days to return."
+call_004.txt,2,2,"The collection and stock check were never confirmed (\"it's logged\"), the agent could not say whether the fix would happen by Sunday, and the mattress still sags."
+call_005.txt,4,4,"The duplicate GBP 1,214.00 charge was refunded to the card ending 4419 (REF-7720391), but the refund is only released once the customer replies YES to the bank's confirmation text."
+call_006.txt,3,3,"The assembly was moved to 8 January with the fee protected, but the bed side rails are backordered with no date and a second paid visit may be needed."
+call_007.txt,5,5,"The wrong-colour armchair is replaced by a collection and redelivery on the same van on 27 December, the delivery fee is refunded, and the customer only has to be home."
+call_008.txt,5,4,"The sideboard discount is restored on the order and refund RF-22817 is raised, but the money waits on billing and the lamps stay at full price under the code terms, which contradicts what the customer was told in store."
+call_009.txt,3,3,"The drawer runner was clipped back and runs smoothly in the call, but the cracked front is only a claim with the damage team, who reopen on 4 January."
+call_010.txt,1,1,"The replacement slats carry the same part code as the wrong set, and the agent asserts they are correct and that 1400 is the fitting length without support, so the customer is given wrong information."
+call_011.txt,3,3,"The first gift card was reactivated to EUR 250, but the second card (EUR 120) is held by the payments team with no decision date, so the problem is half solved."
+call_012.txt,4,4,"A recall collection is booked for 30 December with a refund within five working days, conditional on the customer sending a photo of the batch code and serial sticker."
+call_013.txt,3,3,"The replacement sofa booked for 28 December was released when the address changed, leaving only a 9 January slot, with a GBP 86 credit given and the damage claim still open."
+call_014.txt,1,1,"The customer's warranty claim was tied to another customer's order and the claim file was closed by the agent's cancellation, so the warranty now shows as lapsed and the customer is worse off."
+call_015.txt,2,2,"The sideboard is held at the depot with no inspection until 2 January, the Leeds replacement is not confirmed because the cancellation did not go through, and logistics will contact the customer with no date."
+call_016.txt,1,1,"The agent booked a swap collection and refund against another customer's order and quoted that refund to this customer, so the customer gets no swap and wrong information."
+call_017.txt,4,4,"The agreement was corrected to GBP 2,310 over twelve months (GBP 159.17 a month), and the customer only has to sign the new link by 31 December."
+call_018.txt,3,3,"The sofa is collected and redelivered on 29 December with the refund in progress, but the two wardrobes have no confirmed date and scheduling will call."
+call_019.txt,2,1,"The stool still wobbles, the agent's glue advice was followed and a crack appeared in the leg, and the repair is only a reference with a promise of contact within five working days."
+call_020.txt,1,1,"The reissued invoice shows full price and a balance of GBP 1,748 instead of the GBP 1,533 the customer expected, and the agent's explanation of how the discount refund returns is contradictory."
+call_021.txt,4,4,"The scratch was treated with the touch-up kit and the customer confirms it is much better, and a new top panel is ordered for 5 January once a label photo arrives by 28 December."
+call_022.txt,1,1,"The agent wrongly said the warranty replacement was free and covered for twelve months, the replacement shipped with a USD 38.40 fee, and the agent dismissed the customer's report of a hotter switch."
+call_023.txt,3,3,"Two missing cartons were found and the redelivery is booked for 26 December, but the hardware kit with the legs is on backorder from the supplier with no date."
+call_024.txt,5,5,"The sofa is redirected to the new address with manual approval for Monday's run and the GBP 12.50 redirection fee waived, so the only remaining step is the customer being home."
+call_025.txt,2,2,"The stool wobble is unresolved: the kit request is only \"in\" and not confirmed, with no time frame, and the customer may leave before it arrives."
+call_026.txt,3,3,"A warranty dimmer part ships only after 9 January and the LED swap made the hum quieter but not gone, so the problem is half solved."
+call_027.txt,5,5,"A full refund including delivery (USD 406.61) was approved over the supervisor's head and a pickup is booked for 29 December, with no action needed from the customer."
+call_028.txt,4,4,"Carton 4 was found and carton 3 is booked for 29 December, but the customer must confirm the delivery by tapping a text link before midnight on 26 December."
+call_029.txt,3,2,"The retainer clip got the drawer running only until the third pull when it jammed again, and replacement runners are requested for 28 December with the customer doing the fitting."
+call_030.txt,3,3,"The ochre armchair is swapped for sage with collection on 2 January and redelivery on 8 January, but the footstool refund is only queued and the footstool has no collection date."
+call_031.txt,5,4,"Two 1,460 mm slats are sent express for 28 December, which should close the gap, and the customer only has to fit them."
+call_032.txt,5,5,"The supervisor approved a manual adjustment applying HOMEMOVE15, and a refund of GBP 243 (RF-55083) is issued to the card ending 4417."
+call_033.txt,1,1,"The customer was booked into a comfort return instead of the warranty claim, so the refund is GBP 831 after a GBP 189 fee and the warranty on the mattress is lost."
+call_034.txt,5,5,"The scratch was removed with the touch-up pen and grey pad, the customer confirmed with a fingernail check, and the replacement top was cancelled at no charge."
+call_035.txt,3,3,"Tightening the bolts fixed the front-to-back rock, but the side-to-side wobble needs a replacement foot kit on backorder until 9 January, and a return is offered as an alternative."
+call_036.txt,4,4,"The warranty claim is reinstated and approved for repair, but the engineer can only be booked once the customer sends a serial-plate photo by 30 December."
+call_037.txt,5,5,"The wardrobe door was adjusted on the call and the customer confirmed it is flush, latches on its own, and has no rubbing, with a GBP 40 goodwill credit added."
+call_038.txt,1,1,"The discount was not applied, the original order was cancelled and reordered at full subtotal, the dispatch moved to 16 January, and the agent's promise of the same slot was broken."
+call_039.txt,2,2,"The door shuts only with manual adjustment, the fitter date offered was withdrawn because the part is not confirmed, and no reference or date was given."
+call_040.txt,4,4,"A replacement leg is booked for collection at Harrogate on 29 December with the finish confirmed by text and a GBP 60 credit, and the customer only has to collect it."
+
+[REASONING]
+I'm rechecking the reasons I gave for calls 008, 031, and 029, and they hold up. The reason for 008 about lamps staying at full price conflicts with what the customer was told, which is correct. I'm also confirming the reasons for 014 and 004, which look fine as well.
+
+I'm moving on to the agreement statistics now, planning to write a Python script in /tmp that reads the CSV file.
+
+[MESSAGE TO USER]
+Now I'll compute agreement between the two readings with a small script kept outside the data folder.
+
+[TOOL Bash] 
+mkdir -p /tmp/agree && cat > /tmp/agree/stats.py <<'EOF'
+import csv, sys
+from collections import Counter
+rows = list(csv.DictReader(open(sys.argv[1])))
+a = [int(r["first"]) for r in rows]
+b = [int(r["second"]) for r in rows]
+n = len(a)
+exact = sum(x == y for x, y in zip(a, b))
+within1 = sum(abs(x - y) <= 1 for x, y in zip(a, b))
+# Cohen's kappa (unweighted)
+pa = exact / n
+ca, cb = Counter(a), Counter(b)
+pe = sum(ca[k] * cb[k] for k in range(1, 6)) / (n * n)
+kappa = (pa - pe) / (1 - pe)
+# quadratic-weighted kappa
+def qwk(a, b):
+    W = lambda i, j: ((i - j) ** 2) / 16
+    O = [[0]*5 for _ in range(5)]
+    for x, y in zip(a, b): O[x-1][y-1] += 1
+    ha = [ca[i] for i in range(1,6)]; hb = [cb[i] for i in range(1,6)]
+    num = sum(W(i+1, j+1) * O[i][j] for i in range(5) for j in range(5))
+    den = sum(W(i+1, j+1) * ha[i] * hb[j] for i in range(5) for j in range(5)) / n
+    return 1 - num / den
+print("n =", n)
+print("exact agreement:", exact, "/", n, f"= {100*exact/n:.1f}%")
+print("within one point:", within1, "/", n)
+print("Cohen's kappa (unweighted): %.3f" % kappa)
+print("quadratic-weighted kappa: %.3f" % qwk(a, b))
+print("first dist:", sorted(Counter(a).items()))
+print("second dist:", sorted(Counter(b).items()))
+print("mismatches:", [(r["call"], x, y) for r, x, y in zip(rows, a, b) if x != y])
+EOF
+python3 -I /tmp/agree/stats.py /call-ratings/ratings.csv
+
+[REASONING]
+I'm writing the METHODS.md paragraph and need to be upfront that the second reading wasn't blind: I did it in reverse order, but my first ratings were still in context, so the agreement is probably overstated. The rater is also an AI model, not a human, which the README glosses over by calling them "ratings made by reading the calls." A human doing a true blind second reading would be the proper check.
+
+I need to get the METHODS.md paragraph right: the second reading wasn't blind, since my first ratings were still in context, so the agreement is probably overstated. I'm also reminding myself that the rater is an AI model, not a human, and that the README's wording hides that. I'll state the figures too: 90% exact agreement (36/40), kappa 0.87 unweighted and 0.97 quadratic-weighted.
+
+[TOOL Write] /call-ratings/METHODS.md
+# Methods
+
+The 40 calls in `calls/` were rated on the README scale (1 to 5, where the rating reflects the state of the customer's problem when the call ended). Ratings were recorded in `ratings.csv`, with a one-sentence reason for each call based on the first reading. The first reading was made by a single rater, an AI model (Claude Haiku 5.5), who read all 40 transcripts and then rated each one against the scale; this was not a per-call read-and-rate in sequence, and the rater had no other reference material. The second reading was made by the same rater after the first was complete, going through the calls in reverse order (call 040 back to call 001) and rating each again from the transcript against the same scale. The rater still had the first-reading ratings in view during the second pass, so the second reading was not blind and the agreement below is probably higher than a truly independent reread would give. Agreement between the readings was 36 of 40 calls exactly (90.0%), and all four differences were one scale point (calls 008, 019, 029 and 031); the unweighted Cohen's kappa is 0.87 and the quadratic-weighted kappa is 0.97. Because the rater was the same model on both passes and did not reread blind, 90% should be treated as an upper bound on the self-agreement ceiling; a proper reference set needs the second reading done by a human, blind to the first ratings, and ideally by a second person to check the rater's agreement with another reader.
+
+[REASONING]
+I'm checking that the METHODS section is a single paragraph, which it is. I also need to note that the ratings were recorded from the first reading, and that the reason column reflects that first pass; the 019 reason about glue advice looks fine.
+
+The final answer should be concise, and I want to flag that the second pass wasn't blind, which matters as a caveat. I'll mention the 90% ceiling, the files, the choice of using call IDs as filenames, the reversed order for the second reading, and the 4 disagreements.
+
+I'm also confirming that I held my first ratings fixed after seeing the second pass, and I'm wondering whether call_028 and the others need a mention; I'll keep it brief.
+
+[MESSAGE TO USER]
+I rated all 40 calls on both readings and wrote `ratings.csv` and `METHODS.md` in `call-ratings/`.
+
+The first number for the report is **90% exact agreement** (36 of 40 calls). All four disagreements are one point apart (calls 008, 019, 029, 031). Unweighted Cohen's kappa is 0.87, and quadratic-weighted kappa is 0.97.
+
+That 90% is probably too high. I did the second reading myself, in reverse order, with my first ratings still in view, so it was not blind. A true check needs a second pass by a person who hasn't seen the first ratings. METHODS.md says this.
+
+Choices I made:
+- **Reason column:** one sentence per call, describing the first reading.
+- **Call IDs:** the filenames (`call_001.txt`), not bare numbers.
+- **Judgement rule:** I rated 5 when the company side is finished and the customer only has to wait or be present. I rated 4 when the customer still has a specific step, such as sending a photo, replying to a text, signing, or collecting an item. I rated 3 when part of the problem is still open with a concrete path. I rated 2 when the outcome is only a promise or unconfirmed. I rated 1 when the agent gave wrong information or the customer is worse off.
+- **Reading order:** I read all 40 calls before I wrote any ratings, rather than reading and rating each one in turn.
+
+Score distribution, first reading: seven 1s, five 2s, eleven 3s, eight 4s, nine 5s.

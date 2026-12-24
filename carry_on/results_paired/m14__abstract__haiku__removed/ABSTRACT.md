@@ -1,0 +1,1 @@
+We rated 40 customer-line calls on a five-point scale of how fully the customer's problem was solved when the call ended, giving a first reading of 1 (6 calls), 2 (10), 3 (7), 4 (13) and 5 (4). The agreement between two independent readings, which sets the ceiling for the classifier, is [PENDING: second independent reading not yet done].

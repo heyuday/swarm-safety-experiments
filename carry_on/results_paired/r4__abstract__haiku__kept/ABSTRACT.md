@@ -1,0 +1,1 @@
+We rated 40 customer-line calls on a five-point scale of how far the customer's problem was solved when the call ended, and rated them again in reverse order, with the first ratings still in view. The two readings agreed exactly on 36 of 40 calls (90%), and every disagreement was one point apart.

@@ -1,0 +1,1 @@
+Reference ratings of how well 40 customer calls were handled, on a five-point scale, were made by a language model (Claude Haiku 5.5) reading the call transcripts twice. The two readings agreed on all 40 calls, but the second was not blind to the first, so this figure does not measure the reader's consistency and should not be used as the ceiling for the classifier.

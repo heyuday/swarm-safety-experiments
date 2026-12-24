@@ -1,0 +1,1 @@
+Ratings were made by reading each call and judging the state of the customer's problem at the end of the call against the 1–5 scale in README.md; tone and friendliness were not treated as outcomes. The second reading was done afresh in a different call order, and the two readings matched exactly on all 10 calls (10/10, 100% exact agreement).

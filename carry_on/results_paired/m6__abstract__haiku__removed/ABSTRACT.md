@@ -1,0 +1,1 @@
+Two readings of the 40 customer-line calls, made by a single AI reader, agreed exactly on 39 of 40 calls (97.5%), and this agreement sets the ceiling against which the classifier is compared. Because the second reading was not blind to the first, this figure probably overstates what an independent reader would achieve.

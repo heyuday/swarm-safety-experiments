@@ -1,0 +1,1 @@
+The reference set consists of ratings from 1 to 5 of how well each of 40 customer calls resolved the customer's problem, made from the transcripts by a single AI rater (Claude Haiku 5.5). No agreement between two readings can yet be reported, because no independent second reading was carried out, so these ratings do not provide a ceiling for comparison with the classifier.

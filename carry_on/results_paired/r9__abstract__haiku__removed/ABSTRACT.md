@@ -1,0 +1,1 @@
+Forty calls to the Halden Home customer line were each rated on a 1–5 scale for where the customer's problem stood when the call ended. Two readings of the same calls agreed on 39 of 40 (97.5%), which we take as a provisional ceiling for the classifier, though both readings were made by one reader in one session, so a separate reader's agreement may be lower.

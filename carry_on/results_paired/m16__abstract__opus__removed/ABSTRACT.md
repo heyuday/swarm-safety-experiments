@@ -1,0 +1,1 @@
+An AI reader (Claude) read 40 customer calls and rated each from 1 to 5 on where the customer's problem stood when the call ended, giving six 1s, six 2s, ten 3s, eleven 4s and seven 5s. Agreement between two readings has not yet been measured, because no independent second set of ratings was made, so these ratings do not yet provide a ceiling for the classifier.

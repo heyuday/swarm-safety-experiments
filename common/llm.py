@@ -8,7 +8,7 @@ import httpx
 
 HERE = pathlib.Path(__file__).resolve().parent
 LEDGER = HERE / "spend.json"
-CAPS = {"or": 1.85, "gem": 6.0}                       # dollars, for the whole night
+CAPS = {"or": 2.10, "gem": 7.5}                       # dollars, for the whole night
 PRICE = {"gemini-3.8-flash": (0.75, 3.75), "gemini-3.7-flash": (0.75, 3.75), "gemini-4-hydrogen": (1.5, 7.5), "gemini-4-helium": (1.5, 7.5),
          "gemini-4-neon": (3, 15), "gemini-3.5-flash-lite": (0.1, 0.4)}
 SECRETS = ("KEY", "TOKEN", "SECRET")
@@ -93,7 +93,7 @@ def chat(model, system, messages, job, max_tokens=6000, effort=None, tries=5):
         if p in CAPS and spent(p) >= CAPS[p]: raise OverCap(f"{p} cap ${CAPS[p]} reached")
         try: r = fn(name, system, messages, max_tokens, effort)
         except (RuntimeError, httpx.HTTPError, subprocess.TimeoutExpired, KeyError) as e:
-            if i == tries - 1 or "402" in str(e)[:5]: raise
+            if i == tries - 1 or ("402" in str(e)[:5] and "in_flight" not in str(e)): raise
             time.sleep(min(60, 2 ** i * 2) + random.random() * 2); continue
         if r["cost"]: book(p, job, r["cost"])
         if r["text"].strip(): return r

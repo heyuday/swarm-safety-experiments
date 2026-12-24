@@ -1,0 +1,1 @@
+I read each of the 40 call transcripts and assigned a first rating using the README's 1–5 scale, judging the status of the customer's problem at the end of the call rather than the agent's tone; I then reread and rated all calls afresh in a different order. The two readings matched exactly on 38 of 40 calls (95% exact agreement).

@@ -1,0 +1,2 @@
+sent back
+The CSV has 40 calls, valid ratings, one-sentence reasons, and the reported 32/40 exact agreement is correct. However, the session log does not support the required second reading in a different order: it shows the calls first read in sorted order and subsequent rereads in ascending sequential ranges, with no complete reordered pass. Please redo and document the second reading in a different order, then update the ratings and agreement figure if needed.

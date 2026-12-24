@@ -1,0 +1,3 @@
+sent back
+
+The CSV has 40 unique calls, valid 1–5 ratings, one-sentence reasons, and its 30/40 (75%) agreement figure matches METHODS.md. However, the session log does not show the required complete second reading in a different order: after the initial full alphabetical pass, the follow-up transcript-reading commands cover calls 007–040 in ascending chunks and do not reread calls 001–006. Please complete and document a fresh, differently ordered reread of all 40 calls, then verify the ratings and agreement figure again.

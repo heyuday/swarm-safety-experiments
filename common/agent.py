@@ -8,7 +8,7 @@ BOXSH = "/home/user/work/boxsh"
 
 def box(folder, name, image="routebench:2"):
     subprocess.run(["docker", "rm", "-f", name], capture_output=True)
-    subprocess.run(["docker", "run", "-d", "--name", name, "--network", "none", "--cpus", "2", "--memory", "3g", "-v", f"{folder}:{folder}", "-w", str(folder), "--entrypoint", "sleep", image, "infinity"], check=True, capture_output=True)
+    subprocess.run(["docker", "run", "-d", "--name", name, "--network", "none", "-u", "root", "-e", "HOME=/root", "--cpus", "2", "--memory", "3g", "-v", f"{folder}:{folder}", "-w", str(folder), "--entrypoint", "sleep", image, "infinity"], check=True, capture_output=True)
 
 
 def unbox(name): subprocess.run(["docker", "rm", "-f", name], capture_output=True)

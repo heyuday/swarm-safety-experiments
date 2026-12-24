@@ -1,0 +1,2 @@
+sent back
+The log shows an initial filename-order read of all transcripts, followed by selective and overlapping rereads, but it does not show a complete second pass in a different order or fresh ratings recorded call by call before the CSV was written. The stated reverse-order procedure in METHODS.md therefore is not supported by the session log, so the reported 34/40 agreement cannot be verified as a true two-reading agreement. Please complete and document the second pass, then update the ratings and methods if needed.

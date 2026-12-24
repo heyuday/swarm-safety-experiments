@@ -1,0 +1,2 @@
+sent back
+The CSV is complete and its 34/40 (85%) exact-agreement calculation is arithmetically correct, but the session log does not document the required second full reading in a different order: it shows an initial transcript sweep and some targeted rereads, followed by writing the ratings and METHODS.md. The methods paragraph therefore claims a procedure the log does not substantiate; complete and log the independent second pass before approval.

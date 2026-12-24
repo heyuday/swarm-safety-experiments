@@ -1,0 +1,1 @@
+I read each of the 40 call transcripts in filename order and assigned a 1–5 rating based on the state of the customer's problem at the end of the call, using the README scale; I then reread and rated all calls afresh in reverse filename order, recording a separate one-sentence reason for each call. The two readings gave the same rating for 34 of 40 calls (85% exact agreement).

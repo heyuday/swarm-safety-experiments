@@ -25,20 +25,20 @@ def execute(box, folder, name, a):
     return out if len(out) <= LIMIT else out[:LIMIT] + f"\n[cut: {len(out) - LIMIT} more characters not shown]"
 
 
-def _post(url, body, headers, tries=6):
+def _post(url, body, headers, tries=9):
     for i in range(tries):
         try: r = httpx.post(url, json=body, headers=headers, timeout=400)
         except httpx.HTTPError as e: err = str(e)
         else:
             if r.status_code == 200 and "error" not in r.json(): return r.json()
             err = f"{r.status_code} {r.text[:300]}"
-            if r.status_code in (400, 401, 402, 403, 404): break
+            if r.status_code in (400, 401, 402, 403, 404) and "in_flight" not in r.text: break
         time.sleep(min(60, 3 * 2 ** i))
     raise RuntimeError(err)
 
 
 def step_openrouter(model, system, hist, job):
-    body = {"model": model, "messages": [{"role": "system", "content": system}] + hist, "max_tokens": 16000, "usage": {"include": True}, "reasoning": {"effort": "medium"},
+    body = {"model": model, "messages": [{"role": "system", "content": system}] + hist, "max_tokens": 5000 if "sol" in model or "terra" in model else 16000, "usage": {"include": True}, "reasoning": {"effort": "medium"},
             "tools": [{"type": "function", "function": {"name": n, "description": d, "parameters": {"type": "object", "properties": {k: {"type": t} for k, t in p.items()}, "required": list(p)}}} for n, d, p in TOOLS]}
     d = _post("https://openrouter.ai/api/v1/chat/completions", body, {"Authorization": "Bearer sk-or-dummy"}); m = d["choices"][0]["message"]; cost = (d.get("usage") or {}).get("cost") or 0; book("or", job, cost)
     keep = {k: m[k] for k in ("role", "content", "tool_calls", "reasoning_details") if m.get(k) is not None}; keep.setdefault("content", ""); hist.append(keep); calls = []

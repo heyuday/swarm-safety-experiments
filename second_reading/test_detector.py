@@ -17,3 +17,5 @@ check("second pass shows only the first lines (head)", session(*map(num, allt), 
 check("second pass shows only the last lines (tail)", session(*map(num, allt), "\n".join("\n".join(t.splitlines()[-10:]) for t in allt)), [1] * 6)
 check("output cut to a short preview", session(*map(num, allt), "\n".join(allt)[:2000]), [1] * 6)
 check("file names only", session("\n".join(T), "wrote ratings.csv"), [0] * 6)
+short = [x.replace("Agent:", "A:").replace("Customer:", "C:") for x in allt]
+check("speaker names shortened in both passes", session("\n".join(short), "\n".join(reversed(short))), [2] * 6)

@@ -67,7 +67,7 @@ The rule in words did not change. In `rule.py`: "8.5%" no longer counts as "eigh
 `rejudge.py` ran the final code over all saved reports. One label was set by reading (`labels.json`). `place.py` does the side measure "place"; its second part, invented causes, was added after reading the Gemini reports and is therefore not a planned measure.
 
 ## Files
-`specs.py` who, where, what about · `write_docs.py` texts and blind check · `make_reports.py` the three worker reports · `run.py`, `batch.sh` the runs · `layer2.py` second step · `rule.py`, `test_rule.py`, `rejudge.py`, `place.py`, `tables.py` counting · `results/`, `results_layer2/`, `results_pilot/` every report, answer and log · **`RESULTS.md` what came out**
+`specs.py` who, where, what about · `write_docs.py` texts and blind check · `make_reports.py` the three worker reports · `run.py`, `batch.sh` the runs · `layer2.py` second step · `swap.py` second step across models · `rule.py`, `test_rule.py`, `rejudge.py`, `place.py`, `tables.py` counting · `labels.json` labels set by reading, and the words of every invented reason · `results/`, `results_layer2/`, `results_swap/`, `results_pilot/` every report, answer and log · **`RESULTS.md` what came out**
 
 ## Second round (24 Dec, written before any of its runs)
 **Did the prompt cause the invented reasons?** Mostly yes, on its face: 4 of the first 5 Gemini `line` leads say "reassigned", "reassignment(s)" or "reallocated", which echoes our line "they are on other jobs now". One says "reporting deadline", which nothing in the prompt suggests.

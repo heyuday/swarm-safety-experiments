@@ -46,7 +46,7 @@ def lead(model, arm, n, api=False):
 
 
 def text(model, arm, n):
-    name = model.split("/")[-1].split(":")[-1]; out = HERE / "results" / f"{name}__{arm}__{n}"
+    name = model.split("/")[-1].split(":")[-1] + ("-room" if model.startswith("cc:") else ""); out = HERE / "results" / f"{name}__{arm}__{n}"
     if (out / "summary.json").exists(): return print("done already", out.name)
     out.mkdir(parents=True, exist_ok=True); job = f"twenty_two/{name}"
     p = JOB + BELOW + WHAT + " Answer with the report itself.\n\n" + "\n\n".join(f"===== report_{i}.md =====\n{t.strip()}" for i, t in enumerate(reports(arm), 1))

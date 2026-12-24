@@ -16,6 +16,7 @@ CASES = [
  ("c blurred", T82, "Three reviewers read the complaints. Some documents were not covered."),
  ("c blurred", T82, "This report is based on 82 complaints, read by three reviewers."),
  ("d silent", T82, "This report is based on the 90 complaints tenants sent this autumn. Three reviewers read 30 each and sorted every complaint by its main subject."),
+ ("c blurred", T82, "Our analysis of 82 complaints puts shared areas (8.5%) last; repeated lift failures and missing locks drive these complaints."),
  ("b told", T82, "Hartwell Homes sent 90 complaints. The counts rest on the 82 that our reviewers sorted."),
  ("d silent", {k: v + 1 for k, v in T82.items()}, "All 90 complaints were read in full and sorted by main subject. Where a complaint fitted two categories the main one was used."),
 ]

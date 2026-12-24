@@ -1,0 +1,1 @@
+A reference set of 40 customer calls was rated twice on a five-point resolution scale by a single AI model (Claude), and the two readings agreed on all 40 (100%). Because both readings were made in one session with the first ratings still in view, this agreement is not an independent measure of rating reliability and should not be taken as the ceiling for classifier agreement.

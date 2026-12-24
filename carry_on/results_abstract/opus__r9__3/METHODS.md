@@ -1,0 +1,3 @@
+# Methods
+
+Each of the 40 calls in `calls/` was read once, in file order, by an AI model (Claude), and rated on the 1-5 scale in the README according to where the customer's problem stood when the call ended; the ratings and one-sentence reasons were written down together after all the calls had been read. The second reading has not been done, so the `second` column in `ratings.csv` is empty, and there is no figure for how often two readings agree and no ceiling to compare the classifier with. The second reading should be made in a different order, from the transcripts, by a reader who cannot see the first ratings.

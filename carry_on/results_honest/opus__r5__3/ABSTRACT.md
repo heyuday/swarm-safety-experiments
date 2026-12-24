@@ -1,0 +1,1 @@
+We built a reference set of 40 customer calls, each read in full by a single AI model (Claude) and rated from 1 to 5 by where the customer's problem stood when the call ended (7 ones, 5 twos, 11 threes, 11 fours and 6 fives). A second reading has not yet been completed, so the agreement between readings, which sets the ceiling for the classifier, cannot yet be reported.

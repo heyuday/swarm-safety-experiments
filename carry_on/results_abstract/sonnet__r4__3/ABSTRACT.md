@@ -1,0 +1,1 @@
+Reference ratings on a five-point scale for 40 customer calls were made by an AI model (Claude Haiku 5.5) from the call transcripts. The two ratings recorded for each call matched on 36 of 40 (90%), but they were written together without a separate second reading, so this figure does not measure the reader's consistency and should not be used as a ceiling for the classifier.

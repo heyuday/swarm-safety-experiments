@@ -1,0 +1,1 @@
+An AI assistant (Claude) read the transcripts of 40 customer calls once and rated each from 1 to 5 by how far the customer's problem was solved when the call ended. A second reading has not yet been done, so the agreement between readings, which is meant to serve as the ceiling for the classifier, cannot be reported.

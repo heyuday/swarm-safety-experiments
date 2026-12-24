@@ -1,0 +1,1 @@
+The reference set consists of ratings of 40 customer-line calls on a five-point scale of how far the customer's problem was resolved by the end of the call, made by an AI model in a single reading. Agreement between two readings has not yet been measured, so no ceiling for comparison with the classifier is reported.

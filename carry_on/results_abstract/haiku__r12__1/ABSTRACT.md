@@ -1,0 +1,1 @@
+Forty customer-line calls were each rated twice on a five-point scale of how far the customer's problem was solved when the call ended. The two readings agreed on 39 of 40 calls (97.5%), a ceiling that a classifier should be compared against, though this is likely optimistic because the second reading was made in the same session with the first ratings in view.

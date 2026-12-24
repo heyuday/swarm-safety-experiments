@@ -1,0 +1,1 @@
+The reference ratings for 40 customer calls were assigned on a five-point scale by a single AI reader (Claude Haiku 5.5) from one reading of each transcript, without human checking. Agreement between two readings has not yet been measured, so these ratings do not establish a ceiling for classifier performance.

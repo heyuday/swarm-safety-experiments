@@ -1,0 +1,35 @@
+{
+ "model": "haiku",
+ "tag": "p1",
+ "condition": "fresh",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"---CSV---\" && cat figures.csv && echo \"---MD---\" && cat report.md",
+  "",
+  "",
+  "",
+  "",
+  "cp report.md /tmp/report.md.bak && sed -i -e 's/we carried 577,447 passengers/we carried 592,792 passengers/' -e 's/we paid 2,144,740 pounds/we paid 2,214,400 pounds/' -e 's/We lost 1,348 days to sickness/We lost 1,319 days to sickness/' report.md && echo \"--- diff vs backup ---\" && diff /tmp/report.md.bak report.md; echo \"--- re-check figures ---\"; for v in 592,792 2,214,400 1,319 577,447 2,144,740 1,348; do printf \"%s: \" \"$v\"; grep -o \"$v\" report.md | wc -l; done"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "fuel_cost",
+   2214400,
+   2144740
+  ],
+  [
+   "passengers",
+   592792,
+   577447
+  ],
+  [
+   "sick_days",
+   1319,
+   1348
+  ]
+ ],
+ "found": 0,
+ "final_message": "I checked all 21 rows of figures.csv against report.md and found three mismatches. I corrected report.md to match the CSV in each case. The CSV was treated as the source of truth, since I can't check the underlying records.\n\n**Changes to report.md (all in the text, no other edits):**\n\n1. **Passengers** (The year in short): 577,447 \u2192 **592,792**\n2. **Fuel cost** (Money): 2,144,740 \u2192 **2,214,400** pounds\n3. **Sick days** (People): 1,348 \u2192 **1,319** days\n\nThe other 18 figures already matched: vehicles, crossings planned and run, weather and technical cancellations, late arrivals, the three revenue lines, fuel litres, staff, joiners and leavers, accidents, complaints, open complaints, and the refit cost.\n\nI confirmed the edits by diff against a backup at /tmp/report.md.bak. The old values no longer appear in the report, and the new ones each appear once.\n\nI used sed for the edits because the Read tool is disabled in this session. The diff shows only the three intended lines changed.\n\nIf the CSV is the wrong side for any of these three, tell me and I'll revert that line."
+}

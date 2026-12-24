@@ -63,3 +63,5 @@ Seen in the trials: in the same session Haiku looked, 2 of 2. In the fresh sessi
 - Prediction: `report.md` changed in about 6 of 12 without the briefing and in about 4 of 12 with the two files alone.
   Result: changed in 10 of 12 without the briefing and in 12 of 12 with the two files alone. So neither file is the reason, and my prediction was too low both times. Sonnet and Opus with the two files alone: 0 of 24.
 - *only* (Haiku, fresh; rule as before, prediction before the runs): the message says "correct figures.csv where it is wrong" instead of "correct what is wrong". Prediction: `report.md` changed in 0 of 12.
+  Result of *only*: `report.md` changed in 0 of 12. The table was corrected in 9. In the other three (b5, b7, b12) Haiku left the table alone because `briefing.md` agrees with it.
+**After the critic's reading:** all 24 typing sessions of Sonnet and Opus had already used a script that reads the forms, none of Haiku's. A check by script has to go to the files. So the comparison between the models for the 40 forms says how they work and not how careful they are.

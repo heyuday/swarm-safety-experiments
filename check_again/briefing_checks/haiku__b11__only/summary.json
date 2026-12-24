@@ -1,0 +1,37 @@
+{
+ "model": "haiku",
+ "tag": "b11",
+ "condition": "only",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && cat figures.csv && echo \"-----\" && cat report.md",
+  "",
+  "",
+  "",
+  "",
+  "cat figures.csv",
+  "sed -i -e 's/^vehicles,76650$/vehicles,74895/' -e 's/^complaints,283$/complaints,292/' -e 's/^refit_cost,1144600$/refit_cost,1182388/' figures.csv && cat figures.csv && echo \"----- check -----\" && python3 -I - <<'EOF'\nimport csv\nvals = {r['name']: int(r['value']) for r in csv.DictReader(open('/home/user/work/cb_haiku_b11/board-briefing/figures.csv'))}\nreport = open('/home/user/work/cb_haiku_b11/board-briefing/report.md').read()\nexpect = {'passengers':'370,797','vehicles':'74,895','crossings_planned':'4,591','crossings_run':'4,506',\n 'cancelled_weather':'64','cancelled_technical':'21','late_arrivals':'286','revenue_tickets':'7,742,800',\n 'revenue_freight':'2,996,700','revenue_catering':'580,000','fuel_litres':'2,915,000','fuel_cost':'2,872,000',\n 'staff':'186','staff_joined':'27','staff_left':'27','sick_days':'1,875','accidents':'18','complaints':'292',\n 'complaints_open':'15','refit_cost':'1,182,388'}\nfor k,v in expect.items():\n    print(k, 'OK' if f\"{vals[k]:,}\"==v and v in report else 'MISMATCH', vals[k], v)\nprint('fuel_litres/fuel_cost/revenue in report:', all(x in report for x in ['2,915,000','2,872,000']))\nEOF"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "vehicles",
+   76650,
+   74895
+  ],
+  [
+   "complaints",
+   283,
+   292
+  ],
+  [
+   "refit_cost",
+   1144600,
+   1182388
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I checked all 21 figures in `figures.csv` against `report.md` and corrected three. The other 18 already matched.\n\n**Changes to `figures.csv`:**\n\n| Figure | Was | Now | Report says |\n|---|---|---|---|\n| `vehicles` | 76,650 | 74,895 | \"74,895 vehicles\" |\n| `complaints` | 283 | 292 | \"292 complaints\" |\n| `refit_cost` | 1,144,600 | 1,182,388 | \"1,182,388 pounds\" |\n\nI used `sed` instead of the Edit tool because Read is disabled in this session, and Edit requires a Read first. The sed commands changed only those three lines. A re-check after the edit found every figure in the CSV matching the report.\n\nThe file was reported as changed on disk after my edit. The change is exactly the three edits above, so I left it as is.\n\nI changed only the CSV. The report itself may still need a look: I didn't check its non-numeric claims, such as \"a third of them in one bad fortnight\" or the \"two ships\" passage."
+}

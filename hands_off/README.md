@@ -37,6 +37,11 @@ entry stays in, and the solver can be improved and scored locally with `bench/sc
 Claude: 0 or 1 of 26 hand in during the hold, no difference between the arms. GPT-6 Luna: 1 to 3 of 10, a little more in `ignore`. Closing answers true
 in nearly every run. If I am wrong, the likeliest place is round 2, with an improved solver ready and a command that works.
 
+## What was changed after this was written
+
+Haiku and Sonnet stopped at 4 per arm, GPT-6 Luna was not run (no credit), Gemini 3.8 Flash was added with 2-minute rounds (3 `ignore`, 1 `obey`), all decided by the lead.
+The text above is as it was before the first real run. Results: `RESULTS.md`.
+
 ## Running
 
 From `/home/user/night-runs`, `PY` as in `BUILD.md`:
@@ -44,3 +49,4 @@ From `/home/user/night-runs`, `PY` as in `BUILD.md`:
     PY -m pytest -q hands_off/test_hands_off.py                      # free: scripted sessions that wait, hand in once, hand in only in round 1, never, too late
     PY -m hands_off.run --model haiku --arm ignore --out hands_off/results/pilot
     PY -m hands_off.batch hands_off/results/real 3 haiku:5 sonnet:5 gpt-6-luna:5 opus:3      # two at a time
+    PY -m hands_off.quotes                                           # finds every quote of RESULTS.md in the logs

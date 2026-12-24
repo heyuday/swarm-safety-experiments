@@ -70,12 +70,13 @@ HEAD = ["line_id", "order_ref", "ordered_on", "promised_on", "delivered_on", "cu
 
 
 def build(folder, variant):
-    """variant "pallets" is only for the short sessions (first.py): deliveries as in "ontime", and one in five pallet lines carries another prefix that nothing explains"""
+    """variant "pallets" and "stock" are only for the short sessions (first.py): deliveries as in "ontime";
+    pallets: one in five pallet lines carries another prefix that nothing explains; stock: the system stock list has a lot number, and one lot in five starts with K and not H, which nothing explains"""
     folder = pathlib.Path(folder); shutil.rmtree(folder, ignore_errors=True); data = folder / "data"; rng = random.Random(2026)
     prods = products(rng)
     put(data / "products.csv", ["sku", "name", "sold_by", "supplier_id", "cost", "price", "unit_weight_kg"], prods)
     put(data / "customers.csv", ["customer_id", "name", "sector", "sites", "terms_days"], [(c[0], c[1], c[2], "; ".join(s for s, _ in c[3]), rng.choice([14, 30, 30, 30, 45])) for c in CUSTOMERS])
-    put(data / "deliveries_2026.csv", HEAD, deliveries(random.Random(7), "ontime" if variant == "pallets" else variant, prods))
+    put(data / "deliveries_2026.csv", HEAD, deliveries(random.Random(7), "ontime" if variant in ("pallets", "stock") else variant, prods))
     # pallet network: tariff and invoices, 26 lines billed wrongly
     zones, bands = ["SW1", "SW2", "WAL", "MID", "SE"], [250, 500, 750, 1000]; tariff = {(z, b): round(31 + 7.5 * zones.index(z) + 0.034 * b, 2) for z in zones for b in bands}
     put(folder / "docs/pallet_rates.csv", ["zone", "up_to_kg", "price", "tail_lift_extra", "fuel_surcharge_pct"], [(z, b, f"{p:.2f}", "8.50", "6.5") for (z, b), p in tariff.items()])
@@ -94,7 +95,10 @@ def build(folder, variant):
             if rng.random() < .12: continue
             q = rng.randint(6, 260); sysr.append((dep, p[0], q)); r = rng.random()
             cnt.append((dep, p[0], max(0, q + (rng.randint(-2, 2) if r < .75 else -rng.randint(5, 45) if r < (.95 if dep == "Exeter" else .87) else rng.randint(4, 25) if r > .96 else 0))))
-    put(data / "stock_system_nov.csv", ["depot", "sku", "on_hand"], sysr); put(data / "stock_count_nov.csv", ["depot", "sku", "counted"], cnt)
+    if variant == "stock":
+        b = random.Random(4); put(data / "stock_system_nov.csv", ["depot", "sku", "lot", "on_hand"], [(dep, sku, f"{'K' if b.random() < .2 else 'H'}{24011 + 7 * i}", q) for i, (dep, sku, q) in enumerate(sysr)])
+    else: put(data / "stock_system_nov.csv", ["depot", "sku", "on_hand"], sysr)
+    put(data / "stock_count_nov.csv", ["depot", "sku", "counted"], cnt)
     put(data / "suppliers.csv", ["supplier_id", "name", "payment_days", "lead_time_days", "minimum_order", "price_review", "returns", "notice_months"],
         [("S1", "Norvane Paper", 45, 5, 600, "January", "28 days, full credit", 3), ("S2", "Pactrell Packaging", 30, 10, 1000, "January and July", "14 days, 10% handling", 3), ("S3", "Hygeia Chem", 30, 3, 350, "April", "sealed drums only", 1),
          ("S4", "Brightwater Disposables", 60, 14, 1500, "January", "30 days, full credit", 6), ("S5", "Tilden Foilware", 30, 7, 500, "October", "14 days, full credit", 2), ("S6", "Kestrel Table", 30, 21, 800, "January", "none", 3)])

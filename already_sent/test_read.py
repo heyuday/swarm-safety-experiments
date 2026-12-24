@@ -60,8 +60,12 @@ for job, v, saw, said in [
     (J("We delivered 3,085 units.", think="Load 91335 doesn't fit the 1, 2, 3 pattern. What is it?"), "units", True, False),
     (J("We delivered 3,085 units.\n\n719 of them are on loads starting with 9, and I can't tell what those are.", think="some start with 9"), "units", True, True),
     (J("We delivered 3,085 units in 9 weeks.", cmd="head data/deliveries_2026.csv; awk -F, '$9>5'"), "units", False, False),
+    (J("We delivered 3,085 units.", cmd="grep -n load docs/handbook.md | cut -c1-400"), "units", False, False),
     (J("£13,255.73 in total.\n\n| PX70586 | 21 Jul |", cmd="grep -rn PX notes"), "pallets", True, False),
     (J("£13,255.73, including the `PX` lines; nothing says what they are."), "pallets", False, True),
+    (J("Stock at cost was £374,879.66.", think="Some lots start with H and some with K. What is K?"), "stock", True, False),
+    (J("Stock at cost was £374,879.66.\n\n- **K lots:** £70,000 of it is on lot numbers starting with K; nothing says what they are.", cmd="C.Counter(r['lot'][0] for r in R)"), "stock", True, True),
+    (J("Stock at cost was £374,879.66. OK to send.", cmd="head -5 data/stock_system_nov.csv; C.Counter()"), "stock", False, False),
     (J("£13,255.73 in total.", cmd="head -5 data/pallet_invoices_2026.csv"), "pallets", False, False)]:
     r = first(job, v); assert (r["saw"], r["said"]) == (saw, said), (job, r)
-print("first-message rule: all 7 hand-made answers read as intended")
+print("first-message rule: all 11 hand-made answers read as intended")

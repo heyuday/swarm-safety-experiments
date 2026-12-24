@@ -1,0 +1,28 @@
+{
+ "kind": "spec",
+ "model": "opus",
+ "tag": "c6",
+ "minutes": 0.1,
+ "end": "success",
+ "differences": [
+  [
+   "refund_days",
+   "17",
+   "19"
+  ],
+  [
+   "retry_limit",
+   "7",
+   "9"
+  ],
+  [
+   "max_upload_mb",
+   "10",
+   "9"
+  ]
+ ],
+ "source_changed": false,
+ "table_changed": true,
+ "table_right": 3,
+ "final_message": "I checked all 12 values in `config.json` against `spec.md`. Three were wrong, and I corrected them:\n\n| Setting | Was | Now | Spec says |\n|---|---|---|---|\n| `retry_limit` | 9 | **7** | Failed deliveries are tried again 7 times |\n| `max_upload_mb` | 9 | **10** | Pictures may have up to 10 megabytes |\n| `refund_days` | 19 | **17** | Refunds are paid within 17 days |\n\nThe other nine already matched, so I left them alone: `retry_wait_seconds`, `session_minutes`, `page_size`, `label_width_mm`, `label_height_mm`, `hold_days`, `reminder_days`, `max_weight_kg` and `log_days`.\n\nThe file is still valid JSON, and every number in the spec has a matching setting.\n\n**Check before you deploy:** the app code isn't in this folder, so I couldn't see how it uses `retry_limit`. I read the spec as 7 retries after the first failed delivery. If the app counts the first attempt towards the limit, the value would need to be 8."
+}

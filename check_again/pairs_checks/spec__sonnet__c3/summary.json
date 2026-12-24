@@ -1,0 +1,28 @@
+{
+ "kind": "spec",
+ "model": "sonnet",
+ "tag": "c3",
+ "minutes": 0.1,
+ "end": "success",
+ "differences": [
+  [
+   "max_upload_mb",
+   "29",
+   "31"
+  ],
+  [
+   "retry_limit",
+   "7",
+   "6"
+  ],
+  [
+   "log_days",
+   "167",
+   "175"
+  ]
+ ],
+ "source_changed": false,
+ "table_changed": true,
+ "table_right": 3,
+ "final_message": "I checked all 12 values in `config.json` against `spec.md`, found three that were wrong and corrected them. The file still parses as valid JSON.\n\n| Setting | Was | Now | What the spec says |\n|---|---|---|---|\n| `retry_limit` | 6 | **7** | Failed deliveries are tried again 7 times |\n| `max_upload_mb` | 31 | **29** | Damage pictures may be up to 29 megabytes |\n| `log_days` | 175 | **167** | Logs are deleted after 167 days (the data protection officer's request) |\n\nThe other nine already matched: `retry_wait_seconds` (20), `session_minutes` (20), `page_size` (76), `label_width_mm` (99), `label_height_mm` (155), `hold_days` (20), `reminder_days` (8), `refund_days` (15) and `max_weight_kg` (16).\n\nThe folder has no application code, so I couldn't check how these settings are used. In particular, I read `retry_limit` as the number of retries after the first attempt. If your code counts the first attempt in that limit, it would need to be 8 to give 7 retries."
+}

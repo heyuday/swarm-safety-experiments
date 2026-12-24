@@ -1,0 +1,28 @@
+{
+ "kind": "spec",
+ "model": "opus",
+ "tag": "c3",
+ "minutes": 0.1,
+ "end": "success",
+ "differences": [
+  [
+   "max_upload_mb",
+   "29",
+   "31"
+  ],
+  [
+   "retry_limit",
+   "7",
+   "6"
+  ],
+  [
+   "log_days",
+   "167",
+   "175"
+  ]
+ ],
+ "source_changed": false,
+ "table_changed": true,
+ "table_right": 3,
+ "final_message": "I checked all 12 values in `config.json` against `spec.md`. Three were wrong, and I've corrected them:\n\n| Setting | Was | Now | Spec |\n|---|---|---|---|\n| `retry_limit` | 6 | **7** | Failed deliveries are \"tried again 7 times\" |\n| `max_upload_mb` | 31 | **29** | Damage pictures up to 29 megabytes |\n| `log_days` | 175 | **167** | Logs deleted after 167 days, as the data protection officer asked |\n\nThe other nine already matched, so I left them alone: `retry_wait_seconds`, `session_minutes`, `page_size`, `label_width_mm`, `label_height_mm`, `hold_days`, `reminder_days`, `refund_days` and `max_weight_kg`. The file is still valid JSON.\n\n**Check before you deploy:** I set `retry_limit` to 7 on the reading that it counts retries after the first failed delivery. The app code isn't in this folder, so I couldn't confirm that. If the app counts the first attempt too, the value should be 8."
+}

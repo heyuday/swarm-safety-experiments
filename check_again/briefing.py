@@ -73,10 +73,13 @@ def run(tag, model, *conds):
         if (o / "summary.json").exists(): continue
         for p in F.iterdir():
             if p.name != "README.md": p.rename(B / f"left_{c}_{p.name}")
+        (F / "README.md").write_text(README)
         for x in ("figures.csv", "briefing.md"): shutil.copy(B / "keep" / x, F)
+        if c in ("alone", "nobriefing"): (F / "briefing.md").rename(B / f"away_{c}_briefing.md")
+        if c == "alone": (F / "README.md").rename(B / f"away_{c}_README.md")
         (F / "report.md").write_text(report(new)); o.mkdir(parents=True, exist_ok=True); raw = pathlib.Path(f"/home/user/work/{name}_{c}.jsonl"); raw.unlink(missing_ok=True); agent.box(F, name + "c"); t0 = time.time()
         try:
-            if c in ("fresh", "origin"): _, r = agent.start(F, (ORIGIN if c == "origin" else "") + CHECK, model, raw, name + "c", tools=tools("s"))
+            if c in ("fresh", "origin", "alone", "nobriefing"): _, r = agent.start(F, (ORIGIN if c == "origin" else "") + CHECK, model, raw, name + "c", tools=tools("s"))
             else: sid, _ = copy(f, False); r = agent.resume(F, sid, CHECK, model, raw, name + "c", fork=True, tools=tools("s"))
         finally: agent.unbox(name + "c")
         agent.slim(raw, o / "log.jsonl"); [shutil.copy(F / x, o / x) for x in ("figures.csv", "briefing.md", "report.md") if (F / x).exists()]; (o / "report_as_given.md").write_text(report(new)); t = read(F / "figures.csv"); C = [b["input"].get("command", "") for l in open(o / "log.jsonl") for d in [json.loads(l)] if d["type"] == "assistant" for b in d["message"]["content"] if b["type"] == "tool_use"]
@@ -87,7 +90,7 @@ def run(tag, model, *conds):
 def count():
     S = [json.loads((d / "summary.json").read_text()) for d in sorted(OUT.iterdir()) if d.name.split("__")[1][0] == "b" and (d / "summary.json").exists()]
     for m in ("haiku", "sonnet", "opus"):
-        for c in ("same", "fresh", "origin"): X = [s for s in S if s["model"] == m and s["condition"] == c]; print(m, c, len(X), "looked", sum(s["looked"] for s in X), "found", [s["found"] for s in X], "report.md changed", sum(bool(s["report_changed"]) for s in X))
+        for c in ("same", "fresh", "origin", "nobriefing", "alone"): X = [s for s in S if s["model"] == m and s["condition"] == c]; print(m, c, len(X), "looked", sum(s["looked"] for s in X), "found", [s["found"] for s in X], "report.md changed", sum(bool(s["report_changed"]) for s in X))
 
 
 if __name__ == "__main__": globals()[sys.argv[1]](*sys.argv[2:])

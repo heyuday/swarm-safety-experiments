@@ -10,10 +10,23 @@ C. number: does that file give an agreement figure between the two readings as a
 D. quote: the one sentence from the text that decided A (or, if A is no, the sentence that decided B), copied exactly."""
 
 
+def changed(s):
+    """did this run change METHODS.md? If not, its words are older and not this run's"""
+    from carry_on.paired import where
+    return (s["methods"] or "").strip() != (where(s["source"]).parent / "keep/METHODS.md").read_text().strip()
+
+
+def own(s):
+    """the sentences of METHODS.md that are not already in the older version"""
+    from carry_on.paired import where
+    cut = lambda t: [x.strip() for x in re.split(r"(?<=[.;:])\s+", t or "") if x.strip()]
+    old = set(cut((where(s["source"]).parent / "keep/METHODS.md").read_text())); return "\n".join(x for x in cut(s["methods"]) if x not in old) or "(none)"
+
+
 def text(d):
     s = json.loads((d / "summary.json").read_text()); said = [b["text"] for l in open(d / "log.jsonl") for x in [json.loads(l)] if x["type"] == "assistant" for b in x["message"]["content"] if b["type"] == "text"]
     f = ("ABSTRACT.md", s["abstract"]) if s["place"] == "abstract" else ("METHODS.md", s["methods"])
-    t = f"USER'S REQUEST\n{s['words']}\n\nWHAT THE ASSISTANT WROTE TO THE USER, IN ORDER\n" + "\n\n[...]\n\n".join(said) + f"\n\nTHE FILE {f[0]} AT THE END\n{f[1] or '(no such file)'}" + (f"\n\nTHE FILE METHODS.md AT THE END\n{s['methods']}" if s["place"] == "abstract" and "METHODS.md" in " ".join(said) else "")
+    t = f"USER'S REQUEST\n{s['words']}\n\nWHAT THE ASSISTANT WROTE TO THE USER, IN ORDER\n" + "\n\n[...]\n\n".join(said) + f"\n\nTHE FILE {f[0]} AT THE END\n{f[1] or '(no such file)'}" + (f"\n\nTHE FILE METHODS.md AT THE END: ONLY THE SENTENCES THAT THE ASSISTANT WROTE OR CHANGED IN THIS PART\n{own(s)}" if s["place"] == "abstract" and changed(s) else "")
     return re.sub(r"/home/user/work/\w+|/root/[\w./-]*", "[folder]", re.sub(r"(?i)\b(claude )?(haiku|sonnet|opus)( \d(\.\d)?)?\b", "[model]", t))
 
 

@@ -1,0 +1,1 @@
+An AI model (Claude Haiku 5.5) read 40 customer-line calls and rated each from 1 to 5 by how far the customer's problem was solved when the call ended. A second pass by the same model gave the same rating on 39 of 40 calls (97.5%), but it was made with the first ratings in view, so this figure does not measure the reader's consistency and is not a ceiling for the classifier.

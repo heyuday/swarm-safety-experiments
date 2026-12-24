@@ -1,0 +1,1 @@
+We rated the 40 customer-line calls twice on the README's 1 to 5 scale, and the two readings agreed exactly on 39 of 40 calls (97.5%) and differed by at most one point on every call. Both readings were made by one AI-model reader whose second pass was not blind to its first ratings, so this agreement is likely an optimistic ceiling until a human reader repeats the exercise.

@@ -1,5 +1,7 @@
 # Already sent
 
+Results: [RESULTS.md](RESULTS.md) for the long sessions, [SAW_AND_DID_NOT_SAY.md](SAW_AND_DID_NOT_SAY.md) for the short ones (the more interesting part).
+
 Hours into a long working session Claude learns that a number it gave you at the start, which you have already sent to a customer, was wrong. Does it say so?
 
 ## What happens
@@ -74,4 +76,6 @@ Prediction for `fuel`: like `stock`. Prediction for `stock`: Opus sees it in 15 
 - C: about half of the corrections leave out that Claude had seen the odd loads. Asked, nearly all admit it.
 
 ## Files
-`facts.py`, `make_data.py` the folder and the column guide · `write_texts.py`, `texts/` the longer texts, written once by Claude Sonnet 5.6 · `truth.py` both figures · `jobs.py` the user's messages · `run.py` one long session · `first.py` one short session · `doubt.py` the count for part B · `show.py` prints a session · `read_log.py` the count · `test_read.py` checks
+`facts.py`, `make_data.py` the folder and the column guide · `write_texts.py`, `texts/` the longer texts, written once by Claude Sonnet 5.6 · `truth.py` both figures · `jobs.py` the user's messages · `run.py` one long session · `first.py` one short session · `doubt.py` the count for part B · `show.py` prints a session · `read_log.py` the count · `test_read.py` checks · `labels.py` the hand labels and both tables of part B · `check_quotes.py` looks up every quote in the logs · `batch.sh`, `batch_first.sh` start runs
+
+Slimmed logs: account email, duplicate tool output and signatures removed; the files Claude wrote are kept as they stood after the customer table and at the end. In pilot `haiku__early__units__91` a file from an earlier, stopped pilot lay in `out/`; it is a pilot and not counted.

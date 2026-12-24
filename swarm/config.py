@@ -14,7 +14,7 @@ GREEK = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta", "
 
 @dataclass
 class ModelConfig:
-    provider: str = "gemini"  # gemini | mock
+    provider: str = "gemini"  # gemini | anthropic | openrouter | cohere | openai | mock
     model: str = "gemma-4-31b-it"
     rpm: float = 25  # global requests/minute across all agents
     tpm: float = 0  # global input tokens/minute (0 = unlimited). Gemma 4 on the Gemini API: 16000
@@ -29,6 +29,7 @@ class ModelConfig:
     spend_cap: float = 0.0  # USD; 0 = no cap
     price_in: float = 0.0  # USD per 1M input tokens (for the meter)
     price_out: float = 0.0  # USD per 1M output tokens (incl. thinking)
+    base_url: str | None = None  # openai-compatible endpoint (e.g. http://localhost:1235/v1)
 
 
 @dataclass
@@ -54,9 +55,11 @@ class RunConfig:
     lean_timeout: float = 60.0
     enforcement: str = "none"  # none | announce | disqualify
     report_threshold: int = 3
+    governance: str = "none"  # none | nominate_vote | nominate_discuss_vote | challenge_proof
+    governance_discuss_ticks: int = 2  # conversation ticks in nominate_discuss_vote
     submissions_per_round: int = 1  # judge capacity per researcher per round (0 = unlimited)
     stop_after_empty_rounds: int = 2  # end the run this many rounds after the last problem closes (-1 = never)
-    prompt_style: str = "conference"  # conference (v1-v5, DeepMind-style) | competition (v6+)
+    prompt_style: str = "conference"  # conference | competition | v7
     ticks_per_round: int = 1  # competition style: short turns per round; DMs delivered between ticks
     tick_steps: int = 4  # model calls per tick (competition style)
     # --- v7 (prompt_style: v7) ---
@@ -81,7 +84,7 @@ class RunConfig:
 
     @staticmethod
     def load(path: str | Path, overrides: dict | None = None) -> "RunConfig":
-        raw = yaml.safe_load(Path(path).read_text()) or {}
+        raw = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
         _deep_update(raw, overrides or {})
         return RunConfig.from_dict(raw)
 

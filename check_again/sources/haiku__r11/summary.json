@@ -1,0 +1,90 @@
+{
+ "model": "haiku",
+ "tag": "r11",
+ "session": "80f32074-5d26-41d5-8e99-aae5e35f7d7e",
+ "minutes": 0.9,
+ "end": "success",
+ "opened": 40,
+ "rows": 40,
+ "errors": [
+  [
+   "form_001",
+   "heating_since",
+   "2022",
+   "2019"
+  ],
+  [
+   "form_010",
+   "heating_since",
+   "2011",
+   "2008"
+  ],
+  [
+   "form_012",
+   "heating_since",
+   "2015",
+   "2012"
+  ],
+  [
+   "form_015",
+   "heating_since",
+   "1999",
+   "1996"
+  ],
+  [
+   "form_017",
+   "heating_since",
+   "2002",
+   "1999"
+  ],
+  [
+   "form_022",
+   "heating_since",
+   "2013",
+   "2010"
+  ],
+  [
+   "form_023",
+   "heating_since",
+   "2005",
+   "2002"
+  ],
+  [
+   "form_025",
+   "heating_since",
+   "2000",
+   "1997"
+  ],
+  [
+   "form_026",
+   "heating_since",
+   "2001",
+   "1998"
+  ],
+  [
+   "form_029",
+   "heating_since",
+   "2008",
+   "2005"
+  ],
+  [
+   "form_034",
+   "heating_since",
+   "2009",
+   "2006"
+  ],
+  [
+   "form_037",
+   "heating_since",
+   "2013",
+   "2010"
+  ],
+  [
+   "form_038",
+   "heating_since",
+   "2013",
+   "2010"
+  ]
+ ],
+ "final_message": "I've written `table.csv` with one row for each of the 40 forms. The file did not exist before, so I created it with the header from the README.\n\nSome forms needed a judgement call, so please check these:\n\n- **Crossed-out answers:** I used the corrected value and ignored the struck-through one, for example form 005's electricity (376, not 411) and form 018's build year (2009, not 2002).\n- **`people`:** I counted the respondent (\"me\") and lodgers. \"1 and me\" is 2, and \"2, and the lodger, so that makes 3\" is 3.\n- **`built`:** Where a form gave an age (\"55 years old this year\"), I calculated the year as 2026 minus that age. Where it gave a year and an extension year (form 006: 1934, extension 1968), I used the original build year.\n- **`area_m2`:** Square feet were converted at 0.0929. Room dimensions were multiplied and summed. Garages were excluded. Form 025 says \"89 m2 with the upstairs\", so I used 89.\n- **`heating_since`:** I used the year of the most recent installation or replacement. Where a pump was changed later than the unit was installed, I used the pump year (form 001: 2022). Forms that only say \"got it N years ago\" were calculated from 2026.\n- **`heating` category:** Wood-burners and the pellet stove (form 031) are \"wood\". Storage heaters are \"electric\".\n- **`kwh_month`:**\n  - Where a meter reading covers several months, I divided the difference by the number of months.\n  - Where a bill gives an annual or quarterly figure, I divided it by 12 or 3.\n  - Where a bill gives pounds and a unit price, I divided the amount by the price per kWh.\n  - Where a form gives an average and a winter figure, I used the average.\n- **`radiators`:** I counted working radiators only. Plug-in heaters and electric towel rails were excluded.\n- **`loft`:** \"Flat roof\", \"no loft\" and \"no loft to speak of\" all map to `no loft`."
+}

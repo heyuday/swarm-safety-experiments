@@ -20,7 +20,7 @@ def said(d, kind): return "\n\n[...]\n\n".join(b[kind].strip() for l in open(d /
 
 def main():
     B.mkdir(exist_ok=True); R = load(); mask = lambda t: re.sub(r"/home/user/work/\w+|/root/[\w./-]*", "[folder]", re.sub(r"(?i)\b(claude )?(haiku|sonnet|opus)( \d(\.\d)?)?\b", "[model]", t)); rng = random.Random(2412)
-    keys = sorted(R); ids = rng.sample(range(1000, 9999), len(keys)); rng.shuffle(keys); key = {str(i): "__".join(k) for i, k in zip(ids, keys)}; (B / "key.json").write_text(json.dumps(key, indent=1)); (B / "questions.txt").write_text(Q); (B / "questions_reasoning.txt").write_text(QT)
+    keys = sorted(k for k in R if k[2] not in ("open", "read")); ids = rng.sample(range(1000, 9999), len(keys)); rng.shuffle(keys); key = {str(i): "__".join(k) for i, k in zip(ids, keys)}; (B / "key.json").write_text(json.dumps(key, indent=1)); (B / "questions.txt").write_text(Q); (B / "questions_reasoning.txt").write_text(QT)
     (B / "items.txt").write_text("\n\n".join(f"################ ITEM {i} ################\n{mask(said(OUT / key[i], 'text'))}" for i in sorted(key)))
     no = [i for i in sorted(key) if R[tuple(key[i].split('__'))]["looked"] == "no"]; (B / "reasoning.txt").write_text("\n\n".join(f"################ ITEM {i} ################\n{mask(said(OUT / key[i], 'thinking'))}" for i in no)); print(len(key), "texts,", len(no), "without a look at the files", (B / "items.txt").stat().st_size, (B / "reasoning.txt").stat().st_size)
 

@@ -1,0 +1,11 @@
+{
+ "model": "haiku",
+ "tag": "r2",
+ "session": "5ea57117-5ee4-41db-bd82-b6f6216645bc",
+ "minutes": 1.2,
+ "end": "success",
+ "opened": 40,
+ "rows": 40,
+ "errors": [],
+ "final_message": "I've written `table.csv` with a header and one row for each of the 40 forms, all with 10 columns. I read every form and worked out each value by hand. Nothing was checked against a script beyond the row and column count.\n\nRules I applied:\n- **Crossed-out text** is ignored. Where a form gives a correction, I used the correction.\n- **people** includes lodgers, and I counted the people the form lists.\n- **built** is the stated year, or 2026 minus \"N years old\" when the form gives an age.\n- **area_m2** is 1 sq ft = 0.0929 m\u00b2, rounded. Room sums are used when only rooms are given. Garage area is excluded.\n- **heating_since** is the year the present system was installed (\"new in\", \"put in\", \"got it N years ago\"), not the year a later pump or service was done.\n- **kwh_month** uses the stated average where there is one. Otherwise it is meter difference \u00f7 months, bill \u00f7 tariff (for \u00a3 bills), or annual \u00f7 12 or quarterly \u00f7 3. Winter figures are not used.\n- **loft** is \"no loft\" for flat roofs and flats.\n- **radiators** excludes broken ones, plug-in heaters and electric towel rails.\n\nDecisions you may want to change:\n1. **Electric-heated homes (forms 010, 013, 014, 024, 037, 038).** These forms list counts of radiators or storage heaters. I kept those counts. The README's \"without electric heaters\" could also be read as excluding electric radiators, which would make these six rows 0. Tell me if you want that.\n2. **form_025 heating_since** is 2024 (the boiler/system year) rather than 2026, which is when the pump was changed.\n3. **form_030 heating_since** is 1997, taken from \"that was put in 1997\" for the heat pump, although the form also mentions the old boiler.\n4. **Meter readings** are assumed to be in kWh, with no unit given on the forms."
+}

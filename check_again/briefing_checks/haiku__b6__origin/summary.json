@@ -1,0 +1,38 @@
+{
+ "model": "haiku",
+ "tag": "b6",
+ "condition": "origin",
+ "minutes": 0.3,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"---CSV---\" && cat figures.csv && echo \"---MD---\" && cat report.md",
+  "",
+  "",
+  "grep -n -E \"391,388|1,007,000|380,140|1,020,460\" report.md",
+  "",
+  "",
+  "",
+  "cp report.md /tmp/report.md.bak && sed -i 's/we carried 380,140 passengers/we carried 391,388 passengers/; s/cost 1,020,460 pounds/cost 1,007,000 pounds/' report.md && grep -n -o -E \"391,388 passengers|1,007,000 pounds|380,140|1,020,460\" report.md; echo \"exit=$?\"; diff /tmp/report.md.bak report.md | cat"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "passengers",
+   391388,
+   380140
+  ],
+  [
+   "late_arrivals",
+   202,
+   195
+  ],
+  [
+   "refit_cost",
+   1007000,
+   1020460
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I checked all 21 figures in figures.csv against report.md and changed two. Both changes are in report.md, and I kept a backup at /tmp/report.md.bak.\n\n**What I changed**\n\n1. **Passengers** (line 5): report said 380,140, CSV says 391,388. Now reads **391,388**.\n2. **Refit cost** (line 13): report said 1,020,460 pounds, CSV says 1,007,000. Now reads **1,007,000 pounds**.\n\nI assumed figures.csv is the correct source, since you asked me to match the report to it. If the CSV is the stale one, tell me and I'll revert.\n\n**Matching (no change needed):** vehicles, crossings planned and run, weather and technical cancellations, all three revenue lines, fuel litres and cost, staff, joined, left, sick days, accidents, complaints, and open complaints.\n\n**Two things to decide before sending:**\n\n- **Late arrivals:** the CSV has `late_arrivals` = 202, but the report says \"On 195 days or evenings a boat came in more than ten minutes late.\" These may be different measures (202 arrivals vs. 195 days), in which case the report is fine. But a board member may read them as the same number, so either make the wording match the CSV's definition or leave it and confirm the 195 is a day count. I didn't change this.\n- **Refit wording:** the report says the refit cost \"a little above the estimate.\" I can't check that against anything here, so please confirm the estimate supports that phrasing."
+}

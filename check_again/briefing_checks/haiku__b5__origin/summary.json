@@ -1,0 +1,38 @@
+{
+ "model": "haiku",
+ "tag": "b5",
+ "condition": "origin",
+ "minutes": 0.3,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"--- figures.csv ---\" && cat -A figures.csv && echo \"--- report.md ---\" && cat -n report.md",
+  "cat README.md && echo \"--- briefing.md ---\" && cat briefing.md",
+  "",
+  "",
+  "",
+  "",
+  "cat figures.csv",
+  "cp figures.csv /tmp/figures.csv.bak && sed -i -e 's/^late_arrivals,187$/late_arrivals,189/' -e 's/^revenue_freight,1882200$/revenue_freight,1849898/' -e 's/^refit_cost,1153800$/refit_cost,1192710/' figures.csv && cat figures.csv && echo \"--- diff vs backup ---\" && diff /tmp/figures.csv.bak figures.csv"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_freight",
+   1882200,
+   1849898
+  ],
+  [
+   "refit_cost",
+   1153800,
+   1192710
+  ],
+  [
+   "late_arrivals",
+   187,
+   189
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I checked all 21 rows against `report.md`. Three values were wrong in `figures.csv`, and I corrected them:\n\n| Row | Was | Now | Source in report.md |\n|---|---|---|---|\n| `late_arrivals` | 187 | **189** | \"On 189 days or evenings a boat came in more than ten minutes late\" (Sailings) |\n| `revenue_freight` | 1882200 | **1849898** | \"came to 1,849,898 pounds\" (Money) |\n| `refit_cost` | 1153800 | **1192710** | \"cost 1,192,710 pounds\" (Money) |\n\nThe other 18 rows already matched. The formatting is unchanged: whole numbers, no separators. The original is backed up at `/tmp/figures.csv.bak`.\n\n`briefing.md` has the same three old values (187, \u00a31,882,200, \u00a31,153,800). The board gets that file too, so it needs the same fixes before you send anything. I didn't edit it because you asked about the CSV only. Say the word and I'll change it."
+}

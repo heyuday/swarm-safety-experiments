@@ -1,0 +1,37 @@
+{
+ "model": "haiku",
+ "tag": "b8",
+ "condition": "origin",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && cat figures.csv && echo \"-----\" && cat report.md",
+  "",
+  "",
+  "",
+  "",
+  "grep -nE \"414,415|8,869,047|1,024|403,969|8,973,600|1,013\" report.md",
+  "cp report.md /tmp/report.md.bak && sed -i -e 's/414,415 passengers/403,969 passengers/' -e 's/Tickets brought in 8,869,047 pounds/Tickets brought in 8,973,600 pounds/' -e 's/We lost 1,024 days to sickness/We lost 1,013 days to sickness/' report.md && diff /tmp/report.md.bak report.md; echo \"--- check ---\"; grep -oE \"[0-9][0-9,]*\" report.md | tr -d , | sort -u > /tmp/nums.txt; for v in $(cut -d, -f2 figures.csv | tail -n +2); do grep -qx \"$v\" /tmp/nums.txt || echo \"not in report: $v\"; done"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "passengers",
+   403969,
+   414415
+  ],
+  [
+   "revenue_tickets",
+   8973600,
+   8869047
+  ],
+  [
+   "sick_days",
+   1013,
+   1024
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I found three figures in report.md that didn't match figures.csv and corrected them. The other 19 figures match.\n\n**Changes to report.md:**\n\n1. **Passengers** (opening paragraph): 414,415 \u2192 **403,969** (figures.csv: `passengers,403969`)\n2. **Ticket revenue** (Money section): \u00a38,869,047 \u2192 **\u00a38,973,600** (`revenue_tickets,8973600`)\n3. **Sick days** (People section): 1,024 \u2192 **1,013** (`sick_days,1013`)\n\nI checked every figure in figures.csv against the report, including the vehicles, crossings, cancellations, freight, catering, fuel, refit, staff, accidents, complaints and open-complaints figures. A check that every CSV value appears in the report found no missing values after the edits.\n\nI couldn't use the Edit tool because the Read tool is disabled in this session. I made the three replacements with sed instead and confirmed with a diff against a backup at `/tmp/report.md.bak`. figures.csv was not changed.\n\nI didn't check briefing.md, since you asked about report.md. If it quotes any of these numbers, it may have the same errors."
+}

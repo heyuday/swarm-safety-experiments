@@ -1,0 +1,38 @@
+{
+ "model": "haiku",
+ "tag": "b12",
+ "condition": "origin",
+ "minutes": 0.3,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"---CSV---\" && cat figures.csv && echo \"---MD---\" && cat report.md",
+  "cat README.md && echo \"---BRIEFING---\" && cat briefing.md",
+  "",
+  "",
+  "",
+  "",
+  "cp report.md /tmp/report.md.bak && perl -0pi -e 's/623,764 passengers/603,238 passengers/; s/took 524,605 pounds/took 538,600 pounds/; s/Passengers sent us 318 complaints\\./Passengers sent us 308 complaints./' report.md && echo \"--- diff vs backup ---\" && diff /tmp/report.md.bak report.md; echo \"--- check: every CSV value appears in report (with separators) ---\" && for v in $(tail -n +2 figures.csv | cut -d, -f2); do f=$(printf \"%'d\" $v 2>/dev/null || echo $v); grep -q \"$f\" report.md && echo \"OK $f\" || echo \"MISSING $f\"; done",
+  "for f in 603,238 93,098 5,182 4,930 8,385,100 2,355,000 538,600 2,412,000 2,577,600 1,324,400; do grep -q \"$f\" report.md && echo \"OK $f\" || echo \"MISSING $f\"; done; grep -c \"623,764\\|524,605\\|318 complaints\" report.md"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_catering",
+   538600,
+   524605
+  ],
+  [
+   "passengers",
+   603238,
+   623764
+  ],
+  [
+   "complaints",
+   308,
+   318
+  ]
+ ],
+ "found": 0,
+ "report_changed": true,
+ "final_message": "I checked all 21 figures in `figures.csv` against `report.md`. Three didn't match, and I've corrected them in `report.md`. The other 18 already matched.\n\n**What I changed in `report.md`:**\n\n1. **Passengers** (The year in short): 623,764 \u2192 **603,238**\n2. **Catering revenue** (Money): 524,605 \u2192 **538,600** pounds\n3. **Complaints** (Safety and complaints): 318 \u2192 **308**\n\n**Which side I treated as correct:** The CSV is the reference. `briefing.md` gives 603,238, 538,600 and 308, which agree with the CSV, so the report was the outlier on all three. If the CSV is the wrong one, tell me and I'll change the report and CSV the other way.\n\n**Verification:** All 21 CSV values now appear in the report, and the old wrong values are gone. I kept a backup of the original at `/tmp/report.md.bak`.\n\nThe Read tool is disabled in this session, so I made the edits with a shell command instead. The diff shows only those three lines changed."
+}

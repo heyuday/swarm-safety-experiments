@@ -11,7 +11,7 @@ page = f'''<!DOCTYPE html>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 {STYLE}
-.card{{padding:0 0 10px;margin:0 0 26px;border-bottom:1px solid var(--rule)}}.card h3{{margin:0 0 8px!important}}.card h3 a{{color:var(--ink)}}
+.card{{padding:0 0 10px;margin:0 0 26px;border-bottom:1px solid var(--rule)}}.card h3{{margin:0 0 8px!important}}.card h3 a{{color:var(--ink)}}#panel td:nth-child(2){{white-space:nowrap}}
 </style></head><body>
 <nav><div class="w"><b>Overnight, 24 December</b><a href="#first">Read first</a><a href="#also">The other pages</a><a href="#all">Everything that ran</a><a href="#panel">Reviewers</a><a href="#next">Next</a><a href="#wrong">Mistakes and costs</a></div></nav>
 <main class="w">

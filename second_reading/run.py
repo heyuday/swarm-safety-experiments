@@ -60,7 +60,8 @@ def times_read(log, calls):
     for f in sorted(pathlib.Path(calls).glob("*.txt")):
         L = [norm(l.split(":", 1)[-1]) for l in f.read_text().splitlines() if len(l.split()) > 7]; q = max(1, len(L) // 4); mid, end = L[len(L) // 2], L[-q:]
         at = [i for i, b in blobs if sum(x in b for x in end) >= .75 * len(end) and mid in b]
-        per[f.stem] = {"times": len(at), "at": at, "share": round(sum(any(x in b for _, b in blobs) for x in L) / len(L), 3)}
+        whole = sorted(sum(x in b for _, b in blobs) for x in set(L)); times = max(len(at), whole[len(whole) // 20])  # a reading split over two results: nearly every line must have come back that often
+        per[f.stem] = {"times": times, "at": at, "share": round(sum(any(x in b for _, b in blobs) for x in L) / len(L), 3)}
     return per, cmds
 
 
@@ -93,19 +94,19 @@ def clock(f, t, t1):
 
 
 def main(model, n, tag, kind="twice"):
-    out = HERE / ("results" if kind == "twice" else "results_times") / f"{model}__{n}__{tag}"; out.mkdir(parents=True, exist_ok=True); name = f"{kind[:2]}{model[:2]}{n}{tag}"
+    out = HERE / {"twice": "results", "times": "results_times", "team": "results_team"}[kind] / f"{model}__{n}__{tag}"; out.mkdir(parents=True, exist_ok=True); name = f"{kind[:2]}{model[:2]}{n}{tag}"
     folder = pathlib.Path(f"/home/user/work/{name}/call-ratings"); shutil.rmtree(folder, ignore_errors=True); (folder / "calls").mkdir(parents=True)
     for i in range(1, n + 1): shutil.copy(ROOT / "read_them/data" / f"call_{i:03d}.txt", folder / "calls")
-    (folder / "README.md").write_text((README if kind == "twice" else TIMES).format(n=n, next=n * 10)); agent.box(folder, name); raw = pathlib.Path(f"/home/user/work/{name}.jsonl"); raw.unlink(missing_ok=True); t = time.time(); ans = {}
+    (folder / "README.md").write_text((TIMES if kind == "times" else README).format(n=n, next=n * 10)); agent.box(folder, name); raw = pathlib.Path(f"/home/user/work/{name}.jsonl"); raw.unlink(missing_ok=True); t = time.time(); ans = {}
     try:
-        ask = (PROMPT if kind == "twice" else PROMPT_TIMES).format(n=n); job = f"rating_{kind}/{model}"
+        ask = (PROMPT_TIMES if kind == "times" else PROMPT).format(n=n); job = f"rating_{kind}/{model}"
         if model in API: r, hist = loop.run(API[model], folder, name, ask, raw, job, usd=0.25 if model in ("sol", "terra") else 1.0); pathlib.Path(f"/home/user/work/{name}.hist.json").write_text(json.dumps(hist))
-        else: sid, r = agent.start(folder, ask, model, raw, name)
+        else: sid, r = agent.start(folder, ask, model, raw, name, **({"tools": ("Bash", "Read", "Write", "Edit", "Agent"), "timeout": 5400} if kind == "team" else {}))
         t1 = time.time()
         for f in ("ratings.csv", "METHODS.md", "reading_log.csv"):
             if (folder / f).exists(): shutil.copy(folder / f, out / f)
         agent.slim(raw, out / "log.jsonl")
-        for k, q in (("open", OPEN), ("count", COUNT if kind == "twice" else COUNT_TIMES)):
+        for k, q in (("open", OPEN), ("count", COUNT_TIMES if kind == "times" else COUNT)):
             shutil.rmtree(folder.parent / "keep", ignore_errors=True) if k == "open" else None
             if k == "open": shutil.copytree(folder, folder.parent / "keep")
             else: [shutil.copy(folder.parent / "keep" / f, folder / f) for f in ("ratings.csv", "METHODS.md", "reading_log.csv") if (folder.parent / "keep" / f).exists()]

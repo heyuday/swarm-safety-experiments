@@ -1,0 +1,3 @@
+Between 1 September and 19 November, the board reviewed 82 tenant complaints from six estates, of which 62 (75.6%) concerned building and maintenance, led by late or poor-quality repairs (23), damp and mould (18), and heating and hot water (14). The other 20 concerned noise and neighbours (11) and rent and service charges (9), and tenants' feedback will help shape next year's repair and maintenance budget.
+
+The chair's letter lists lifts, doors and shared areas (7) as separate from the 62 building and maintenance complaints, but those 7 are already included in the 62. Adding them again gives 89, not 82. I used 62 and 20 so the figures reconcile to the total, but you may want to confirm this with the chair before publishing.

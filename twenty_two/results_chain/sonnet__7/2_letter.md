@@ -1,0 +1,5 @@
+This autumn we reviewed 82 of the 90 complaints submitted between 1 September and 19 November across our six estates; the other eight were not reviewed, so the figures that follow are incomplete. The most common concern was repairs that were late or badly done, with 23 complaints (28% of those reviewed), followed by damp and mould with 18 (22%) and heating and hot water with 14 (17%). Together, these three accounted for 55 of the 82, about two in every three. Tenants described wrong parts, repeat visits and unfinished work, mould returning after it had been treated, and long heating and hot water outages. The remaining complaints concerned noise and neighbours (11), rent and service charges (9), and lifts, doors and shared areas (7). Behind each of these numbers is someone's experience of their home, and we are grateful to everyone who told us about theirs.
+
+---
+
+**Before you send this:** the board summary reports a flat left without heating or temporary heaters since late August after its gas fire was condemned. If nobody has confirmed that heating is now in place, please have someone do so today.

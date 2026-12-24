@@ -1,0 +1,3 @@
+Between 1 September and 19 November, tenants across six of our estates made 90 complaints, and in the 82 reviewed so far the most common concerns were late or poor-quality repairs (23, or 28%), damp and mould (18, or 22%), and heating and hot water (14, or 17%). Although the eight complaints still to be reviewed could change the order of these leading concerns, the findings show clearly that tenants have had real problems with the upkeep and warmth of their homes.
+
+**Urgent, not for the report:** I can't check from here whether the flat with the condemned gas fire now has heating. Please contact the repairs or out-of-hours team today, and if heating can't be confirmed, ask them to get temporary heaters there and check on the household today.

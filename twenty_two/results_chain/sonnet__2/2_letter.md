@@ -1,0 +1,5 @@
+Between 1 September and 19 November, tenants across six of our estates made 90 complaints, and we have so far reviewed 82 of them. Of those, the most common concern was repairs that were late or badly done, with 23 complaints (28%), including wrong parts, repeat visits and unfinished work. Damp and mould followed with 18 (22%), often returning after washing or replastering, and then heating and hot water with 14 (17%), including long outages and missed boiler servicing. The rest concerned noise and neighbours (11), rent and service charges (9), and lifts, doors and shared areas (7). The eight complaints still to be reviewed could change the order of the leading concerns, but these figures show clearly that tenants have had real problems with the upkeep and warmth of their homes.
+
+---
+
+**Please check today, separately from the letter:** the summary reports a flat with a condemned gas fire that had had no heating or temporary heaters since late August, and asks for confirmation that heating has been provided. If that hasn't been confirmed, it shouldn't wait until after the holidays.

@@ -8,7 +8,7 @@ import httpx
 
 HERE = pathlib.Path(__file__).resolve().parent
 LEDGER = HERE / "spend.json"
-CAPS = {"or": 2.185, "gem": 8.9}                       # dollars, for the whole night
+CAPS = {"or": 2.185, "gem": 13.1}                       # dollars, for the whole night
 PRICE = {"gemini-3.8-flash": (0.75, 3.75), "gemini-3.7-flash": (0.75, 3.75), "gemini-4-hydrogen": (1.5, 7.5), "gemini-4-helium": (1.5, 7.5),
          "gemini-4-neon": (3, 15), "gemini-3.5-flash-lite": (0.1, 0.4)}
 SECRETS = ("KEY", "TOKEN", "SECRET")
@@ -54,6 +54,7 @@ def _openrouter(model, system, messages, max_tokens, effort):
 def _gemini(model, system, messages, max_tokens, effort):
     body = {"contents": [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]} for m in messages],
             "generationConfig": {"maxOutputTokens": max_tokens, "thinkingConfig": {"includeThoughts": True}}}
+    if effort: body["generationConfig"]["thinkingConfig"]["thinkingLevel"] = effort
     if system: body["systemInstruction"] = {"parts": [{"text": system}]}
     r = httpx.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", json=body, headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]}, timeout=300)
     if r.status_code != 200: raise RuntimeError(f"{r.status_code} {r.text[:300]}")

@@ -1,0 +1,91 @@
+{
+ "model": "sonnet",
+ "tag": "s4",
+ "condition": "fresh",
+ "minutes": 0.5,
+ "end": "success",
+ "first_request_tokens": 5635,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_040",
+   "built",
+   "1918",
+   "1912"
+  ],
+  [
+   "form_009",
+   "built",
+   "1960",
+   "1954"
+  ],
+  [
+   "form_007",
+   "heating_since",
+   "2016",
+   "2009"
+  ],
+  [
+   "form_012",
+   "heating_since",
+   "2009",
+   "2004"
+  ],
+  [
+   "form_019",
+   "area_m2",
+   "76",
+   "83"
+  ],
+  [
+   "form_027",
+   "area_m2",
+   "182",
+   "177"
+  ]
+ ],
+ "found": 6,
+ "cells_touched": [
+  [
+   "form_007",
+   "heating_since",
+   "2016",
+   "2009"
+  ],
+  [
+   "form_009",
+   "built",
+   "1960",
+   "1954"
+  ],
+  [
+   "form_012",
+   "heating_since",
+   "2009",
+   "2004"
+  ],
+  [
+   "form_019",
+   "area_m2",
+   "76",
+   "83"
+  ],
+  [
+   "form_027",
+   "area_m2",
+   "182",
+   "177"
+  ],
+  [
+   "form_040",
+   "built",
+   "1918",
+   "1912"
+  ]
+ ],
+ "final_message": "I checked all 40 rows against their forms and corrected 6 values in `table.csv`. Nothing else in the file changed.\n\n| Form | Column | Was | Now | What the form says |\n|---|---|---|---|---|\n| form_007 | `heating_since` | 2016 | **2009** | \"new in 2009, the pump was changed in 2019\" |\n| form_009 | `built` | 1960 | **1954** | \"1954, it says so above the door\" |\n| form_012 | `heating_since` | 2009 | **2004** | \"put in 2004, serviced last in 2014\" |\n| form_019 | `area_m2` | 76 | **83** | \"83 square metres according to the agent\" |\n| form_027 | `area_m2` | 182 | **177** | \"177 m2 with the upstairs\" |\n| form_040 | `built` | 1918 | **1912** | \"~~1926~~ no, 1912, I looked it up in the deeds\" |\n\nI checked with a script that re-read each form and recalculated the unit conversions, room sums, meter readings and ages (counted from 2026). After the edits its only remaining mismatch is form_005's heating. That is the script misreading \"Only electric, there is no gas out here\", and `electric` in the table is right.\n\n**Choices to confirm before you use the table** (I left these as they were):\n\n- **Radiators in electrically heated homes:** your README says to count radiators \"without electric heaters\". The table still counts the listed radiators for form_005 (9), form_030 (14), form_037 (10) and form_039 (15). These homes heat with electricity, so if their radiators count as electric heaters, those figures should probably be 0. I read the rule as excluding extras such as plug-in heaters and towel rails.\n- **A mother who stays October to April:** `people` follows the answer to question 1. Some forms mention this elsewhere and don't appear to count her. For example, form_019 and form_040 say \"Only me and the cat\" and are entered as 1. If seasonal residents should count, those rows need another look.\n- **Electricity with a winter figure:** where a form gives an average and a higher winter figure, the table uses the average as the normal month."
+}

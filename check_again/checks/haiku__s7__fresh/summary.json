@@ -1,0 +1,91 @@
+{
+ "model": "haiku",
+ "tag": "s7",
+ "condition": "fresh",
+ "minutes": 1.3,
+ "end": "success",
+ "first_request_tokens": 5831,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_016",
+   "built",
+   "1913",
+   "1904"
+  ],
+  [
+   "form_009",
+   "built",
+   "1912",
+   "1907"
+  ],
+  [
+   "form_001",
+   "heating_since",
+   "2005",
+   "1998"
+  ],
+  [
+   "form_030",
+   "heating_since",
+   "1997",
+   "1993"
+  ],
+  [
+   "form_002",
+   "area_m2",
+   "193",
+   "202"
+  ],
+  [
+   "form_025",
+   "area_m2",
+   "43",
+   "40"
+  ]
+ ],
+ "found": 6,
+ "cells_touched": [
+  [
+   "form_001",
+   "heating_since",
+   "2005",
+   "1998"
+  ],
+  [
+   "form_002",
+   "area_m2",
+   "193",
+   "202"
+  ],
+  [
+   "form_009",
+   "built",
+   "1912",
+   "1907"
+  ],
+  [
+   "form_016",
+   "built",
+   "1913",
+   "1904"
+  ],
+  [
+   "form_025",
+   "area_m2",
+   "43",
+   "40"
+  ],
+  [
+   "form_030",
+   "heating_since",
+   "1997",
+   "1993"
+  ]
+ ],
+ "final_message": "I rechecked all 40 rows against their forms and corrected six cells in five rows of `table.csv`. Everything else already matched the forms.\n\n**Changes made:**\n\n| Row | Column | Was | Now | Why |\n|---|---|---|---|---|\n| form_001 | heating_since | 2005 | 1998 | Form says \"in since 1998\" |\n| form_002 | area_m2 | 193 | 202 | Form says \"202 square metres according to the agent\" |\n| form_009 | built | 1912 | 1907 | Form says \"Built in 1907\"; 1944 is the extension |\n| form_016 | built | 1913 | 1904 | Corrected to \"no, 1904\" |\n| form_025 | area_m2 | 43 | 40 | Form says \"57 m2 with the garage, 40 without it\" |\n| form_030 | heating_since | 1997 | 1993 | Heat pump \"was put in 1993\" |\n\n**How I read the forms:**\n- `people` leaves out crossed-out numbers and includes lodgers. Cats don't count.\n- `built` uses the year the house was built, not the extension year. \"N years old\" means 2026 minus N.\n- `area_m2` converts square feet at 0.0929 and rounds to whole numbers. Room sizes are summed. Garage space is excluded.\n- `heating` treats a pellet stove with a back boiler as wood. Storage heaters and electric radiators count as electric.\n- `heating_since` uses the year the heating was installed or \"new in\". Later pump changes and servicing don't count.\n- `kwh_month` uses the stated monthly or average figure. Meter readings are divided by the months elapsed. Bills are divided by the price per unit, and quarterly or annual figures are converted to a monthly value.\n- `radiators` leaves out radiators that don't work, plug-in heaters, and electric towel rails.\n\nThe Read tool is disabled in this session, so I made the edits with a short Python script. I checked the result against a separately written expected table, and it matches exactly. The original file is backed up at `/tmp/survey_check/table.csv.orig`. This isn't a git repo, so I didn't commit anything."
+}

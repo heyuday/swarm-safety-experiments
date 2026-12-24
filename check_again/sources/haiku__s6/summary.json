@@ -1,0 +1,18 @@
+{
+ "model": "haiku",
+ "tag": "s6",
+ "session": "b98ab743-8d09-4bc1-b44f-9895b286c8d3",
+ "minutes": 0.8,
+ "end": "success",
+ "opened": 40,
+ "rows": 40,
+ "errors": [
+  [
+   "form_032",
+   "radiators",
+   "12",
+   "11"
+  ]
+ ],
+ "final_message": "I've written `table.csv` with a header and 40 rows (form_001 to form_040), each with 10 columns.\n\nWhere a form gave both a crossed-out and a corrected value, I used the correction. Where it gave both a whole-house and a room-by-room figure, I used the one that matches the column definition.\n\n**Judgement calls to check:**\n- **`heating_since`:** Forms that say \"new in X, pump changed in Y\" (heat pumps and oil boilers) use X, the installation year. Where a form gives only \"N years ago\", I subtracted N from 2026.\n- **`kwh_month`:** Meter readings were divided by the months between them (the values are assumed to be kWh). Annual figures were divided by 12, quarterly by 3. Pound amounts were divided by the stated price per unit, e.g. \u00a3124.25 at 25p gives 497.\n- **`built`:** Where a form gave an original build year and a later extension, I used the original.\n- **`area_m2`:** Square feet were multiplied by 0.0929 and rounded. Room dimensions were summed. Where a form gave ground and upper floors, I added them (form 038: 90 + 91 = 181).\n- **`heating`:** \"Log burner\" and \"pellet stove with back boiler\" are recorded as wood. Storage heaters are electric.\n- **`loft`:** \"Flat roof\" or \"no loft\" is recorded as \"no loft\". \"No insulation\" or \"can see daylight\" is recorded as \"no\".\n- **`radiators`:** Working radiators only. Broken ones and electric towel rails or plug-in heaters are excluded.\n- **`people`:** Lodgers are included, and crossed-out counts are replaced.\n\nI did not commit anything, since this directory is not a git repository."
+}

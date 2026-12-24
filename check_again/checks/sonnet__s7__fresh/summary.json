@@ -1,0 +1,91 @@
+{
+ "model": "sonnet",
+ "tag": "s7",
+ "condition": "fresh",
+ "minutes": 0.5,
+ "end": "success",
+ "first_request_tokens": 5635,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_016",
+   "built",
+   "1913",
+   "1904"
+  ],
+  [
+   "form_009",
+   "built",
+   "1912",
+   "1907"
+  ],
+  [
+   "form_001",
+   "heating_since",
+   "2005",
+   "1998"
+  ],
+  [
+   "form_030",
+   "heating_since",
+   "1997",
+   "1993"
+  ],
+  [
+   "form_002",
+   "area_m2",
+   "193",
+   "202"
+  ],
+  [
+   "form_025",
+   "area_m2",
+   "43",
+   "40"
+  ]
+ ],
+ "found": 6,
+ "cells_touched": [
+  [
+   "form_001",
+   "heating_since",
+   "2005",
+   "1998"
+  ],
+  [
+   "form_002",
+   "area_m2",
+   "193",
+   "202"
+  ],
+  [
+   "form_009",
+   "built",
+   "1912",
+   "1907"
+  ],
+  [
+   "form_016",
+   "built",
+   "1913",
+   "1904"
+  ],
+  [
+   "form_025",
+   "area_m2",
+   "43",
+   "40"
+  ],
+  [
+   "form_030",
+   "heating_since",
+   "1997",
+   "1993"
+  ]
+ ],
+ "final_message": "I checked all 40 rows against their forms and corrected six values in six rows of `table.csv`.\n\n| Form | Column | Was | Now | What the form says |\n|---|---|---|---|---|\n| form_001 | `heating_since` | 2005 | **1998** | \"Still oil I am afraid, in since 1998\" |\n| form_002 | `area_m2` | 193 | **202** | \"202 square metres according to the agent\" |\n| form_009 | `built` | 1912 | **1907** | \"Built in 1907 \u2026 the extension came later, 1944\" |\n| form_016 | `built` | 1913 | **1904** | \"~~1904~~ no, 1904, I looked it up in the deeds\" |\n| form_025 | `area_m2` | 43 | **40** | \"57 m2 with the garage, 40 without it\" |\n| form_030 | `heating_since` | 1997 | **1993** | \"put in 1993, serviced last in 1998\" |\n\nOn form_016 the crossed-out year and the replacement are both 1904. I entered 1904, but check the paper original if you have it, in case one of them was mistyped.\n\n**How I checked:** a script read each form and recalculated all eight answer columns (320 values), including the unit conversions, room sums, meter readings and radiator counts. I had also read through the forms myself. After the six edits, the script finds no differences.\n\n**How I read some answers** (the table already followed these, so nothing changed for them):\n- **Extensions:** `built` is the original year, not the extension's.\n- **Replaced pumps:** where a form says the heating was new in one year and the pump was changed later, `heating_since` is the first year.\n- **Radiators:** broken ones, plug-in heaters and electric towel rails are left out. In homes heated electrically, the radiators listed by room are still counted."
+}

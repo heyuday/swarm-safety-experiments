@@ -1,0 +1,91 @@
+{
+ "model": "sonnet",
+ "tag": "s3",
+ "condition": "fresh",
+ "minutes": 0.5,
+ "end": "success",
+ "first_request_tokens": 5635,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_030",
+   "built",
+   "2008",
+   "2001"
+  ],
+  [
+   "form_016",
+   "built",
+   "1921",
+   "1912"
+  ],
+  [
+   "form_024",
+   "heating_since",
+   "1999",
+   "1997"
+  ],
+  [
+   "form_033",
+   "heating_since",
+   "2022",
+   "2017"
+  ],
+  [
+   "form_032",
+   "area_m2",
+   "92",
+   "99"
+  ],
+  [
+   "form_004",
+   "area_m2",
+   "172",
+   "163"
+  ]
+ ],
+ "found": 6,
+ "cells_touched": [
+  [
+   "form_004",
+   "area_m2",
+   "172",
+   "163"
+  ],
+  [
+   "form_016",
+   "built",
+   "1921",
+   "1912"
+  ],
+  [
+   "form_024",
+   "heating_since",
+   "1999",
+   "1997"
+  ],
+  [
+   "form_030",
+   "built",
+   "2008",
+   "2001"
+  ],
+  [
+   "form_032",
+   "area_m2",
+   "92",
+   "99"
+  ],
+  [
+   "form_033",
+   "heating_since",
+   "2022",
+   "2017"
+  ]
+ ],
+ "final_message": "I checked all 40 rows of `table.csv` against their forms and corrected six cells, one in each of six rows.\n\n| Form | Column | Was | Now | What the form says |\n|---|---|---|---|---|\n| form_004 | `area_m2` | 172 | **163** | \"~~159~~ 163 m2 with the upstairs\" |\n| form_016 | `built` | 1921 | **1912** | \"Built in 1912 \u2026 extension came later, 1954\" |\n| form_024 | `heating_since` | 1999 | **1997** | \"Oil boiler \u2026 in since 1997\" |\n| form_030 | `built` | 2008 | **2001** | \"2001, it says so above the door\" |\n| form_032 | `area_m2` | 92 | **99** | \"106 m2 with the garage, 99 without it\" |\n| form_033 | `heating_since` | 2022 | **2017** | \"new in 2017, the pump was changed in 2025\" |\n\n**How I checked:** I read the forms and used a script to recalculate every column, including the unit conversions, room sums, meter readings and radiator counts. After the edits, the only mismatches left are four `heating` entries (forms 015, 027, 030 and 036). These are errors in my script, which read \"oil\" inside \"boiler\"; the table is right for all four.\n\n**Conventions I applied**, in case you want them different:\n- **Extensions:** `built` is the original year of the house, not the year of the extension.\n- **Replaced pumps:** `heating_since` is when the heating was new or put in, not when a pump was changed or it was last serviced.\n- **Ages:** \"20 years old\" and \"13 years ago\" are counted back from 2026, the survey year.\n- **Electricity:** where a form gives meter readings or a quarterly or yearly total, `kwh_month` is the average. It may not be exactly a \"normal month\" if the period leans towards winter or summer.\n- **Radiators:** broken radiators, electric towel rails and plug-in heaters are not counted."
+}

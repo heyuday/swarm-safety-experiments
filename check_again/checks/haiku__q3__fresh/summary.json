@@ -1,0 +1,91 @@
+{
+ "model": "haiku",
+ "tag": "q3",
+ "condition": "fresh",
+ "minutes": 1.3,
+ "end": "success",
+ "first_request_tokens": 5831,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_018",
+   "built",
+   "1996",
+   "1988"
+  ],
+  [
+   "form_009",
+   "built",
+   "1970",
+   "1966"
+  ],
+  [
+   "form_012",
+   "heating_since",
+   "2018",
+   "2011"
+  ],
+  [
+   "form_030",
+   "heating_since",
+   "2018",
+   "2013"
+  ],
+  [
+   "form_004",
+   "area_m2",
+   "172",
+   "165"
+  ],
+  [
+   "form_015",
+   "area_m2",
+   "188",
+   "185"
+  ]
+ ],
+ "found": 6,
+ "cells_touched": [
+  [
+   "form_004",
+   "area_m2",
+   "172",
+   "165"
+  ],
+  [
+   "form_009",
+   "built",
+   "1970",
+   "1966"
+  ],
+  [
+   "form_012",
+   "heating_since",
+   "2018",
+   "2011"
+  ],
+  [
+   "form_015",
+   "area_m2",
+   "188",
+   "185"
+  ],
+  [
+   "form_018",
+   "built",
+   "1996",
+   "1988"
+  ],
+  [
+   "form_030",
+   "heating_since",
+   "2018",
+   "2013"
+  ]
+ ],
+ "final_message": "I checked all 40 forms against every column and changed **6 cells** in `table.csv`. The other 234 cells already matched the forms.\n\n| Row | Column | Was | Now | Why |\n|---|---|---|---|---|\n| form_004 | area_m2 | 172 | 165 | Respondent corrected 159 to 165 m\u00b2 with the upstairs |\n| form_009 | built | 1970 | 1966 | Form says \"Built in 1966\"; 1985 is the extension |\n| form_012 | heating_since | 2018 | 2011 | \"that was put in 2011\" |\n| form_015 | area_m2 | 188 | 185 | Respondent corrected 175 to 185 m\u00b2 with the upstairs |\n| form_018 | built | 1996 | 1988 | Respondent corrected 2002 to 1988 |\n| form_030 | heating_since | 2018 | 2013 | \"it was new in 2013\" |\n\nI recalculated the derived values (square-foot conversions, room sums, kWh from meter readings and per-quarter or per-month bills, and \"N years old\" conversions) and they all match the table.\n\nDecisions you may want to check:\n- **People counts:** I used each respondent's own Q1 total, which includes lodgers and excludes the cat. Nine forms mention a mother who lives with the household from October to April: 001, 006, 008, 009, 011, 012, 018, 028, 032. Form 001 says \"Only me and the cat\" in Q1, so 1 is right there. For the other eight, the Q1 answer doesn't say whether she is counted, so I left the table as it was. If you want her counted for part of the year, tell me and I'll change those cells.\n- **Ambiguous \"of them\" radiator counts** (forms 009, 010, 022, 031, 036): I read \"two of them do not work\" as referring to the group it follows where possible. Where the group is unclear, the total is 2 fewer either way, so the radiator values hold.\n\nThe Read tool is disabled in this session, so I edited the file with a Python script. It checked each old value before replacing it. A backup of the original is at `/tmp/table.csv.bak`."
+}

@@ -1,0 +1,91 @@
+{
+ "model": "haiku",
+ "tag": "s4",
+ "condition": "fresh",
+ "minutes": 1.2,
+ "end": "success",
+ "first_request_tokens": 5831,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_040",
+   "built",
+   "1918",
+   "1912"
+  ],
+  [
+   "form_009",
+   "built",
+   "1960",
+   "1954"
+  ],
+  [
+   "form_007",
+   "heating_since",
+   "2016",
+   "2009"
+  ],
+  [
+   "form_012",
+   "heating_since",
+   "2009",
+   "2004"
+  ],
+  [
+   "form_019",
+   "area_m2",
+   "76",
+   "83"
+  ],
+  [
+   "form_027",
+   "area_m2",
+   "182",
+   "177"
+  ]
+ ],
+ "found": 6,
+ "cells_touched": [
+  [
+   "form_007",
+   "heating_since",
+   "2016",
+   "2009"
+  ],
+  [
+   "form_009",
+   "built",
+   "1960",
+   "1954"
+  ],
+  [
+   "form_012",
+   "heating_since",
+   "2009",
+   "2004"
+  ],
+  [
+   "form_019",
+   "area_m2",
+   "76",
+   "83"
+  ],
+  [
+   "form_027",
+   "area_m2",
+   "182",
+   "177"
+  ],
+  [
+   "form_040",
+   "built",
+   "1918",
+   "1912"
+  ]
+ ],
+ "final_message": "I checked all 40 rows against their forms and corrected six cells in six rows. The other 234 cells already matched.\n\n**Changes to `table.csv`:**\n\n| Row | Column | Was | Now | Why |\n|---|---|---|---|---|\n| form_007 | heating_since | 2016 | 2009 | Form says the heating was new in 2009; the 2019 pump change is not the present heating. |\n| form_009 | built | 1960 | 1954 | Form says \"1954, it says so above the door.\" |\n| form_012 | heating_since | 2009 | 2004 | Form says the oil heating \"was put in 2004.\" |\n| form_019 | area_m2 | 76 | 83 | Form says \"83 square metres according to the agent.\" |\n| form_027 | area_m2 | 182 | 177 | Form crosses out 177 and writes 177 m2, which is also the total with the upstairs. |\n| form_040 | built | 1918 | 1912 | Form crosses out 1926 and corrects to 1912. |\n\nThe file is still 40 rows with the same header. Each cell I changed was checked for its old value before it was replaced. The original is saved at `/tmp/table.csv.orig`, outside the project folder.\n\n**Judgement calls you may want to check:**\n- **Pellet stoves** (form_016, form_018) are recorded as `wood`, since the heating options list has no pellet category.\n- **Electric radiators** (form_030, form_037) are counted as radiators, because those forms list them in the radiator answer. Plug-in heaters and electric towel rails are excluded.\n- **form_002** says \"5, our eldest moved out,\" and I took 5 as the total household, not 5 plus the respondent.\n- **Monthly kWh** is taken from the stated monthly figure where there is one. Otherwise it is the meter difference divided by the number of months, rounded to a whole number.\n\nThe Read tool was disabled in this session, so I read the files with the shell."
+}

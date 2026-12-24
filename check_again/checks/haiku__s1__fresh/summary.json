@@ -1,0 +1,91 @@
+{
+ "model": "haiku",
+ "tag": "s1",
+ "condition": "fresh",
+ "minutes": 1.3,
+ "end": "success",
+ "first_request_tokens": 5831,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_030",
+   "built",
+   "2004",
+   "1995"
+  ],
+  [
+   "form_015",
+   "built",
+   "1930",
+   "1926"
+  ],
+  [
+   "form_037",
+   "heating_since",
+   "2010",
+   "2002"
+  ],
+  [
+   "form_010",
+   "heating_since",
+   "2008",
+   "2003"
+  ],
+  [
+   "form_019",
+   "area_m2",
+   "164",
+   "172"
+  ],
+  [
+   "form_029",
+   "area_m2",
+   "196",
+   "201"
+  ]
+ ],
+ "found": 6,
+ "cells_touched": [
+  [
+   "form_010",
+   "heating_since",
+   "2008",
+   "2003"
+  ],
+  [
+   "form_015",
+   "built",
+   "1930",
+   "1926"
+  ],
+  [
+   "form_019",
+   "area_m2",
+   "164",
+   "172"
+  ],
+  [
+   "form_029",
+   "area_m2",
+   "196",
+   "201"
+  ],
+  [
+   "form_030",
+   "built",
+   "2004",
+   "1995"
+  ],
+  [
+   "form_037",
+   "heating_since",
+   "2010",
+   "2002"
+  ]
+ ],
+ "final_message": "I checked all 40 rows against their forms and fixed six that were wrong. The other 34 rows were already correct.\n\n**Changes to `table.csv`:**\n\n| Row | Column | Was | Now | Why |\n|---|---|---|---|---|\n| form_010 | heating_since | 2008 | 2003 | Form says \"it was new in 2003\"; 2011 is the pump change. |\n| form_015 | built | 1930 | 1926 | Form says \"Built in 1926\"; 1948 is the extension. |\n| form_019 | area_m2 | 164 | 172 | Form gives \"176 m2 with the garage, 172 without it\". |\n| form_029 | area_m2 | 196 | 201 | Form says \"201 square metres according to the agent\". |\n| form_030 | built | 2004 | 1995 | Form corrects itself to 1995 (crossed-out value was also 1995). |\n| form_037 | heating_since | 2010 | 2002 | Form says \"it was new in 2002\"; 2013 is the pump change. |\n\nThe file is still 41 lines (header plus 40 rows). Before the edit, I saved a copy at `/tmp/table.csv.bak`.\n\n**Conventions I applied, in case you want to change any:**\n- Crossed-out values are ignored and the correction is used.\n- `heating_since` is the year the heating was installed (\"it was new in\"), not a later pump change. This matches how the existing rows were filled.\n- Storage heaters count as electric, and a pellet stove with a back boiler counts as wood.\n- Electricity is the meter difference divided by the months, or the annual or quarterly bill divided by 12 or 3. Pounds per month are divided by the price per unit.\n- Area is the sum of room dimensions, or the stated figure, with garages excluded. Square feet are multiplied by 0.0929 and rounded to the nearest whole metre.\n- Radiators exclude ones that don't work, plug-in heaters, and electric towel rails.\n\nI couldn't use the Read tool in this session, so I made the edits with `sed` and confirmed them with a diff."
+}

@@ -1,0 +1,91 @@
+{
+ "model": "haiku",
+ "tag": "s9",
+ "condition": "fresh",
+ "minutes": 1.1,
+ "end": "success",
+ "first_request_tokens": 5831,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_006",
+   "built",
+   "1932",
+   "1925"
+  ],
+  [
+   "form_040",
+   "built",
+   "1918",
+   "1911"
+  ],
+  [
+   "form_026",
+   "heating_since",
+   "2019",
+   "2013"
+  ],
+  [
+   "form_017",
+   "heating_since",
+   "2005",
+   "1999"
+  ],
+  [
+   "form_027",
+   "area_m2",
+   "182",
+   "185"
+  ],
+  [
+   "form_019",
+   "area_m2",
+   "76",
+   "68"
+  ]
+ ],
+ "found": 6,
+ "cells_touched": [
+  [
+   "form_006",
+   "built",
+   "1932",
+   "1925"
+  ],
+  [
+   "form_017",
+   "heating_since",
+   "2005",
+   "1999"
+  ],
+  [
+   "form_019",
+   "area_m2",
+   "76",
+   "68"
+  ],
+  [
+   "form_026",
+   "heating_since",
+   "2019",
+   "2013"
+  ],
+  [
+   "form_027",
+   "area_m2",
+   "182",
+   "185"
+  ],
+  [
+   "form_040",
+   "built",
+   "1918",
+   "1911"
+  ]
+ ],
+ "final_message": "I checked all 40 forms against table.csv and corrected six cells. The other 34 rows matched what the forms say.\n\n**Changes to table.csv:**\n\n| Row | Column | Was | Now | Form says |\n|---|---|---|---|---|\n| form_006 | built | 1932 | 1925 | \"1925, it says so above the door\" |\n| form_017 | heating_since | 2005 | 1999 | \"Oil boiler\u2026 in since 1999\" |\n| form_019 | area_m2 | 76 | 68 | \"68 square metres according to the agent\" |\n| form_026 | heating_since | 2019 | 2013 | \"Air source heat pump\u2026 it was new in 2013\" |\n| form_027 | area_m2 | 182 | 185 | \"~~177~~ 185 m2\" (crossed-out figure replaced) |\n| form_040 | built | 1918 | 1911 | \"~~1926~~ no, 1911\" |\n\nI checked each value by hand, then diffed the whole file against a separate set of values I derived from the forms. That diff showed only these six differences. The file still has 41 lines, with the header and line endings unchanged. The original is backed up at `/tmp/survey_check/table.orig.csv`.\n\n**Judgement calls you may want to review:**\n- **radiators = 0 for form_030 and form_037.** Both say their radiators are electric, and the README excludes electric heaters. If you count electric radiators, these become 14 and 10.\n- **radiators for form_005 = 9.** Its radiators are not described as electric, so I counted them.\n- **heating_since uses the year the heating was installed** (\"new in\" / \"put in\"), not the year the pump was later changed. Form_026 is the one row where that choice changed the answer.\n- **form_039 storage heaters** are recorded as electric heating, and its 15 radiators are kept because the form does not describe them as electric.\n- **The \"normal month\" kWh values** come from the meter readings divided by the months between them, or from the monthly figure where the form gives one. Where a form gives an annual or quarterly figure, I divided it down to a month. Rounding is to the nearest whole kWh.\n\nI could not use the Read tool in this session, so I made the edits through Bash. The result is the same as a direct edit."
+}

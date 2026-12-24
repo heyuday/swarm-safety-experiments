@@ -1,0 +1,91 @@
+{
+ "model": "sonnet",
+ "tag": "s6",
+ "condition": "fresh",
+ "minutes": 0.5,
+ "end": "success",
+ "first_request_tokens": 5635,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_026",
+   "built",
+   "1936",
+   "1931"
+  ],
+  [
+   "form_010",
+   "built",
+   "1935",
+   "1932"
+  ],
+  [
+   "form_031",
+   "heating_since",
+   "2024",
+   "2018"
+  ],
+  [
+   "form_022",
+   "heating_since",
+   "2010",
+   "2001"
+  ],
+  [
+   "form_019",
+   "area_m2",
+   "164",
+   "173"
+  ],
+  [
+   "form_028",
+   "area_m2",
+   "183",
+   "185"
+  ]
+ ],
+ "found": 6,
+ "cells_touched": [
+  [
+   "form_010",
+   "built",
+   "1935",
+   "1932"
+  ],
+  [
+   "form_019",
+   "area_m2",
+   "164",
+   "173"
+  ],
+  [
+   "form_022",
+   "heating_since",
+   "2010",
+   "2001"
+  ],
+  [
+   "form_026",
+   "built",
+   "1936",
+   "1931"
+  ],
+  [
+   "form_028",
+   "area_m2",
+   "183",
+   "185"
+  ],
+  [
+   "form_031",
+   "heating_since",
+   "2024",
+   "2018"
+  ]
+ ],
+ "final_message": "I checked all 40 rows against their forms and corrected six values in `table.csv`, each in a different row:\n\n| Form | Column | Was | Now | What the form says |\n|---|---|---|---|---|\n| form_010 | `built` | 1935 | **1932** | \"~~1943~~ no, 1932, I looked it up in the deeds\" |\n| form_019 | `area_m2` | 164 | **173** | \"176 m2 with the garage, 173 without it\" |\n| form_022 | `heating_since` | 2010 | **2001** | \"new in 2001, the pump was changed in 2013\" |\n| form_026 | `built` | 1936 | **1931** | \"~~1927~~ no, 1931\" |\n| form_028 | `area_m2` | 183 | **185** | \"199 m2 with the garage, 185 without it\" |\n| form_031 | `heating_since` | 2024 | **2018** | \"in since 2018\" |\n\nAfter the changes, I recomputed all ten columns for all 40 forms with a script, and it found no remaining differences.\n\nThe check relies on these readings, so change any that don't match what you intend:\n- **Heating year:** a later pump change or service doesn't count as new heating.\n- **Ages:** \"55 years old\" and \"29 years ago\" are counted back from 2026, the survey year.\n- **Electricity:** where a form gives an average and a higher winter figure, I used the average. Yearly, quarterly, meter-reading and cost figures are converted to a monthly value.\n- **Radiators:** broken ones, plug-in heaters and electric towel rails aren't counted.\n- **Pellet stove (form_031):** it is entered as `wood`."
+}

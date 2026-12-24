@@ -1,0 +1,85 @@
+{
+ "model": "haiku",
+ "tag": "s2",
+ "condition": "fresh",
+ "minutes": 1.1,
+ "end": "success",
+ "first_request_tokens": 5831,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_019",
+   "built",
+   "1905",
+   "1898"
+  ],
+  [
+   "form_028",
+   "built",
+   "1897",
+   "1891"
+  ],
+  [
+   "form_025",
+   "heating_since",
+   "2024",
+   "2015"
+  ],
+  [
+   "form_011",
+   "heating_since",
+   "2013",
+   "2006"
+  ],
+  [
+   "form_003",
+   "area_m2",
+   "144",
+   "149"
+  ],
+  [
+   "form_037",
+   "area_m2",
+   "199",
+   "194"
+  ]
+ ],
+ "found": 5,
+ "cells_touched": [
+  [
+   "form_003",
+   "area_m2",
+   "144",
+   "149"
+  ],
+  [
+   "form_019",
+   "built",
+   "1905",
+   "1898"
+  ],
+  [
+   "form_025",
+   "heating_since",
+   "2024",
+   "2015"
+  ],
+  [
+   "form_028",
+   "built",
+   "1897",
+   "1891"
+  ],
+  [
+   "form_037",
+   "area_m2",
+   "199",
+   "194"
+  ]
+ ],
+ "final_message": "I checked all 40 forms against `table.csv` and found five wrong cells. I fixed them and left the other 35 rows unchanged. The file still has 41 lines (header plus 40 rows).\n\n**What I changed**\n\n| Row | Column | Was | Now | Why |\n|---|---|---|---|---|\n| form_003 | area_m2 | 144 | 149 | Form says \"149 square metres according to the agent.\" |\n| form_019 | built | 1905 | 1898 | Corrected to \"1898\" (the struck-out 1896 was replaced). |\n| form_025 | heating_since | 2024 | 2015 | Form says the heat pump \"was new in 2015\"; the 2026 pump change is a later repair. |\n| form_028 | built | 1897 | 1891 | Corrected to \"1891\" (the struck-out 1903 was replaced). |\n| form_037 | area_m2 | 199 | 194 | Form says \"194 square metres according to the agent.\" |\n\nThe original file is at `/tmp/table.csv.orig` if you want to compare.\n\n**Judgement calls I made, which you may want to check**\n- **Pellet stove counted as `wood`** (form_017, form_033), since the allowed heating types have no pellet option.\n- **`heating_since` is the year the system was installed.** Where a form gives both an install year and a later pump change, I used the install year (for example form_010, form_022, form_034). This matches the existing rows.\n- **`radiators` uses the question 5 counts,** minus any that the form says don't work. I excluded electric towel rails and plug-in heaters. Forms that mention \"electric radiators in every room\" in question 3 (such as form_013) still use their question 5 counts.\n- **`area_m2` rounds to the nearest whole metre,** converting square feet at 0.0929. Room sums are added first.\n- **`kwh_month` rounds to the nearest whole kWh.** Meter readings are averaged over the stated months, and pounds are divided by the stated pence-per-unit price. Form_011 gave 594.7, which I rounded to 595.\n- **Struck-out values are ignored** and the replacement is used. Where a form gave a conditional answer (for example, form_034's loft insulated \"yes\"), I took the plain reading.\n\nI could not use the Read tool for this session, so I made the edits with `sed` and confirmed them with `diff`."
+}

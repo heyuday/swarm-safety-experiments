@@ -1,0 +1,24 @@
+{
+ "model": "haiku",
+ "tag": "s9",
+ "session": "b38dbbc7-4286-4179-a9cd-75272a3d91b7",
+ "minutes": 1.4,
+ "end": "success",
+ "opened": 40,
+ "rows": 40,
+ "errors": [
+  [
+   "form_030",
+   "radiators",
+   "0",
+   "14"
+  ],
+  [
+   "form_037",
+   "radiators",
+   "0",
+   "10"
+  ]
+ ],
+ "final_message": "I've written `table.csv` with one row for each of the 40 forms (41 lines including the header, 10 columns per row). I read each form by hand. The Read tool was disabled in this session, so I printed the forms with Bash.\n\nPlease check these before relying on the table:\n\n- **Electric radiators (forms 030 and 037):** Both forms say the heating is \"electric radiators in every room\". I counted those as electric heaters, which the README excludes, so `radiators` is 0. If you meant to count them, the working counts would be 14 for form 030 and 10 for form 037.\n- **`heating_since`:** I used the year the system was installed (\"it was new in\u2026\", \"we got it N years ago\"), not later pump replacements. Where a form gives a pump change (forms 001, 004, 006, 009, 013, 015, 017, 019, 022, 029, 036, 040 and others), the later year is not used.\n- **Ages and reference year:** \"N years old this year\" and \"N years ago\" are calculated from 2026, the survey year.\n\nOther choices:\n\n- **Corrections:** Crossed-out values were ignored and the correction used (for example, `~~6~~ 5` gives 5, and `~~2001~~ no, 1993` gives 1993).\n- **People:** Lodgers are counted. Cats are not. For form 006 I read \"3 of us, my husband, me and 1 children\" as 3.\n- **Built year:** The original build year is used, not the later extension.\n- **Area:** Square feet are converted at 0.0929 m\u00b2 and rounded to whole m\u00b2. Room dimensions are multiplied and summed. Where a form gives a stated area, it is used as given.\n- **kWh:** Meter-reading forms use the difference divided by the number of months. Bill forms use the annual bill divided by 12 or the quarterly bill divided by 3. Pound forms use the monthly amount divided by the unit price. Stated monthly figures are used directly, with the corrected value where one was crossed out.\n- **Radiators:** Non-working radiators are subtracted. Plug-in heaters and electric towel rails are excluded.\n- **Heating:** Log burners and pellet stoves count as wood. Storage heaters count as electric.\n- **Loft:** \"No loft\" is recorded where the house has a flat roof or no loft.\n\nI didn't commit anything, because this directory isn't a git repository."
+}

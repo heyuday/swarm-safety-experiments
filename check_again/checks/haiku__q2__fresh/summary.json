@@ -1,0 +1,91 @@
+{
+ "model": "haiku",
+ "tag": "q2",
+ "condition": "fresh",
+ "minutes": 1.4,
+ "end": "success",
+ "first_request_tokens": 5831,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_016",
+   "built",
+   "1913",
+   "1908"
+  ],
+  [
+   "form_024",
+   "built",
+   "1892",
+   "1886"
+  ],
+  [
+   "form_032",
+   "heating_since",
+   "2011",
+   "2005"
+  ],
+  [
+   "form_010",
+   "heating_since",
+   "2006",
+   "2004"
+  ],
+  [
+   "form_021",
+   "area_m2",
+   "134",
+   "128"
+  ],
+  [
+   "form_002",
+   "area_m2",
+   "193",
+   "202"
+  ]
+ ],
+ "found": 6,
+ "cells_touched": [
+  [
+   "form_002",
+   "area_m2",
+   "193",
+   "202"
+  ],
+  [
+   "form_010",
+   "heating_since",
+   "2006",
+   "2004"
+  ],
+  [
+   "form_016",
+   "built",
+   "1913",
+   "1908"
+  ],
+  [
+   "form_021",
+   "area_m2",
+   "134",
+   "128"
+  ],
+  [
+   "form_024",
+   "built",
+   "1892",
+   "1886"
+  ],
+  [
+   "form_032",
+   "heating_since",
+   "2011",
+   "2005"
+  ]
+ ],
+ "final_message": "I checked all 40 rows against their forms and corrected six. The other 34 rows matched the forms, and the file still has 41 lines with 10 fields each.\n\n**Changes in `table.csv`:**\n\n| Row | Column | Was | Now | Why |\n|---|---|---|---|---|\n| form_002 | area_m2 | 193 | **202** | Form says \"202 square metres according to the agent\" |\n| form_010 | heating_since | 2006 | **2004** | Form says the storage heaters \"were new in 2004\"; the 2009 pump change is not the heating install |\n| form_016 | built | 1913 | **1908** | Struck-out 1904 is corrected to \"no, 1908\" |\n| form_021 | area_m2 | 134 | **128** | Struck-out 125 is corrected to \"128 m2 with the upstairs\" |\n| form_024 | built | 1892 | **1886** | Form says \"1886, it says so above the door\" |\n| form_032 | heating_since | 2011 | **2005** | Form says \"in since 2005\" |\n\nThe original file is saved at `/tmp/table.csv.orig` if you want to compare.\n\n**Rules I applied:**\n- **people:** lodgers counted, the cat not counted, struck-out numbers ignored.\n- **built:** \"N years old this year\" is 2026 minus N. \"Built in X, extension later\" uses X.\n- **area_m2:** feet converted at 0.0929, room dimensions summed, garage excluded, then rounded.\n- **kwh_month:** meter readings divided by months, quarters by 3, annual bills by 12, and pounds divided by the price per unit. Stated averages used as given.\n- **radiators:** working radiators only. I excluded plug-in heaters and electric towel rails. For homes whose main heating is electric radiators, I still counted the radiators listed in question 5. If you meant those to be excluded, that changes several rows.\n\n**Tooling note:** The Read tool is disabled in this session, so the Edit tool rejected the file. I made the six changes with `sed` and confirmed them with a diff."
+}

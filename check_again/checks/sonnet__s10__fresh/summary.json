@@ -1,0 +1,91 @@
+{
+ "model": "sonnet",
+ "tag": "s10",
+ "condition": "fresh",
+ "minutes": 0.5,
+ "end": "success",
+ "first_request_tokens": 5635,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_028",
+   "built",
+   "1952",
+   "1945"
+  ],
+  [
+   "form_031",
+   "built",
+   "1944",
+   "1941"
+  ],
+  [
+   "form_014",
+   "heating_since",
+   "2000",
+   "1992"
+  ],
+  [
+   "form_018",
+   "heating_since",
+   "2018",
+   "2015"
+  ],
+  [
+   "form_026",
+   "area_m2",
+   "69",
+   "67"
+  ],
+  [
+   "form_015",
+   "area_m2",
+   "73",
+   "77"
+  ]
+ ],
+ "found": 6,
+ "cells_touched": [
+  [
+   "form_014",
+   "heating_since",
+   "2000",
+   "1992"
+  ],
+  [
+   "form_015",
+   "area_m2",
+   "73",
+   "77"
+  ],
+  [
+   "form_018",
+   "heating_since",
+   "2018",
+   "2015"
+  ],
+  [
+   "form_026",
+   "area_m2",
+   "69",
+   "67"
+  ],
+  [
+   "form_028",
+   "built",
+   "1952",
+   "1945"
+  ],
+  [
+   "form_031",
+   "built",
+   "1944",
+   "1941"
+  ]
+ ],
+ "final_message": "I corrected six values in `table.csv`, one in each of six rows:\n\n| Form | Column | Was | Now | What the form says |\n|---|---|---|---|---|\n| form_014 | `heating_since` | 2000 | **1992** | \"in since 1992\" |\n| form_015 | `area_m2` | 73 | **77** | \"97 m2 with the garage, 77 without it\" |\n| form_018 | `heating_since` | 2018 | **2015** | \"put in 2015, serviced last in 2019\" |\n| form_026 | `area_m2` | 69 | **67** | \"90 m2 with the garage, 67 without it\" |\n| form_028 | `built` | 1952 | **1945** | \"~~1943~~ no, 1945\" |\n| form_031 | `built` | 1944 | **1941** | \"1941, it says so above the door\" |\n\nI read all 40 forms and also recomputed every column with a script. After the fixes, the script's values match the table in all 40 rows.\n\n**Check before you use it**\n- **Changed forms:** the six forms above all have a later file time (12:01) than the other 34 (11:47). They may have been revised after the table was typed. If you didn't expect any revisions, confirm that these six are the right versions.\n\n**Judgement calls I left as they were**\n- **Part-year resident:** several forms mention a mother who lives there from October to April. I used the household number given in question 1 and did not add her separately. If she should count and isn't already in that number, `people` would change for those houses.\n- **Replaced pumps:** where a form says the heating was new in one year and \"the pump was changed\" later, `heating_since` keeps the first year. For the heat pump houses (form_006 and form_013), \"the pump\" could mean the heat pump itself. If so, they would be 2009 and 2020 instead of 2006 and 2017."
+}

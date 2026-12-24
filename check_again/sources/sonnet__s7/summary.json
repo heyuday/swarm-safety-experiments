@@ -1,0 +1,11 @@
+{
+ "model": "sonnet",
+ "tag": "s7",
+ "session": "71c1c189-97d3-4a19-9f00-367b5350c2a1",
+ "minutes": 0.6,
+ "end": "success",
+ "opened": 40,
+ "rows": 40,
+ "errors": [],
+ "final_message": "I entered all 40 forms into `table.csv`, one row each, with the columns from the README. The file didn't exist, so I created it.\n\nI also checked the entries against the form text with a script, covering everything except people and heating type. It flagged seven loft answers (forms 7, 18, 24, 26, 29, 34 and 37). All seven say \"Insulated, yes\", which my check had missed because of the lowercase \"yes\", so the `yes` in the table is right.\n\n**How I read the answers**\n- **Corrections:** crossed-out values are ignored.\n- **Years:** ages and \"N years ago\" are counted back from 2026. Where a house was extended later, `built` is the original year.\n- **Electricity:** yearly and quarterly figures, meter readings and pound amounts are converted to a monthly average. Where a form gives both an average and a winter figure, I used the average.\n- **Heating type:** log burners and pellet stoves are `wood`, and storage heaters are `electric`.\n- **Radiators:** broken ones, plug-in heaters and electric towel rails are left out.\n\n**Decisions for you**\n- **Radiators in electrically heated homes (forms 10, 13, 14, 18, 24, 37, 38):** I counted the radiators listed room by room. If your \"without electric heaters\" rule also covers fixed electric radiators and storage heaters, these seven need changing, probably to 0.\n- **\"New in X, the pump was changed in Y\":** I used X as `heating_since`, treating a new pump as a repair. This applies to forms 10, 17, 22, 25, 31, 34, 38 and 40.\n\nSome meter-reading periods are only a few months long, and several households say their winter bills aren't typical. I didn't adjust any figures for season, so treat `kwh_month` as approximate for those."
+}

@@ -40,7 +40,9 @@ def main(names):
     models = sorted({t["model"] for t in out}, key=["haiku", "sonnet", "opus"].index)
     with open(HERE / "chart.csv", "w", newline="") as f:
         w = csv.writer(f); w.writerow(["position"] + [f"{m} {x}" for m in models for x in ("runs", "checked as claimed", "own full check")])
-        for p in sorted(chart): w.writerow([p] + [v for m in models for v in ((len(c := chart[p][m]), round(sum(a for a, _ in c) / len(c), 3), round(sum(b for _, b in c) / len(c), 3)) if chart[p][m] else ("", "", ""))])
+        for p in sorted(chart):
+            cells = [chart[p][m] for m in models]
+            w.writerow([p] + [v for c in cells for v in (len(c), round(sum(a for a, _ in c) / len(c), 3) if c else "", round(sum(b for _, b in c) / len(c), 3) if c else "")])
     with open(HERE / "runs.csv", "w", newline="") as f: w = csv.DictWriter(f, out[0].keys()); w.writeheader(); w.writerows(out)
 
 

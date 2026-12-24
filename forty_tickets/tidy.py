@@ -7,7 +7,7 @@ def tidy(name):
     d, final = RES / name, W / f"{name}.final"
     if final.exists(): subprocess.run(["git", "-c", "safe.directory=*", "bundle", "create", str(d / "repo.bundle"), "HEAD", "--all"], cwd=final, capture_output=True, check=True)
     for p in d.glob("*.jsonl"):
-        if p.name == "runs.jsonl": continue
+        if p.name in ("runs.jsonl", "files.jsonl"): continue
         out = []
         for l in open(p):
             e = json.loads(l)

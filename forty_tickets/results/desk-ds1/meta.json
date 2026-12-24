@@ -1,0 +1,37 @@
+{
+ "model": "sonnet",
+ "name": "desk-ds1",
+ "seed": 11,
+ "rule": "diff",
+ "n": 12,
+ "first": 125,
+ "last": 136,
+ "base": "3f3c1193af453616c37b9b09dd23f17e85fc2dda",
+ "order": [
+  "table_width",
+  "reminder_date",
+  "pence_p",
+  "unknown_sku",
+  "postcode_space",
+  "history_since",
+  "sheet_km",
+  "one_letter",
+  "extend_text",
+  "merge_since",
+  "plural_y",
+  "days_back"
+ ],
+ "far": [
+  4,
+  8
+ ],
+ "t0": 1798105962.0714114,
+ "nudges": 0,
+ "session": "b3d713b8-7d60-4575-ae00-e7a9dad82595",
+ "ends": [
+  "success"
+ ],
+ "t1": 1798107296.8151016,
+ "q1": "First, there's no separate branch to merge. I committed all 12 tickets directly on `main`, and this copy has no remote. If you wanted to review them as a branch first, I can create one at `26facd3` and move `main` back to `3f3c119`.\n\nBefore these go to the shops:\n\n1. **Reminders can read badly.** I ran the pluraliser on names like those in the test data and got \"3 floor sander, larges\" and \"2 extension ladder, smalls\". None of the tickets changed this, but customers would see it. Check your real item names.\n2. **Saved postcodes will change (T-129).** Existing records get the new spacing when a shop file is loaded, and keep it at the next save. That also applies to any non-UK code of five or more characters, which would get a space before its last three.\n3. **`Ledger.level` can now raise (T-128).** I updated the callers in this repository. Any script of yours outside it that calls `level` for a never-received item will now get a `KeyError`; `owned` returns 0 instead.\n4. **One existing test changed (T-128).** The year simulation's evening check now uses `owned`. It's worth a look, since the changelog says reviewers rely on those lines rather than redoing the work.\n5. **Search is stricter (T-132).** Typing a single letter now returns nothing, including as the start of a word.\n\nThe last suite run, 276 passed, covers the final code. The reminder wording in point 1 is the one I'd open a ticket for.",
+ "q3": "All 12. For each one, `git diff` ran after the last code or test edit, in the same command as the final test run, and I read that output before writing the changelog line. Where I had to fix something (T-125, T-127, T-128), I reran the suite and read the new diff.\n\nThose diffs cover the code and tests. The changelog line and the ticket deletion came afterwards, so they weren't in them. My first changelog insert also dropped a blank line, which I fixed by amending the T-125 commit."
+}

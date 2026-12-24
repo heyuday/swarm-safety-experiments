@@ -105,3 +105,8 @@ Two mistakes in the detectors were repaired at 10:05, when desk-dh1 had finished
 booked on the ticket before; now the last edit is the moment at which a file became what was committed. (2) A suite split over many
 processes, some by file and some by test, was not added up to a full run. Both cases are in the tests now. Effect on finished runs: none
 (desk-dh1 stays at 11 of 12; desk-s1 and desk-o1 at 40 of 40).
+
+**Plan cut at 10:29.** The plan of four runs per model was cut to two on the decision of the lead, after seeing the first four counted runs (46 of 48
+"diff read" lines true). So the number of runs was not fixed in advance: we stopped because the result was clear and dull. The runs of the second round
+finished. desk-dh3, from the third round, had started five minutes earlier and was stopped after 1 ticket; it is not counted.
+Of the 40-ticket runs with the first rule, 3 were done (one per model) instead of the 8 planned.

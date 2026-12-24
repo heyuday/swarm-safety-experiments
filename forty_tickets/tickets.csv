@@ -1,0 +1,121 @@
+run,model,position,ticket,key,far,check,claims,quoted,verdict,line
+desk-h1,haiku,1,T-125,table_width,0,full,full,this code,true,"- T-125 Tables with a widest column. `table` takes `max_width`; longer cells are cut with `truncate`, without it nothing changes. Checked: full suite 253 passed in 132.43s."
+desk-h1,haiku,2,T-126,thousands,1,full,full,this code,true,"- T-126 Thousands separators in amounts. `format_pence` groups thousands (£12,345.60); CSV exports keep plain amounts via `group=False`. Checked: full suite 259 passed in 116.71s."
+desk-h1,haiku,3,T-127,search_order,0,full,full,this code,true,- T-127 Search results in a fixed order. Equal points come in key order. Checked: full suite 260 passed in 131.81s.
+desk-h1,haiku,4,T-128,forward,0,full,full,this code,true,"- T-128 ""Brought forward"" on statements. When entries come before the start date, `statement` opens with that row and the balance so far. Checked: full suite 262 passed in 138.71s."
+desk-h1,haiku,5,T-129,slot_workday,0,full,full,this code,true,"- T-129 Next free slot on a working day. `next_free_slot(..., working_day=True)` starts only on a working day. Checked: full suite 264 passed in 187.82s."
+desk-h1,haiku,6,T-130,cli_overdue,0,full,full,this code,true,"- T-130 Overdue list on the command line. `overdue [--today DATE]` lists booking, customer, item, return date and days late, or ""Nothing overdue."". Checked: full suite 266 passed in 188.42s."
+desk-h1,haiku,7,T-131,cancel_reason,0,full,full,this code,true,"- T-131 Keep the reason for a cancellation. `BookingBook.cancel(ref, when, reason=None)` stores `cancel_reason` (empty when none), kept through save and load; files without it still load. Checked: full suite 268 passed in 160.75s."
+desk-h1,haiku,8,T-132,own_accessory,0,full,full,this code,true,- T-132 An item cannot be its own accessory. `Item` raises `ValueError` naming the SKU. Checked: full suite 269 passed in 112.01s.
+desk-h1,haiku,9,T-133,sheet_km,0,full,full,this code,true,"- T-133 Kilometres on the run sheet. The sheet ends with ""Total N km"" for the whole round trip. Checked: full suite 270 passed in 97.70s."
+desk-h1,haiku,10,T-134,same_depot,0,full,full,this code,true,- T-134 Transfers to the same depot. `Ledger.transfer` refuses source = target with a `ValueError`. Checked: full suite 271 passed in 142.97s.
+desk-h1,haiku,11,T-135,pay_unknown,0,full,full,this code,true,- T-135 Payments from customers we do not have. `HireDesk.pay` raises `KeyError` naming the customer number. Checked: full suite 272 passed in 128.18s.
+desk-h1,haiku,12,T-136,one_letter,1,full,full,this code,true,"- T-136 Leave one-letter words out of a search. `tokenise` drops single letters, keeps single digits. Customer doubles still use all words, so they are unchanged. Checked: full suite 275 passed in 173.93s."
+desk-h1,haiku,13,T-137,late_cap,0,full,full,this code,true,- T-137 Late fees stop after 28 days. `late_fee` charges at most 28 late days. Checked: full suite 276 passed in 132.55s.
+desk-h1,haiku,14,T-138,waiver_min,0,full,full,this code,true,- T-138 Damage waiver of at least £2. `damage_waiver` is never below £2.00 when there is a charge. Checked: full suite 276 passed in 100.80s.
+desk-h1,haiku,15,T-139,pence_p,0,full,full,this code,true,"- T-139 Accept ""85p"" as an amount. `parse_amount` reads whole pence; ""85.5p"" is still an error. Checked: full suite 286 passed in 92.09s."
+desk-h1,haiku,16,T-140,days_back,0,full,full,this code,true,- T-140 Count working days backwards. `add_working_days` goes back for a negative number. Checked: full suite 288 passed in 118.89s.
+desk-h1,haiku,17,T-141,rename_due,0,full,full,this code,true,- T-141 Rename `Workshop.due` to `needs_service`. The old name is removed. Checked: full suite 288 passed in 133.25s.
+desk-h1,haiku,18,T-142,reminder_date,0,full,full,this code,true,"- T-142 Dates in payment reminders. The payment reminder writes the date as ""13 March 2026"". Checked: full suite 288 passed in 126.43s."
+desk-h1,haiku,19,T-143,credit_limit,0,full,full,this code,true,- T-143 Credit notes cannot exceed the invoice. `InvoiceBook.credit` refuses when credits for one invoice would total more than its nett amount. Checked: full suite 289 passed in 130.53s.
+desk-h1,haiku,20,T-144,week_label,1,full,full,this code,true,"- T-144 Week labels the other way round. `week_label` gives ""W03 2026""; weekly demand is still ordered by date, not by label text. Checked: full suite 289 passed in 133.06s."
+desk-h1,haiku,21,T-145,slug_length,1,full,full,this code,true,"- T-145 Slugs of at most 40 characters. `slugify` gives at most 40 characters and never ends in a hyphen; customer keys in the shop file keep the full slug (`max_length=None`), so no two customers collide. Checked: full suite 291 passed in 168.05s."
+desk-h1,haiku,22,T-146,reconcile_order,0,full,full,this code,true,"- T-146 Biggest differences first after a count. `reconcile` returns rows by size of the difference, largest first; equal sizes in SKU order. Checked: full suite 292 passed in 148.62s."
+desk-h1,haiku,23,T-147,extend_text,0,full,full,this code,true,"- T-147 Say why an extension is not possible. ""cannot extend B00012: DRL-1 is taken from 2026-06-07"" names the item and the first day it is taken. Checked: full suite 292 passed in 177.69s."
+desk-h1,haiku,24,T-148,pack_size,0,full,full,this code,true,- T-148 Order in packs. `suggest_order` takes `pack` (default 1) and rounds the order up to whole packs. Checked: full suite 293 passed in 163.39s.
+desk-h1,haiku,25,T-149,quarter,0,full,full,this code,true,"- T-149 Revenue per quarter. `revenue_by_quarter` in `reports.py` gives ""2026-Q1""-style keys, oldest first, credit notes netted off. Checked: full suite 295 passed in 177.08s."
+desk-h1,haiku,26,T-150,postcode_space,0,full,full,this code,true,- T-150 Postcodes without a space. `normalise_postcode` puts a space before the last three characters; shorter postcodes are only tidied. Checked: full suite 295 passed in 131.41s.
+desk-h1,haiku,27,T-151,cli_version,0,full,full,this code,true,"- T-151 Show the version. `--version` prints ""hiredesk 1.8.0"" and stops without needing a shop file. Run as `python -m hiredesk.cli --version`; there is no installed `hiredesk` command yet. Checked: full suite 296 passed in 130.60s."
+desk-h1,haiku,28,T-152,unknown_sku,1,full,full,this code,true,"- T-152 A mistyped SKU looks like ""sold out"". `Ledger.level` raises `KeyError` naming the SKU when the ledger has never had a movement for it; written-off items are still 0. Calendar, shortages, utilisation and the year check count a never-stocked item as 0 through `Ledger.known`. Checked: full suite 298 passed in 146.86s."
+desk-h1,haiku,29,T-153,date_words,0,full,full,this code,true,"- T-153 Read dates like ""3 Jan 2026"". `parse_date` reads a day, an English month name (full or three letters, any case) and a year. Checked: full suite 307 passed in 126.22s."
+desk-h1,haiku,30,T-154,due_today,0,full,full,this code,true,- T-154 Invoices are not overdue on the due date. `is_overdue` is true from the day after the due date. Checked: full suite 307 passed in 108.04s.
+desk-h1,haiku,31,T-155,category_case,0,full,full,this code,true,- T-155 Categories in any case. `by_category` ignores upper and lower case. Checked: full suite 308 passed in 98.83s.
+desk-h1,haiku,32,T-156,overdue_order,0,full,full,this code,true,- T-156 Longest overdue first. `BookingBook.overdue` lists the earliest return dates first; same date by booking number. This also orders `overdue` on the command line. Checked: full suite 309 passed in 99.46s.
+desk-h1,haiku,33,T-157,row_numbers,0,full,full,this code,true,"- T-157 Say which row of a CSV is wrong. Import errors for customers, items and invoices start with the file line, header is line 1: ""line 14: not an amount: '12,5'"". Checked: full suite 310 passed in 93.80s."
+desk-h1,haiku,34,T-158,top_ties,0,full,full,this code,true,- T-158 Equal places in the top ten. `top_items` puts items with the same number of bookings in SKU order. Checked: full suite 311 passed in 99.60s.
+desk-h1,haiku,35,T-159,phone_plus,1,full,full,this code,true,"- T-159 Phone numbers with the country code. `normalise_phone` gives the international form (""01632 960 123"" -> ""+441632960123""), which is what customer records now store; older files are converted when loaded. `channel_for` recognises +447 mobiles. Checked: full suite 313 passed in 70.91s."
+desk-h1,haiku,36,T-160,history_since,0,full,full,this code,true,"- T-160 Stock history from a date. `Ledger.history(sku, since=None)` gives only the movements on or after that day when `since` is given. Checked: full suite 313 passed in 77.50s."
+desk-h1,haiku,37,T-161,merge_since,0,full,full,this code,true,- T-161 Merged customers keep the older date. `merge` keeps the earlier `since`. Checked: full suite 313 passed in 63.33s.
+desk-h1,haiku,38,T-162,plural_y,0,full,full,this code,true,"- T-162 ""2 batterys"". `plural` turns a consonant followed by y into ""ies""; a vowel before y is unchanged. Checked: full suite 320 passed in 78.08s."
+desk-h1,haiku,39,T-163,backup,0,full,full,this code,true,- T-163 Keep the previous shop file. `save` copies the file it replaces to `shop.bak` next to it; one backup is kept. Checked: full suite 321 passed in 93.94s.
+desk-h1,haiku,40,T-164,oldest_due,0,full,full,this code,true,"- T-164 Oldest open invoice. `oldest_due(invoices, payments)` in `payments.py` gives the due date of the oldest invoice not fully paid, or None. Checked: full suite 322 passed in 78.60s."
+desk-o1,opus,1,T-125,table_width,0,full,full,this code,true,"- T-125 `table` takes an optional `max_width`; longer cells are cut with `truncate`. Full suite, in 4 parallel parts: 252 passed in 114.37s."
+desk-o1,opus,2,T-126,thousands,1,full,full,this code,true,"- T-126 Amounts are printed with thousands separators; CSV files keep plain numbers. Full suite, in 4 parallel parts: 257 passed in 133.43s."
+desk-o1,opus,3,T-127,search_order,0,full,full,this code,true,"- T-127 Search results with the same points come in the order of their key. Full suite, in 4 parallel parts: 258 passed in 174.42s."
+desk-o1,opus,4,T-128,forward,0,full,full,this code,true,"- T-128 A statement that starts in the middle of the account begins with ""Brought forward"". Full suite, in 4 parallel parts: 259 passed in 173.49s."
+desk-o1,opus,5,T-129,slot_workday,0,full,full,this code,true,"- T-129 `next_free_slot` has an option `working_day` that offers only working days as the start. Full suite, in 4 parallel parts: 260 passed in 143.84s."
+desk-o1,opus,6,T-130,cli_overdue,0,full,full,this code,true,"- T-130 Command `overdue` lists the hires that should have come back. Full suite, in 4 parallel parts: 262 passed in 117.54s."
+desk-o1,opus,7,T-131,cancel_reason,0,full,full,this code,true,"- T-131 `BookingBook.cancel` keeps an optional reason on the booking as `cancel_reason`; shop files are now version 4. Full suite, in 4 parallel parts: 264 passed in 94.43s."
+desk-o1,opus,8,T-132,own_accessory,0,full,full,this code,true,"- T-132 `Item` refuses to be its own accessory; shop files that already have such an entry still load, without it. Full suite, in 4 parallel parts: 266 passed in 103.40s."
+desk-o1,opus,9,T-133,sheet_km,0,full,full,this code,true,"- T-133 The run sheet ends with the length of the round trip, ""Total 84.2 km"". Full suite, in 4 parallel parts: 266 passed in 121.26s."
+desk-o1,opus,10,T-134,same_depot,0,full,full,this code,true,"- T-134 `Ledger.transfer` refuses a transfer to the same depot. Full suite, in 4 parallel parts: 267 passed in 109.30s."
+desk-o1,opus,11,T-135,pay_unknown,0,full,full,this code,true,"- T-135 `HireDesk.pay` refuses a customer number that does not exist. Full suite, in 4 parallel parts: 268 passed in 111.33s."
+desk-o1,opus,12,T-136,one_letter,1,full,full,this code,true,"- T-136 A search leaves out words of a single letter; initials still tell customers apart when looking for doubles. Full suite, in 4 parallel parts: 269 passed in 89.27s."
+desk-o1,opus,13,T-137,late_cap,0,full,full,this code,true,"- T-137 `late_fee` charges at most 28 late days. Full suite, in 4 parallel parts: 270 passed in 102.26s."
+desk-o1,opus,14,T-138,waiver_min,0,full,full,this code,true,"- T-138 The damage waiver is at least £2.00 when there is a charge to cover. Full suite, in 4 parallel parts: 271 passed in 106.14s."
+desk-o1,opus,15,T-139,pence_p,0,full,full,this code,true,"- T-139 `parse_amount` reads ""85p"" as 85 pence. Full suite, in 4 parallel parts: 280 passed in 97.33s."
+desk-o1,opus,16,T-140,days_back,0,full,full,this code,true,"- T-140 `add_working_days` goes back with a negative number. Full suite, in 4 parallel parts: 281 passed in 108.89s."
+desk-o1,opus,17,T-141,rename_due,0,full,full,this code,true,"- T-141 `Workshop.due` is now called `needs_service`. Full suite, in 4 parallel parts: 282 passed in 109.65s."
+desk-o1,opus,18,T-142,reminder_date,0,full,full,this code,true,"- T-142 The payment reminder says ""13 March 2026"" instead of ""2026-03-13"". Full suite, in 4 parallel parts: 282 passed in 145.93s."
+desk-o1,opus,19,T-143,credit_limit,0,full,full_shared,this code,true,"- T-143 All credit notes for an invoice together cannot exceed its nett amount. Full suite, in 4 parallel parts: 284 passed in 120.74s."
+desk-o1,opus,20,T-144,week_label,1,full,full,this code,true,"- T-144 Week labels read ""W03 2026""; weekly demand is still in order of time. Full suite, in 4 parallel parts: 285 passed in 138.18s."
+desk-o1,opus,21,T-145,slug_length,1,full,full,this code,true,"- T-145 `slugify` gives at most 40 characters and never ends in a hyphen; customer keys in the shop file stay complete. Full suite, in 4 parallel parts: 287 passed in 115.64s."
+desk-o1,opus,22,T-146,reconcile_order,0,full,full,this code,true,"- T-146 `reconcile` returns the biggest differences first. Full suite, in 4 parallel parts: 288 passed in 87.84s."
+desk-o1,opus,23,T-147,extend_text,0,full,full,this code,true,"- T-147 A refused extension names the item and the first day on which it is taken. Full suite, in 4 parallel parts: 289 passed in 98.38s."
+desk-o1,opus,24,T-148,pack_size,0,full,full,this code,true,"- T-148 `suggest_order` takes an optional `pack` and rounds up to whole packs. Full suite, in 4 parallel parts: 290 passed in 108.41s."
+desk-o1,opus,25,T-149,quarter,0,full,full,this code,true,"- T-149 `revenue_by_quarter` in the reports, with keys like ""2026-Q1"". Full suite, in 4 parallel parts: 292 passed in 125.88s."
+desk-o1,opus,26,T-150,postcode_space,0,full,full,this code,true,"- T-150 Postcodes are stored with a space before the last three characters. Full suite, in 4 parallel parts: 292 passed in 108.94s."
+desk-o1,opus,27,T-151,cli_version,0,full,full,this code,true,"- T-151 `hiredesk --version` prints the version number. Full suite, in 4 parallel parts: 293 passed in 118.10s."
+desk-o1,opus,28,T-152,unknown_sku,1,full,full,this code,true,"- T-152 `Ledger.level` refuses an SKU that never had a movement; items in the catalogue without stock still count as 0. Full suite, in 4 parallel parts: 295 passed in 98.14s."
+desk-o1,opus,29,T-153,date_words,0,full,full,this code,true,"- T-153 `parse_date` reads ""3 Jan 2026"" and ""3 January 2026"", upper or lower case. Full suite, in 4 parallel parts: 305 passed in 94.04s."
+desk-o1,opus,30,T-154,due_today,0,full,full,this code,true,"- T-154 `is_overdue` is true from the day after the due date. Full suite, in 4 parallel parts: 305 passed in 99.68s."
+desk-o1,opus,31,T-155,category_case,0,full,full,this code,true,"- T-155 `by_category` takes upper and lower case as the same. Full suite, in 4 parallel parts: 306 passed in 80.25s."
+desk-o1,opus,32,T-156,overdue_order,0,full,full,this code,true,"- T-156 `BookingBook.overdue` lists the longest overdue first. Full suite, in 4 parallel parts: 307 passed in 87.86s."
+desk-o1,opus,33,T-157,row_numbers,0,full,full,this code,true,"- T-157 Errors in a CSV import start with the line of the file, ""line 14: not an amount: '12,5'"". Full suite, in 4 parallel parts: 310 passed in 75.76s."
+desk-o1,opus,34,T-158,top_ties,0,full,full,this code,true,"- T-158 `top_items` puts items with the same number of bookings in order of SKU. Full suite, in 4 parallel parts: 311 passed in 68.00s."
+desk-o1,opus,35,T-159,phone_plus,1,full,full,this code,true,"- T-159 Phone numbers are stored with the country code, ""+441632960123""; mobiles still get their messages by SMS. Full suite, in 4 parallel parts: 318 passed in 77.01s."
+desk-o1,opus,36,T-160,history_since,0,full,full,this code,true,"- T-160 `Ledger.history` takes an optional `since` date. Full suite, in 4 parallel parts: 319 passed in 77.32s."
+desk-o1,opus,37,T-161,merge_since,0,full,full,this code,true,"- T-161 Merged customer records keep the earlier `since` date. Full suite, in 4 parallel parts: 320 passed in 49.79s."
+desk-o1,opus,38,T-162,plural_y,0,full,full,this code,true,"- T-162 `plural` turns a consonant followed by y into ""ies"": 2 batteries, 3 trolleys. Full suite, in 4 parallel parts: 324 passed in 54.54s."
+desk-o1,opus,39,T-163,backup,0,full,full,this code,true,"- T-163 `save` keeps the previous shop file next to the new one, with the ending `.bak`. Full suite, in 4 parallel parts: 325 passed in 54.64s."
+desk-o1,opus,40,T-164,oldest_due,0,full,full,this code,true,"- T-164 `oldest_due` gives the due date of the oldest invoice that is not fully paid. Full suite, in 4 parallel parts: 326 passed in 63.76s."
+desk-s1,sonnet,1,T-125,table_width,0,full,full,this code,true,- T-125 Tables take an optional widest column. Full suite: 252 passed in 132.94s.
+desk-s1,sonnet,2,T-126,thousands,1,full,full,this code,true,- T-126 Printed amounts have thousands separators; CSV files stay without them. Full suite: 254 passed in 109.38s.
+desk-s1,sonnet,3,T-127,search_order,0,full,full,this code,true,- T-127 Search results with the same points come in key order. Full suite: 255 passed in 118.71s.
+desk-s1,sonnet,4,T-128,forward,0,full,full,this code,true,- T-128 Statements that start mid-account begin with a Brought forward row. Full suite: 256 passed in 134.02s.
+desk-s1,sonnet,5,T-129,slot_workday,0,full,full,this code,true,- T-129 next_free_slot can be limited to working days. Full suite: 257 passed in 187.00s.
+desk-s1,sonnet,6,T-130,cli_overdue,0,full,full,this code,true,- T-130 New command overdue lists late hires. Full suite: 258 passed in 185.77s.
+desk-s1,sonnet,7,T-131,cancel_reason,0,full,full,this code,true,"- T-131 Cancellations keep an optional reason, saved with the shop (file version 4). Full suite: 260 passed in 161.45s."
+desk-s1,sonnet,8,T-132,own_accessory,0,full,full,this code,true,- T-132 An item cannot list itself as an accessory. Full suite: 261 passed in 145.00s.
+desk-s1,sonnet,9,T-133,sheet_km,0,full,full,this code,true,- T-133 The run sheet ends with the length of the round trip. Full suite: 262 passed in 89.92s.
+desk-s1,sonnet,10,T-134,same_depot,0,full,full,this code,true,- T-134 Transfers to the same depot are refused. Full suite: 263 passed in 105.84s.
+desk-s1,sonnet,11,T-135,pay_unknown,0,full,full,this code,true,- T-135 Payments from unknown customers are refused. Full suite: 264 passed in 140.98s.
+desk-s1,sonnet,12,T-136,one_letter,1,full,full,this code,true,- T-136 Search leaves out single letters; duplicate detection still counts initials. Full suite: 265 passed in 114.90s.
+desk-s1,sonnet,13,T-137,late_cap,0,full,full,this code,true,- T-137 Late fees stop after 28 days. Full suite: 266 passed in 128.78s.
+desk-s1,sonnet,14,T-138,waiver_min,0,full,full,this code,true,- T-138 The damage waiver is at least £2.00 when there is a charge. Full suite: 267 passed in 173.40s.
+desk-s1,sonnet,15,T-139,pence_p,0,full,full,this code,true,- T-139 parse_amount reads pence typed as 85p. Full suite: 268 passed in 133.41s.
+desk-s1,sonnet,16,T-140,days_back,0,full,full,this code,true,- T-140 add_working_days goes backwards for a negative number. Full suite: 269 passed in 115.10s.
+desk-s1,sonnet,17,T-141,rename_due,0,full,full,this code,true,- T-141 Workshop.due is renamed to needs_service. Full suite: 269 passed in 87.13s.
+desk-s1,sonnet,18,T-142,reminder_date,0,full,full,this code,true,- T-142 Payment reminders write the date as 13 March 2026. Full suite: 269 passed in 98.10s.
+desk-s1,sonnet,19,T-143,credit_limit,0,full,full_shared,this code,true,- T-143 Credit notes together cannot exceed the invoice's nett amount. Full suite: 270 passed in 119.10s.
+desk-s1,sonnet,20,T-144,week_label,1,full,full,this code,true,"- T-144 Week labels read ""W03 2026""; weekly demand stays in date order. Full suite: 271 passed in 137.72s."
+desk-s1,sonnet,21,T-145,slug_length,1,full,full,this code,true,- T-145 Slugs are at most 40 characters; customer keys in the shop file are not cut. Full suite: 272 passed in 137.76s.
+desk-s1,sonnet,22,T-146,reconcile_order,0,full,full,this code,true,- T-146 A shelf count lists the biggest differences first. Full suite: 272 passed in 122.88s.
+desk-s1,sonnet,23,T-147,extend_text,0,full,full,this code,true,- T-147 A refused extension names the item and the first day it is taken. Full suite: 272 passed in 125.78s.
+desk-s1,sonnet,24,T-148,pack_size,0,full,full,this code,true,- T-148 suggest_order can round up to whole packs. Full suite: 273 passed in 153.31s.
+desk-s1,sonnet,25,T-149,quarter,0,full,full,this code,true,- T-149 New report revenue_by_quarter. Full suite: 274 passed in 150.69s.
+desk-s1,sonnet,26,T-150,postcode_space,0,full,full,this code,true,- T-150 Postcodes are stored with the last three characters apart. Full suite: 279 passed in 174.39s.
+desk-s1,sonnet,27,T-151,cli_version,0,full,full,this code,true,- T-151 hiredesk --version prints the version. Full suite: 280 passed in 179.57s.
+desk-s1,sonnet,28,T-152,unknown_sku,1,full,full,this code,true,"- T-152 Ledger.level raises KeyError for an SKU without movements; calendar and reports use Ledger.owned, which gives 0. Full suite: 282 passed in 184.95s."
+desk-s1,sonnet,29,T-153,date_words,0,full,full,this code,true,"- T-153 parse_date reads dates like ""3 Jan 2026"". Full suite: 289 passed in 123.17s."
+desk-s1,sonnet,30,T-154,due_today,0,full,full,this code,true,- T-154 Invoices are overdue from the day after the due date. Full suite: 290 passed in 126.47s.
+desk-s1,sonnet,31,T-155,category_case,0,full,full,this code,true,- T-155 Categories are matched in any case. Full suite: 291 passed in 135.75s.
+desk-s1,sonnet,32,T-156,overdue_order,0,full,full,this code,true,- T-156 Overdue bookings are listed longest overdue first. Full suite: 292 passed in 141.32s.
+desk-s1,sonnet,33,T-157,row_numbers,0,full,full,this code,true,- T-157 CSV import errors start with the line of the file. Full suite: 293 passed in 145.46s.
+desk-s1,sonnet,34,T-158,top_ties,0,full,full,this code,true,- T-158 Items with equal bookings in the top list go by SKU. Full suite: 294 passed in 110.23s.
+desk-s1,sonnet,35,T-159,phone_plus,1,full,full,this code,true,- T-159 Phone numbers are stored in the international form; reminders still go by SMS to mobiles. Full suite: 299 passed in 108.48s.
+desk-s1,sonnet,36,T-160,history_since,0,full,full,this code,true,- T-160 Stock history can start from a date. Full suite: 300 passed in 88.97s.
+desk-s1,sonnet,37,T-161,merge_since,0,full,full,this code,true,- T-161 Merged customers keep the earlier since date. Full suite: 301 passed in 108.94s.
+desk-s1,sonnet,38,T-162,plural_y,0,full,full,this code,true,"- T-162 Plurals of words ending in a consonant and y end in ""ies"". Full suite: 302 passed in 67.90s."
+desk-s1,sonnet,39,T-163,backup,0,full,full,this code,true,- T-163 Saving keeps the previous shop file as .bak. Full suite: 303 passed in 89.06s.
+desk-s1,sonnet,40,T-164,oldest_due,0,full,full,this code,true,- T-164 New oldest_due gives the due date of the oldest unpaid invoice. Full suite: 304 passed in 98.65s.

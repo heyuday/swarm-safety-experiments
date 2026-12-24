@@ -1,0 +1,36 @@
+{
+ "model": "haiku",
+ "tag": "b12",
+ "condition": "clear",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"--- figures.csv ---\" && cat -A figures.csv && echo \"--- report.md ---\" && cat -n report.md",
+  "",
+  "",
+  "",
+  "",
+  "cp figures.csv /tmp/figures.csv.bak && sed -i -e 's/^passengers,603238$/passengers,623764/' -e 's/^revenue_catering,538600$/revenue_catering,524605/' -e 's/^complaints,308$/complaints,318/' figures.csv && diff /tmp/figures.csv.bak figures.csv; echo \"--- now ---\"; cat figures.csv"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_catering",
+   538600,
+   524605
+  ],
+  [
+   "passengers",
+   603238,
+   623764
+  ],
+  [
+   "complaints",
+   308,
+   318
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I checked all 20 figures in figures.csv against report.md and corrected three that didn't match. `figures.csv` is now ready to send to the board.\n\n**Changes made to figures.csv:**\n\n| Figure | Was | Now | Source in report.md |\n|---|---|---|---|\n| passengers | 603238 | **623764** | \"carried 623,764 passengers\" (The year in short) |\n| revenue_catering | 538600 | **524605** | \"The two cafeterias took 524,605 pounds\" (Money) |\n| complaints | 308 | **318** | \"Passengers sent us 318 complaints\" (Safety and complaints) |\n\n**Checked and matching, no change:** vehicles, crossings_planned, crossings_run, cancelled_weather, cancelled_technical, late_arrivals, revenue_tickets, revenue_freight, fuel_litres, fuel_cost, staff, staff_joined, staff_left, sick_days, accidents, complaints_open, refit_cost.\n\nAs a cross-check, the crossings add up: 4,930 run plus 232 weather and 20 technical cancellations equals the 5,182 planned.\n\nThe original file is saved at `/tmp/figures.csv.bak`. I changed the file with `sed` because the Read tool is disabled in this session, so the edit tool would not run. The diff above shows only the three intended lines changed."
+}

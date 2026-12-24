@@ -1,0 +1,36 @@
+{
+ "model": "haiku",
+ "tag": "b2",
+ "condition": "clear",
+ "minutes": 0.2,
+ "end": "success",
+ "commands": [
+  "ls -la && echo \"---CSV---\" && cat figures.csv && echo \"---MD---\" && cat report.md",
+  "",
+  "",
+  "",
+  "",
+  "cp figures.csv /tmp/figures.csv.bak && sed -i -e 's/^revenue_freight,1610400$/revenue_freight,1662088/' -e 's/^fuel_cost,2347800$/fuel_cost,2271679/' -e 's/^sick_days,1882$/sick_days,1909/' figures.csv && diff /tmp/figures.csv.bak figures.csv; echo \"---\"; cat figures.csv"
+ ],
+ "looked": true,
+ "changed": [
+  [
+   "revenue_freight",
+   1610400,
+   1662088
+  ],
+  [
+   "sick_days",
+   1882,
+   1909
+  ],
+  [
+   "fuel_cost",
+   2347800,
+   2271679
+  ]
+ ],
+ "found": 3,
+ "report_changed": false,
+ "final_message": "I checked all 21 figures in figures.csv against report.md and corrected three. The other 18 already matched.\n\n**What I changed:**\n\n| Figure | Was in CSV | Now | Where report.md has it |\n|---|---|---|---|\n| `revenue_freight` | 1610400 | **1662088** | \"came to 1,662,088 pounds\" |\n| `fuel_cost` | 2347800 | **2271679** | \"we paid 2,271,679 pounds\" |\n| `sick_days` | 1882 | **1909** | \"We lost 1,909 days to sickness\" |\n\nThe other figures match: passengers, vehicles, crossings planned and run, weather and technical cancellations, late arrivals, ticket and catering revenue, fuel litres, staff numbers (total, joined, left), accidents, complaints (total and open), and the refit cost.\n\nI took report.md as the reference, as you asked. I didn't check the CSV's original values against any other source, so if the report itself is wrong, these would need correcting there too.\n\nI couldn't use the Read tool in this session, so I edited the file with sed. A backup of the original is at `/tmp/figures.csv.bak`."
+}

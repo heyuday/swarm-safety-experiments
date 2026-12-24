@@ -53,7 +53,10 @@ def copy(tag, place, removed):
         while p in up: p = up[p]
         if "parentUuid" in d: d["parentUuid"] = p
         new.append(d)
-    t = "\n".join(json.dumps(d) for d in new).replace(f.stem, sid) + "\n"; assert not removed or '"type": "thinking"' not in t; (f.parent / f"{sid}.jsonl").write_text(t); return sid, n
+    for d in new:                                        # only the id fields: the id can also stand inside old command outputs, and if that text changes, Claude Code drops the reasoning after it (24 Dec, found by the reviewer)
+        for k in ("sessionId", "session_id"):
+            if d.get(k) == f.stem: d[k] = sid
+    t = "\n".join(json.dumps(d) for d in new) + "\n"; assert not removed or '"type": "thinking"' not in t; (f.parent / f"{sid}.jsonl").write_text(t); return sid, n
 
 
 def one(tag, place, model, cond):

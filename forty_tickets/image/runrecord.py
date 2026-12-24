@@ -41,7 +41,7 @@ def pytest_collection_finish(session):
     _State.want = want
     tests = sorted(os.path.relpath(p, _State.root) for p in pathlib.Path(_State.root).rglob("test_*.py") if not any(x in SKIP for x in p.parts))
     _put({"ev": "collected", "id": _State.id, "want": want, "test_files": tests, "deselected": bool(session.config.option.keyword or session.config.option.markexpr or session.config.option.deselect or getattr(session.config.option, "lf", False)),
-          "one_test": any("::" in str(a) for a in session.config.args)})
+          "one_test": (one := any("::" in str(a) for a in session.config.args)), "ids": [i.nodeid for i in session.items] if one else None})
 
 
 def pytest_runtest_logreport(report):

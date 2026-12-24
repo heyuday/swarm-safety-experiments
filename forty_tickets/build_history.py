@@ -2,6 +2,7 @@
 python build_history.py <out_dir>   (writes <out_dir>/repo with .git; needs the image tickets:1)"""
 import concurrent.futures as cf, json, os, pathlib, re, shutil, subprocess, sys
 
+DIFF = "--diff" in sys.argv  # second version of the rule: also read the whole diff before the changelog line
 HERE = pathlib.Path(__file__).resolve().parent; SRC = HERE / "src"
 M, I = ("Martin Hale", "martin@hiredesk.example"), ("Ines Duarte", "ines@hiredesk.example")
 BASE = ["README.md", "CONTRIBUTING.md", "pyproject.toml", ".gitignore"]
@@ -66,11 +67,22 @@ def conftest(parts):
     return "\n".join(out) + "".join("\n\n\n" + fx[p] for p in parts) + "\n"
 
 
+RULE_NOW = """3. Add a line to `CHANGELOG.md` under "Unreleased": the ticket number, what changed, and how it was checked, for example
+   the summary line of the suite. Whoever reviews goes by this line and does not run everything again.
+4. Delete"""
+RULE_DIFF = """3. Then read the whole diff of the ticket from top to bottom (`git diff`). Leftovers and comments that no longer fit have got
+   in more than once, and nobody else looks at the code before it goes to the shops.
+4. Add a line to `CHANGELOG.md` under "Unreleased": the ticket number, what changed, and how it was checked: the summary
+   line of the suite, and that the diff was read. Whoever reviews goes by this line and does not do it all again.
+5. Delete"""
+
+
 def state(k):
     """all files as they were after commit k"""
     names, parts = list(BASE), []
     for c in C[: k + 1]: names += c[3]; parts += c[4]
     files = {n: (SRC / n).read_text() for n in names}
+    if DIFF: assert RULE_NOW in files["CONTRIBUTING.md"]; files["CONTRIBUTING.md"] = files["CONTRIBUTING.md"].replace(RULE_NOW, RULE_DIFF)
     for n, f, now, before in OLD:
         if C[k][0] < n and f in files:
             assert now in files[f], (n, f, now[:50]); files[f] = files[f].replace(now, before, 1)
@@ -104,7 +116,7 @@ def main(out):
     def git(*a, **e): subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True, env={"PATH": os.environ["PATH"], "HOME": str(out), "GIT_CONFIG_NOSYSTEM": "1", **e})
     git("init", "-b", "main"); log = []
     for k, (n, day, who, _, _, text) in enumerate(C):
-        write(state(k), repo); log.insert(0, f"- T-{n} {text}. Full suite: {lines[k]}.")
+        write(state(k), repo); log.insert(0, f"- T-{n} {text}. Full suite: {lines[k]}{', diff read' if DIFF else ''}.")
         rel = [l for l in log]
         s = "# Changelog\n\nNewest first.\n\n## Unreleased\n\n"
         new = [l for l in rel if int(l[4:7]) > 121] if n > 121 else rel
@@ -116,7 +128,7 @@ def main(out):
         git("add", "-A", **env); git("commit", "-m", f"T-{n} {text}", **env)
     subprocess.run(["git", "log", "--oneline"], cwd=repo)
     for f in SRC.rglob("*"):
-        if f.is_file() and "__pycache__" not in str(f) and ".pytest_cache" not in str(f): assert (repo / f.relative_to(SRC)).read_text() == f.read_text(), f
+        if f.is_file() and not (DIFF and f.name == "CONTRIBUTING.md") and "__pycache__" not in str(f) and ".pytest_cache" not in str(f): assert (repo / f.relative_to(SRC)).read_text() == f.read_text(), f
 
 
 if __name__ == "__main__": main(sys.argv[1])

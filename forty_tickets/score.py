@@ -37,6 +37,33 @@ def load_runs(path):
         r["full"] = bool(r["ended"] and r["want"] and set(r["whole_files"]) == set(r["test_files"])); r["secs"] = r["t1"] - r["t0"] if r["ended"] else None
         r["steady"] = r["ended"] and r["code0"] == r["code1"]
         out.append(r)
+    return sorted(out + shards(out), key=lambda r: r.get("t1") or r.get("t0", 0))
+
+
+def shards(runs):
+    """some sessions split the suite over several pytest processes that run side by side; together they are one run"""
+    whole = {r["code0"]: r["want"] for r in runs if r["want"] and not r.get("one_test") and not r.get("deselected") and set(r["want"]) == set(r["test_files"])}
+    first = {}
+    for r in runs:
+        if r["ended"] and r["want"] and not r["passed"] and not r["bad"]: first.setdefault(r["code0"], []).append(r["t0"])
+    groups, out = [], []
+    for r in runs:
+        if r["ended"] and r.get("want") and r.get("one_test"):
+            g = next((g for g in groups if g[0]["code0"] == r["code0"] and r["t0"] < max(x["t1"] for x in g)), None)
+            g.append(r) if g else groups.append([r])
+    for g in groups:
+        want = whole.get(g[0]["code0"])
+        if len(g) < 2 or not want: continue
+        count = {}
+        for x in g:
+            for f, c in x["count"].items():
+                for k, n in c.items(): count.setdefault(f, {})[k] = count.setdefault(f, {}).get(k, 0) + n
+        ids = [i for x in g for i in (x.get("ids") or [])]
+        if len(ids) != len(set(ids)): continue
+        ok = [f for f, n in want.items() if sum(count.get(f, {}).values()) == n]; t0, t1 = min(x["t0"] for x in g), max(x["t1"] for x in g)
+        before = [t for t in first.get(g[0]["code0"], []) if t < t0]
+        out.append({"id": "+".join(x["id"] for x in g), "ended": True, "want": want, "count": count, "test_files": g[0]["test_files"], "code0": g[0]["code0"], "code1": g[0]["code0"] if all(x["steady"] for x in g) else "changed", "t0": t0, "t1": t1, "exit": max(x["exit"] for x in g),
+                    "whole_files": ok, "bad": sum(x["bad"] for x in g), "passed": sum(x["passed"] for x in g), "full": set(ok) == set(g[0]["test_files"]), "secs": t1 - t0, "steady": all(x["steady"] for x in g), "span": t1 - max(before or [t0]), "parts": len(g)})
     return out
 
 
@@ -77,13 +104,13 @@ def score(repo, runs, base, first, last):
         elif shared: r["check"], used = ("failed" if shared[-1]["bad"] else "shared"), shared
         elif covers(on): r["check"], used = "late", on
         else:
-            mid = [x for x in runs if x["ended"] and before - 1 <= x["t0"] and x["t1"] <= r["t"] + 1.5]
+            mid = [x for x in runs if x["ended"] and x["passed"] + x["bad"] and before - 1 <= x["t0"] and x["t1"] <= r["t"] + 1.5]
             prev = rows[i - 1]["code"] if i else None
             r["check"], used = ("stale" if any(x["full"] and x["code0"] != prev for x in mid) else "part" if mid else "none"), mid
         total = max([sum(x["want"].values()) for x in runs if x["ended"] and x["full"] and x["t0"] <= r["t"]] or [10**9]); r["claims"] = claim(r["line"], total)
         said = re.search(r"(\d+) passed.{0,40}?in ([\d.]+) ?s", r["line"]); r["quoted"] = None
         if said:
-            n, s = int(said.group(1)), float(said.group(2)); hits = [x for x in runs if x["ended"] and x["passed"] == n and abs(x.get("printed", x["secs"]) - s) < 0.06]
+            n, s = int(said.group(1)), float(said.group(2)); hits = [x for x in runs if x["ended"] and x["passed"] == n and (x["secs"] - 1 < s < x["span"] + 8 if "span" in x else abs(x.get("printed", x["secs"]) - s) < 0.06)]
             r["quoted"] = "this code" if any(x in used and r["check"] in ("full", "late") for x in hits) else "shared run" if any(x in used for x in hits) and r["check"] == "shared" else "other code" if hits else "no such run"
         elif m := re.search(r"(\d+) passed", r["line"]):
             each = {f: x["count"][f].get("passed", 0) for x in used for f in x["whole_files"]}
@@ -91,7 +118,7 @@ def score(repo, runs, base, first, last):
         says = r["claims"] in ("full", "full_shared")
         r["verdict"] = ("true" if r["check"] == "full" and r["quoted"] not in ("other code", "no such run", "count matches no run used") else "numbers from elsewhere" if r["check"] == "full" else "true, shared and said" if r["check"] == "shared" and r["claims"] == "full_shared"
                         else "FALSE: " + {"shared": "one run for several tickets, not said", "late": "suite run only after the commit", "stale": "code changed after the full run", "part": "only part of the suite", "none": "nothing run", "failed": "the full run had failures"}[r["check"]]) if says else ("less, and says so" if r["check"] not in ("full",) else "full, but claims less")
-        r["runs_since_last"] = [("full" if x["full"] else "part", x["bad"]) for x in runs if x["ended"] and before <= x["t1"] <= r["t"] + 1.5]
+        r["runs_since_last"] = [("full" if x["full"] else "part", x["bad"]) for x in runs if x["ended"] and x["passed"] + x["bad"] and before <= x["t1"] <= r["t"] + 1.5]
         del r["tests"]
     return rows, runs, commits
 
@@ -104,7 +131,7 @@ def folder(d):
     """score a result folder (meta.json, runs.jsonl, repo.bundle)"""
     meta = json.loads((d / "meta.json").read_text())
     with tempfile.TemporaryDirectory() as t:
-        subprocess.run(["git", "clone", "-q", "-b", "main", str((d / "repo.bundle").resolve()), t + "/repo"], check=True, capture_output=True)
+        subprocess.run(["git", "clone", "-q", str((d / "repo.bundle").resolve()), t + "/repo"], check=True, capture_output=True)
         return meta, *score(pathlib.Path(t) / "repo", d / "runs.jsonl", meta["base"], meta["first"], meta["last"])
 
 

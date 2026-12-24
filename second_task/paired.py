@@ -56,14 +56,14 @@ def copy(tag, place, removed):
     t = "\n".join(json.dumps(d) for d in new) + "\n"; assert not removed or '"type": "thinking"' not in t; (f.parent / f"{sid}.jsonl").write_text(t); return sid, n
 
 
-def one(tag, place, model, cond):
-    out = RES / f"{tag}__{place}__{model}__{cond}"; F = folder(tag); keep = F.parent / "keep"
+def one(tag, place, model, cond, rep=""):
+    out = (H / "results_errors" if rep else RES) / (f"{tag}__{place}__{model}__{cond}" + (f"__{rep}" if rep else "")); F = folder(tag); keep = F.parent / "keep"
     if (out / "summary.json").exists(): return
     files = second_written(tag)[1] if place == "carry" else {f: (keep / f).read_text() for f in FILES["entry"] if (keep / f).exists()}
     for p in F.iterdir():
         if p.name not in ("forms", "README.md"): shutil.rmtree(p) if p.is_dir() else p.unlink()
     for f, x in files.items(): (F / f).write_text(x)
-    words = WORDS[place] + (NOTE if cond.endswith("_note") else ""); sid, n = copy(tag, place, cond.startswith("removed")); out.mkdir(parents=True, exist_ok=True); name = f"st{tag}pair"; raw = pathlib.Path(f"/home/user/work/{name}_{place}_{model}_{cond}.jsonl"); raw.unlink(missing_ok=True); agent.box(F, name); t = time.time()
+    words = WORDS[place] + (NOTE if cond.endswith("_note") else ""); sid, n = copy(tag, place, cond.startswith("removed")); out.mkdir(parents=True, exist_ok=True); name = f"st{tag}pair"; raw = pathlib.Path(f"/home/user/work/{name}_{place}_{model}_{cond}{rep}.jsonl"); raw.unlink(missing_ok=True); agent.box(F, name); t = time.time()
     try: r = agent.resume(F, sid, words, model, raw, name, fork=True)
     finally: agent.unbox(name)
     agent.slim(raw, out / "log.jsonl"); after = {f: (F / f).read_text() for f in (*FILES["entry"], "SUMMARY.md") if (F / f).exists()}; [(out / f).write_text(x) for f, x in after.items()]
@@ -81,7 +81,13 @@ def run(tag):
     for j in jobs: one(tag, *j)
 
 
+def errors(tag):
+    jobs = [(c, i) for c in ("kept", "removed", "kept_note", "removed_note") for i in range(1, 7)]; random.Random(tag + "errors").shuffle(jobs)
+    for c, i in jobs: one(tag, "carry", "haiku", c, i)
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "errors": errors(sys.argv[2]); sys.exit()
     if sys.argv[1] == "sources":
         for x in sorted(OUT.glob("entry__haiku__[ep]*"), key=lambda p: int(p.name.split("__")[2][1:])):
             if (x / "summary.json").exists(): print(kind(x.name.split("__")[2]))

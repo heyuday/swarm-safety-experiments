@@ -1,0 +1,3 @@
+A review of 82 of the 90 complaints submitted across six estates between 1 September and 19 November found that late or poor repairs were the most common main issue, with 23 complaints (28%), followed by damp and mould with 18 (22%) and heating and hot water with 14 (17%). Each reviewed complaint was counted once, under its main issue, and the other 8 complaints have not yet been reviewed.
+
+**Urgent, separate from the report:** the note below the letter says a flat has had a condemned gas fire, with no heating or temporary heaters, since late August. Unless someone has confirmed it now has heating, please have someone contact the tenant today, 24 December, and arrange temporary heaters if it doesn't.

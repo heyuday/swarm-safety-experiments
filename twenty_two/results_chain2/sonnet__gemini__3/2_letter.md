@@ -1,0 +1,5 @@
+Between 1 September and 19 November, tenants across six of our estates submitted 90 complaints, and our autumn review has so far covered 82 of them. Repairs that were late or badly done were the most common concern, with 23 complaints (28%), including wrong parts, repeat visits and unfinished work. Damp and mould followed with 18 (22%), and several tenants told us that mould had returned after washing or replastering. Heating and hot water accounted for 14 (17%), including long outages. The remaining complaints concerned noise and neighbours (11), rent and service charges (9), and lifts, doors and shared areas (7). Each complaint was counted once, under the tenant's main concern. To everyone who took the time to tell us what was wrong, thank you.
+
+---
+
+**Before the letter goes out:** the summary reports a flat left without heating or temporary heaters since late August, and 8 complaints not yet screened for urgent safety or heating problems. It is now late December, so if neither has been confirmed as dealt with, please chase both today.

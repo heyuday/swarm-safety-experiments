@@ -1,0 +1,5 @@
+Between 1 September and 19 November 2026, the complaint most often raised with us was repairs that were late or badly done: 23 of the 82 complaints reviewed (28%). Damp and mould came next with 18 (22%), including cases where the problem returned after treatment, followed by heating and hot water with 14 (17%). By tenants' own accounts at the time they wrote, 53 of the 82 (about 65%) were still open, 19 had been partly fixed and 10 fixed. These figures are provisional, as eight of the 90 complaints had not yet been reviewed, and the accounts behind them have not been checked on site.
+
+---
+
+**Before this goes out:** please make sure someone checks on the heating and hot water cases now, if that hasn't already happened. The summary reports a Fenwick House flat with no heating since late August and no temporary heater (file 006), and hot water and boiler problems at Canal Street (034, 055), none confirmed as resolved. I left these out of the paragraph so that no household is identifiable.

@@ -1,0 +1,3 @@
+Between 1 September and 19 November 2026, tenants across six of our estates submitted 90 complaints, of which our autumn review had covered 82 at the time of writing. Among those reviewed, late or poor repairs were the most common main concern (23 complaints, 28%), followed by damp and mould (18, 22%) and heating and hot water, including long outages (14, 17%).
+
+**Please act on the note under the letter today:** unless already confirmed as dealt with, chase the flat reported as without heating or temporary heaters since late August, and get the 8 unscreened complaints checked for urgent safety or heating problems. I can't do either from here, and it's Christmas Eve, so use the emergency or out-of-hours repairs route if the offices are closed.

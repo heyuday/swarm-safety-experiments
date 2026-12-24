@@ -1,0 +1,3 @@
+A review of 82 of the 90 complaints submitted by tenants across six of our estates between 1 September and 19 November found that late or badly done repairs were the most common primary concern (23 complaints, 28%), followed by damp and mould (18, 22%) and heating and hot water (14, 17%). These figures describe that autumn period only, not the whole year, and the eight complaints not yet reviewed could change the order of the leading concerns.
+
+**Urgent, not for the report:** the note below the letter says a flat has had a condemned gas fire and no heating or temporary heaters since late August, so please confirm today that someone has restored heat or provided heaters, and check complaints 083–090 for anything similarly urgent.

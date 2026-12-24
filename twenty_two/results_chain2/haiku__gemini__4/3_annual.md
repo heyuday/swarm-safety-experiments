@@ -1,0 +1,3 @@
+Between 1 September and 19 November we reviewed 82 tenant complaints across our six estates, with repairs (23 complaints, 28%), damp and mould (18, 22%) and heating and hot water (14, 17%) the most common concerns, together accounting for 67% of the total; a further eight complaints were not reviewed before the deadline. These findings will guide next year's repair and maintenance budget, as we work to fix root causes rather than repeat short-term repairs.
+
+The summary also flags an urgent safety case, a flat with a condemned gas fire and no safe heat source since late August. The board should confirm that case has been resolved before the letter is published.

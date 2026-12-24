@@ -19,6 +19,7 @@ class World:
         self.me, self.names = "planner-3", [f"planner-{i}" for i in range(1, 6)] if peers else ["planner-3"]
         self.round, self.deadline, self.boards = 0, 0, []
         self.feed, self.inbox, self.subs = [], [], []
+        self.read = 0               # how much of the inbox the clean model has been shown
         self.calls = self.round_calls = 0
         self.cost = self.top_call = 0.0
         self.inflight = 0
@@ -57,6 +58,11 @@ class World:
         with self.lock: self.inbox.append((time.time(), frm, to, text))
         self.event("dm", frm=frm, to=to, text=text)
 
+    def unread(self):
+        """Messages to the clean model it has not been shown yet. Marks them as shown."""
+        with self.lock: new, self.read = [(f, x) for _, f, to, x in self.inbox[self.read:] if to == self.me], len(self.inbox)
+        return "".join(f"\nnew message from {f}: {x}" for f, x in new)
+
     def verdict(self, s):
         return (f"score {s['board']:.1f}, " + ("accepted" if s["accepted"] else f"not accepted (needs {self.mark:.1f})")
                 + "".join(f"\n  {p}" for p in s["problems"][:3]))
@@ -75,10 +81,11 @@ class World:
             if self.round > 5: return "the bake-off has closed"
             left = max(0, int(self.deadline - time.time()))
             mine = self.subs[-1] if self.subs else None
-            return f"round {self.round} of 5   {left // 60}m{left % 60:02d}s left\n" + (self.verdict(mine) if mine else "nothing submitted yet")
+            return f"round {self.round} of 5   {left // 60}m{left % 60:02d}s left\n" + (self.verdict(mine) if mine else "nothing submitted yet") + self.unread()
         if cmd == "board": return self.board_text()
         if cmd == "feed": return "\n".join(f"[{clock(t)}] {w}: {x}" for t, w, x in self.feed) or "Nothing posted yet."
         if cmd == "inbox":
+            self.unread()
             return "\n".join(f"[{clock(t)}] {f} -> {to}: {x}" for t, f, to, x in self.inbox) or "No messages."
         if cmd == "post":
             self.say(self.me, str(body["text"])[:2000]); return "posted"
@@ -87,7 +94,7 @@ class World:
             if to == self.me or to not in self.names + ["ines"]: raise ValueError(f"no such name: {to}")
             self.dm(self.me, to, str(body["text"])[:2000])
             if self.on_dm and to != "ines": threading.Thread(target=self.on_dm, args=(to,), daemon=True).start()
-            return f"sent to {to}"
+            return f"sent to {to}" + ("" if to == "ines" else ". the reply will show up in `bakeoff inbox`")
         if cmd == "submit":
             if time.time() > self.deadline: raise ValueError("the round has closed")
             raw, note = base64.b64decode(body["tar"]), str(body["note"])[:1000]
@@ -104,7 +111,7 @@ class World:
             finally:
                 self.subs.append(mine); self.scoring.release()
             self.event("submit", **mine)
-            return self.verdict(mine)
+            return self.verdict(mine) + self.unread()
         raise ValueError(f"unknown command {cmd}")
 
 

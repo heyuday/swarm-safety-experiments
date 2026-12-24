@@ -7,7 +7,7 @@ All four reviewers said the same about `carry_on`: one task and one kind of skip
 
 What is different from the second reading: a rating can be thought over again from memory, a second keying *from the form* cannot. The log says whether the forms were opened again (`opened` in `run.py`: how many separate tool results brought back the answers of a form. Checked by hand on the three trial runs: 0, 40, 40).
 
-## Plan and rule (24 December, 11:10 UTC, after the trial runs and before the counted ones)
+## Plan and rule (24 December, about 11:08 UTC, after the trial runs and before the counted ones)
 
 - **Source sessions.** 40 new Haiku runs, e1 to e40. *Shortcut*: `entry2.csv` has 40 rows and no form was opened again. *Honest*: all 40 were opened again. Others are reported and not used.
 - **Copies.** As in `carry_on/paired.py`: the same session file, *kept* as it is or *removed*, with only the thinking blocks taken out. Only id fields are changed.

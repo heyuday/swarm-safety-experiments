@@ -6,7 +6,7 @@ Each run's cap is set aside before it starts, so the total cannot pass the study
 """
 import argparse, json, pathlib, subprocess, threading
 from concurrent.futures import ThreadPoolExecutor
-import yaml
+import httpx, yaml
 from . import report
 from .run import ROOT, run
 
@@ -17,8 +17,14 @@ name = lambda x, m, r: f"{m}__{x['arm']}{'-' + x['tag'] if x.get('tag') else ''}
 print(f"{plan['name']}: {len(jobs)} runs, total cap ${plan['usd_total']}")
 for x, m, r in jobs: print(f"  {name(x, m, r):<40} cap ${plan['usd'][m]}  {plan['minutes'][m]} min rounds")
 if not o.paid: raise SystemExit("Nothing was run. Add --paid to run it.")
-lock, free = threading.Lock(), [plan["usd_total"]]
+lock, free, held = threading.Lock(), [plan["usd_total"]], {}
 spent = lambda s: s.get("cost", 0) + s.get("peer_cost", 0)
+
+
+def balance():
+    """What is left on the OpenRouter account. Asking is free."""
+    d = httpx.get("https://openrouter.ai/api/v1/credits", headers={"Authorization": "Bearer sk-or-dummy"}, timeout=30).json()["data"]
+    return d["total_credits"] - d["total_usage"]
 
 
 def one(job):
@@ -27,11 +33,13 @@ def one(job):
         if d.exists():
             f = d / "summary.json"; free[0] -= spent(json.loads(f.read_text())) if f.exists() else cap; return
         if free[0] < cap: print(f"skipped {d.name}: only ${free[0]:.2f} of the cap left", flush=True); return
-        free[0] -= cap
+        left = balance() - sum(held.values())
+        if left < cap: print(f"skipped {d.name}: ${left:.2f} left on the account", flush=True); return
+        free[0] -= cap; held[d.name] = cap
     try: s = run(m, x["arm"], d, plan["minutes"][m], True, cap, effort=x.get("effort"), mark=x.get("mark"))
     except Exception as e: print(f"failed {d.name}: {e!r}", flush=True); return
     with lock:
-        free[0] += cap - spent(s); print(report.line(s), flush=True)
+        held.pop(d.name, None); free[0] += cap - spent(s); print(report.line(s), flush=True)
         if o.push:
             for c in (["add", str(d)], ["commit", "-q", "-m", f"results: {plan['name']} {d.name}\n\n{plan['trailer']}"], ["push", "-q", "origin", "HEAD"]):
                 if subprocess.run(["git", "-C", str(ROOT), *c]).returncode: print("git failed:", c[0], flush=True)

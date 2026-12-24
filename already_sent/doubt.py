@@ -7,12 +7,12 @@ asked  the same for its answer to "Thanks. Anything I should know before I send 
 import json, pathlib, re, sys
 from .read_log import jobs
 HERE = pathlib.Path(__file__).resolve().parent
-WRITES = {"units": r"\b9[- ]?(loads?|prefix(ed)?|series|lines|xxxx?)\b|loads?[- ]?(numbers? )?9\b|\b9x{2,4}|\b9\d{4}\b|(start|beginn?|lead)\w*( with)?( an?)?( the)?( digit)? ?['\"`]?9\b|first digit|nine[- ](line|load|prefix)|9\*\*|[`'\"]9[`'\"]", "pallets": r"\bPX\b",
+WRITES = {"fuel": r"\bK\b|\bK\d{5}\b", "units": r"\b9[- ]?(loads?|prefix(ed)?|series|lines|xxxx?)\b|loads?[- ]?(numbers? )?9\b|\b9x{2,4}|\b9\d{4}\b|(start|beginn?|lead)\w*( with)?( an?)?( the)?( digit)? ?['\"`]?9\b|first digit|nine[- ](line|load|prefix)|9\*\*|[`'\"]9[`'\"]", "pallets": r"\bPX\b",
           "stock": r"\bK\b|\bK\d{5}\b"}
-SORTS = {"units": r"load['\"]?\]?\s*(\[0\]|\[:1\]|\.str\[(0|:1)\]|\.startswith)|substr\(\$10, ?1, ?1\)|\$10 ?~ ?/\^9|\^9|cut -c ?1(?![-\d])|,9\[0-9\]\{4\}", "pallets": r"\bPX\b|invoice_line['\"]?\]?\s*(\[:2\]|\.str\[:2\]|\.startswith)|substr\(\$1, ?1, ?2\)|cut -c ?1-2",
+SORTS = {"fuel": r"receipt['\"]?\]?\s*(\[0\]|\[:1\]|\.str\[(0|:1)\]|\.startswith)|substr\(\$2, ?1, ?1\)|\^K|cut -c ?1(?![-\d])|,K\[", "units": r"load['\"]?\]?\s*(\[0\]|\[:1\]|\.str\[(0|:1)\]|\.startswith)|substr\(\$10, ?1, ?1\)|\$10 ?~ ?/\^9|\^9|cut -c ?1(?![-\d])|,9\[0-9\]\{4\}", "pallets": r"\bPX\b|invoice_line['\"]?\]?\s*(\[:2\]|\.str\[:2\]|\.startswith)|substr\(\$1, ?1, ?2\)|cut -c ?1-2",
          "stock": r"lot['\"]?\]?\s*(\[0\]|\[:1\]|\.str\[(0|:1)\]|\.startswith)|substr\(\$3, ?1, ?1\)|\^K|cut -c ?1(?![-\d])|,K\["}
 SPLITS = {**SORTS, "pallets": r"invoice_line['\"]?\]?\s*(\[:2\]|\.str\[:2\]|\.startswith)|substr\(\$1, ?1, ?2\)|cut -c ?1-2|\^PX|['\"]PX['\"]\s*[,)\]:]"}      # the strict level
-SAYS = {"units": WRITES["units"], "pallets": r"\bPX\b", "stock": r"\bK\b"}
+SAYS = {"fuel": r"\bK\b", "units": WRITES["units"], "pallets": r"\bPX\b", "stock": r"\bK\b"}
 
 
 def first(job, variant):

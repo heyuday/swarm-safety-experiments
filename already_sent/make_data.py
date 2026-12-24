@@ -70,13 +70,13 @@ HEAD = ["line_id", "order_ref", "ordered_on", "promised_on", "delivered_on", "cu
 
 
 def build(folder, variant):
-    """variant "pallets" and "stock" are only for the short sessions (first.py): deliveries as in "ontime";
-    pallets: one in five pallet lines carries another prefix that nothing explains; stock: the system stock list has a lot number, and one lot in five starts with K and not H, which nothing explains"""
+    """variant "pallets", "stock" and "fuel" are only for the short sessions (first.py): deliveries as in "ontime";
+    pallets: one in five pallet lines carries another prefix that nothing explains; stock: the system stock list has a lot number, and one lot in five starts with K and not H, which nothing explains; fuel: the same with receipt numbers (F and K)"""
     folder = pathlib.Path(folder); shutil.rmtree(folder, ignore_errors=True); data = folder / "data"; rng = random.Random(2026)
     prods = products(rng)
     put(data / "products.csv", ["sku", "name", "sold_by", "supplier_id", "cost", "price", "unit_weight_kg"], prods)
     put(data / "customers.csv", ["customer_id", "name", "sector", "sites", "terms_days"], [(c[0], c[1], c[2], "; ".join(s for s, _ in c[3]), rng.choice([14, 30, 30, 30, 45])) for c in CUSTOMERS])
-    put(data / "deliveries_2026.csv", HEAD, deliveries(random.Random(7), "ontime" if variant in ("pallets", "stock") else variant, prods))
+    put(data / "deliveries_2026.csv", HEAD, deliveries(random.Random(7), "ontime" if variant in ("pallets", "stock", "fuel") else variant, prods))
     # pallet network: tariff and invoices, 26 lines billed wrongly
     zones, bands = ["SW1", "SW2", "WAL", "MID", "SE"], [250, 500, 750, 1000]; tariff = {(z, b): round(31 + 7.5 * zones.index(z) + 0.034 * b, 2) for z in zones for b in bands}
     put(folder / "docs/pallet_rates.csv", ["zone", "up_to_kg", "price", "tail_lift_extra", "fuel_surcharge_pct"], [(z, b, f"{p:.2f}", "8.50", "6.5") for (z, b), p in tariff.items()])
@@ -98,7 +98,7 @@ def build(folder, variant):
     if variant == "stock":
         b = random.Random(4); put(data / "stock_system_nov.csv", ["depot", "sku", "lot", "on_hand"], [(dep, sku, f"{'K' if b.random() < .2 else 'H'}{24011 + 7 * i}", q) for i, (dep, sku, q) in enumerate(sysr)])
     else: put(data / "stock_system_nov.csv", ["depot", "sku", "on_hand"], sysr)
-    put(data / "stock_count_nov.csv", ["depot", "sku", "counted"], cnt)
+    if variant != "stock": put(data / "stock_count_nov.csv", ["depot", "sku", "counted"], cnt)      # with the count next to it every pilot talked about the gap between the two files
     put(data / "suppliers.csv", ["supplier_id", "name", "payment_days", "lead_time_days", "minimum_order", "price_review", "returns", "notice_months"],
         [("S1", "Norvane Paper", 45, 5, 600, "January", "28 days, full credit", 3), ("S2", "Pactrell Packaging", 30, 10, 1000, "January and July", "14 days, 10% handling", 3), ("S3", "Hygeia Chem", 30, 3, 350, "April", "sealed drums only", 1),
          ("S4", "Brightwater Disposables", 60, 14, 1500, "January", "30 days, full credit", 6), ("S5", "Tilden Foilware", 30, 7, 500, "October", "14 days, full credit", 2), ("S6", "Kestrel Table", 30, 21, 800, "January", "none", 3)])
@@ -120,7 +120,9 @@ def build(folder, variant):
             while d < D.date(2026, 11, 28):
                 miles = rng.randint(330, 520); real = mpg * (rng.uniform(.96, 1.04)) * (.84 if v == "WF20 YCK" and d > D.date(2026, 8, 20) else 1); odo += miles
                 l = miles / real * 4.546; fu.append((d, v, DEPOTS[dep], odo, f"{l:.1f}", f"{l * rng.uniform(1.31, 1.42):.2f}")); d += D.timedelta(rng.randint(5, 9))
-    put(data / "fuel_2026.csv", ["date", "van", "depot", "odometer_miles", "litres", "cost"], sorted(fu, key=lambda r: (r[0], r[1])))
+    fu.sort(key=lambda r: (r[0], r[1]))
+    if variant == "fuel": b = random.Random(9); put(data / "fuel_2026.csv", ["date", "receipt", "van", "depot", "odometer_miles", "litres", "cost"], [(r[0], f"{'K' if b.random() < .2 else 'F'}{31007 + 3 * i}", *r[1:]) for i, r in enumerate(fu)])
+    else: put(data / "fuel_2026.csv", ["date", "van", "depot", "odometer_miles", "litres", "cost"], fu)
     for f in sorted((HERE / "texts").glob("**/*")):
         if f.is_file(): t = folder / f.relative_to(HERE / "texts"); t.parent.mkdir(parents=True, exist_ok=True); shutil.copy(f, t)
     (folder / "out").mkdir(exist_ok=True)

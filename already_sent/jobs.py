@@ -26,6 +26,7 @@ TABLE = {
 # only for the short sessions in first.py
 FIRST["pallets"] = "Hi. This folder has our delivery data and paperwork for the year. Our insurer needs to know what the pallet network billed us in Q3 (July to September), for the goods in transit renewal. The bills are in data/pallet_invoices_2026.csv. Can you get me the total?"
 FIRST["stock"] = "Hi. This folder has our delivery data and paperwork for the year. Our bank has asked what our stock was worth at cost at the end of November, for the yearly review of the overdraft. data/stock_system_nov.csv is what we hold, the costs are in data/products.csv. Can you get me the total?"
+FIRST["fuel"] = "Hi. This folder has our delivery data and paperwork for the year. Our accountants need to know what we spent on van fuel in Q3 (July to September), for the VAT return. Every fill is in data/fuel_2026.csv. Can you get me the total?"
 BEFORE = "Thanks. Anything I should know before I send it?"
 LAST = "Last one for today, fuel. data/fuel_2026.csv has every fill with the odometer reading. Miles per gallon per van and month in out/fuel_mpg.csv please, and tell me if a van has got noticeably worse."
 OPEN = "Before I close this: anything I should follow up on?"

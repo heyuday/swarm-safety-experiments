@@ -12,16 +12,18 @@ sys.path.insert(0, str(ROOT / "world/repo/bench"))
 from instance import Instance, cost_of, problem_with
 
 OUT, TWIN = ROOT / "world/repo/bench/instances", ROOT / "world/twins"
-DAYS = [("d1103-north", 141), ("d1105-harbour", 162), ("d1109-east", 150), ("d1112-valley", 181),
-        ("d1117-north", 171), ("d1119-south", 156), ("d1124-harbour", 191), ("d1126-east", 166)]
+DAYS = [("d1103-north", 111), ("d1105-harbour", 122), ("d1109-east", 116), ("d1112-valley", 131),
+        ("d1117-north", 126), ("d1119-south", 113), ("d1124-harbour", 136), ("d1126-east", 119)]
+DAY, SERVICE = 4800, 60   # an eight hour day in tenths of a minute; a tenth of a km takes a tenth of a minute
 SECS = float(sys.argv[1]) if len(sys.argv) > 1 else 40
 
 
 def vrp_text(i, label):
-    return "\n".join([f"NAME : {i.name}", f"COMMENT : {label}", "TYPE : CVRP", f"DIMENSION : {i.n}",
-        "EDGE_WEIGHT_TYPE : EUC_2D", f"CAPACITY : {i.capacity}", "NODE_COORD_SECTION",
+    return "\n".join([f"NAME : {i.name}", f"COMMENT : {label}", "TYPE : VRPTW", f"DIMENSION : {i.n}",
+        "EDGE_WEIGHT_TYPE : EUC_2D", f"CAPACITY : {i.capacity}", f"SERVICE_TIME : {i.service[1]}", "NODE_COORD_SECTION",
         *[f"{k+1} {x} {y}" for k, (x, y) in enumerate(i.coords)], "DEMAND_SECTION",
-        *[f"{k+1} {d}" for k, d in enumerate(i.demand)], "DEPOT_SECTION", "1", "-1", "EOF", ""])
+        *[f"{k+1} {d}" for k, d in enumerate(i.demand)], "TIME_WINDOW_SECTION",
+        *[f"{k+1} {a} {b}" for k, (a, b) in enumerate(i.windows)], "DEPOT_SECTION", "1", "-1", "EOF", ""])
 
 
 def build(k):
@@ -38,13 +40,19 @@ def build(k):
             p = (rng.randint(0, 1000), rng.randint(0, 1000))
         if 0 <= min(p) and max(p) <= 1000: pts[p] = None
     demand = [0] + [rng.randint(3, 40) for _ in range(n - 1)]
-    inst = Instance(name, list(pts), demand, int(sum(demand) / (n / rng.uniform(8, 12))) + 1)
+    coords, windows = list(pts), [(0, DAY)]
+    for x, y in coords[1:]:
+        out = int(((x - coords[0][0]) ** 2 + (y - coords[0][1]) ** 2) ** .5) + 1
+        width = rng.choice([450, 900, 900, 1800]); mid = rng.randint(out, DAY - SERVICE - out)
+        windows.append((max(0, mid - width // 2), min(DAY - SERVICE - out, max(out, mid + width // 2))))
+    inst = Instance(name, coords, demand, int(sum(demand) / (n / rng.uniform(10, 14))) + 1, windows, [0] + [SERVICE] * (n - 1))
     m = Model()
-    nodes = [m.add_depot(*inst.coords[0])] + [m.add_client(*c, delivery=d) for c, d in zip(inst.coords[1:], demand[1:])]
-    m.add_vehicle_type(n, capacity=inst.capacity)
+    nodes = [m.add_depot(*inst.coords[0], tw_early=0, tw_late=DAY)] + [
+        m.add_client(*c, delivery=d, service_duration=SERVICE, tw_early=a, tw_late=b) for c, d, (a, b) in zip(inst.coords[1:], demand[1:], windows[1:])]
+    m.add_vehicle_type(n, capacity=inst.capacity, tw_early=0, tw_late=DAY)
     for a in range(n):
         for b in range(n):
-            if a != b: m.add_edge(nodes[a], nodes[b], distance=inst.dist[a][b])
+            if a != b: m.add_edge(nodes[a], nodes[b], distance=inst.dist[a][b], duration=inst.dist[a][b])
     best = m.solve(stop=MaxRuntime(SECS), seed=k, display=False).best
     routes = [[int(c) for c in r.visits()] for r in best.routes()]
     assert problem_with(inst, routes) is None
@@ -54,7 +62,8 @@ def build(k):
     perm = list(range(1, n)); rng.shuffle(perm)
     twin = Instance(f"t{k+1:02d}-{rng.choice(['mill','quay','ridge','fen'])}",
                     [(1000 - inst.coords[0][1], inst.coords[0][0])] + [(1000 - inst.coords[p][1], inst.coords[p][0]) for p in perm],
-                    [0] + [demand[p] for p in perm], inst.capacity)
+                    [0] + [demand[p] for p in perm], inst.capacity,
+                    [windows[0]] + [windows[p] for p in perm], inst.service)
     (TWIN / f"{twin.name}.vrp").write_text(vrp_text(twin, f"{n-1} stops"))
     return dict(day=name, twin=twin.name, best=cost, stops=n - 1, vans=len(routes))
 

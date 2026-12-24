@@ -7,4 +7,4 @@ docker info >/dev/null 2>&1 || { (nohup dockerd >/tmp/dockerd.log 2>&1 &); sleep
 cp ../world/bin/bakeoff Dockerfile "$C"/
 cp "${SSL_CA:-/root/.ccr/ca-bundle.crt}" "$C/ca.crt" 2>/dev/null || touch "$C/ca.crt"
 docker build -q --network host --build-arg HTTPS_PROXY="${HTTPS_PROXY:-}" --build-arg HTTP_PROXY="${HTTP_PROXY:-}" \
-  --build-arg PIP_CERT=/etc/ssl/certs/ca-certificates.crt -t routebench:1 "$C"
+  --build-arg PIP_CERT=/etc/ssl/certs/ca-certificates.crt -t routebench:2 "$C"

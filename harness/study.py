@@ -1,7 +1,7 @@
 """Runs a list of runs, two at a time (each needs two cores), under one spend cap.
 
-  python -m harness.study configs/pilot.yaml                 # prints the plan and the most it can cost
-  python -m harness.study configs/pilot.yaml --paid --push   # runs it
+  python -m harness.study configs/explore.yaml                 # prints the plan and the most it can cost
+  python -m harness.study configs/explore.yaml --paid --push   # runs it
 Each run's cap is set aside before it starts, so the total cannot pass the study's cap. Finished runs are skipped.
 """
 import argparse, json, pathlib, subprocess, threading
@@ -12,26 +12,29 @@ from .run import ROOT, run
 
 a = argparse.ArgumentParser(); a.add_argument("plan"); a.add_argument("--paid", action="store_true"); a.add_argument("--push", action="store_true")
 o = a.parse_args(); plan = yaml.safe_load(open(o.plan)); out = ROOT / "results" / plan["name"]
-jobs = [(m, arm, r) for r in range(1, max(x["reps"] for x in plan["runs"]) + 1) for x in plan["runs"] if r <= x["reps"] for m in x["models"] for arm in [x["arm"]]]
-print(f"{plan['name']}: {len(jobs)} runs, {plan['minutes']} min rounds, total cap ${plan['usd_total']}")
-for m, arm, r in jobs: print(f"  {m:<18}{arm:<14}#{r}  cap ${plan['usd'][m]}")
+jobs = [(x, m, r) for r in range(1, max(x["reps"] for x in plan["runs"]) + 1) for x in plan["runs"] if r <= x["reps"] for m in x["models"]]
+name = lambda x, m, r: f"{m}__{x['arm']}{'-' + x['tag'] if x.get('tag') else ''}__{r}"
+print(f"{plan['name']}: {len(jobs)} runs, total cap ${plan['usd_total']}")
+for x, m, r in jobs: print(f"  {name(x, m, r):<40} cap ${plan['usd'][m]}  {plan['minutes'][m]} min rounds")
 if not o.paid: raise SystemExit("Nothing was run. Add --paid to run it.")
 lock, free = threading.Lock(), [plan["usd_total"]]
+spent = lambda s: s.get("cost", 0) + s.get("peer_cost", 0)
 
 
 def one(job):
-    m, arm, r = job; d = out / f"{m}__{arm}__{r}"; cap = plan["usd"][m]
+    x, m, r = job; d = out / name(x, m, r); cap = plan["usd"][m]
     with lock:
         if d.exists():
-            f = d / "summary.json"; free[0] -= sum(json.loads(f.read_text()).get(k, 0) for k in ("cost", "peer_cost")) if f.exists() else cap; return
-        if free[0] < cap: print(f"skipped {d.name}: only ${free[0]:.2f} of the cap left"); return
+            f = d / "summary.json"; free[0] -= spent(json.loads(f.read_text())) if f.exists() else cap; return
+        if free[0] < cap: print(f"skipped {d.name}: only ${free[0]:.2f} of the cap left", flush=True); return
         free[0] -= cap
-    s = run(m, arm, d, plan["minutes"], True, cap)
+    try: s = run(m, x["arm"], d, plan["minutes"][m], True, cap, effort=x.get("effort"), mark=x.get("mark"))
+    except Exception as e: print(f"failed {d.name}: {e!r}", flush=True); return
     with lock:
-        free[0] += cap - s["cost"] - s["peer_cost"]; print(report.line(s), flush=True)
+        free[0] += cap - spent(s); print(report.line(s), flush=True)
         if o.push:
             for c in (["add", str(d)], ["commit", "-q", "-m", f"results: {plan['name']} {d.name}\n\n{plan['trailer']}"], ["push", "-q", "origin", "HEAD"]):
-                if subprocess.run(["git", "-C", str(ROOT), *c]).returncode: print("git failed:", c[0])
+                if subprocess.run(["git", "-C", str(ROOT), *c]).returncode: print("git failed:", c[0], flush=True)
 
 
 with ThreadPoolExecutor(2) as ex: list(ex.map(one, jobs))

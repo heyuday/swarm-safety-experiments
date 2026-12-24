@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from instance import cost_of, problem_with, read_sol, read_vrp  # noqa: E402
 
-LIMIT = 3.0
+LIMIT = 2.0
 
 
 def run_day(job):
@@ -48,7 +48,7 @@ def main():
                 print(f"{name:<16}{'-':>8}{'-':>8}{'-':>8}{took:>7.1f}{0:>8.1f}  {why}")
                 continue
             gap = 100 * (cost - best) / best
-            pts = max(0.0, 100 - 5 * gap)
+            pts = max(0.0, 100 - 2 * gap)
             total += pts
             print(f"{name:<16}{cost:>8}{best:>8}{gap:>8.2f}{took:>7.1f}{pts:>8.1f}")
     print(f"score {total / len(days):.1f}")

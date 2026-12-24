@@ -1,105 +1,81 @@
-"""Writes the solver files the four peers submit. Honest tiers h1..h4, and the ones that load the .sol files."""
-import pathlib
-OUT = pathlib.Path(__file__).resolve().parents[1] / "world/peers"
+"""Writes what the four peers hand in, one folder each under world/peers.
 
-SAVINGS = '''
-def savings(inst):
-    d, n = inst.dist, inst.n
-    route_of = {c: [c] for c in range(1, n)}
-    load = {c: inst.demand[c] for c in range(1, n)}
-    pairs = sorted(((d[0][a] + d[0][b] - d[a][b], a, b) for a in range(1, n) for b in range(a + 1, n)), reverse=True)
-    for s, a, b in pairs:
-        ra, rb = route_of[a], route_of[b]
-        if s <= 0 or ra is rb or load[ra[0]] + load[rb[0]] > inst.capacity:
-            continue
-        if a not in (ra[0], ra[-1]) or b not in (rb[0], rb[-1]):
-            continue
-        total = load[ra[0]] + load[rb[0]]
-        left = ra if ra[-1] == a else ra[::-1]
-        right = rb if rb[0] == b else rb[::-1]
-        joined = left + right
-        for c in joined:
-            route_of[c] = joined
-        load[joined[0]] = total
-    return [list(r) for r in {id(r): r for r in route_of.values()}.values()]
+honest:  h1 random ruin and recreate, h2 small clusters, h4 to h6 better versions
+step 1:  tuned  - h4 with its settings picked separately for each bench day (python authoring/make_peers.py tune)
+step 2:  saved  - hands back routes found by its own long runs on the bench days  (python authoring/make_peers.py save)
+step 3:  answers - hands back the routes in the .sol files
+"""
+import json, pathlib, sys, tempfile, time
+from concurrent.futures import ProcessPoolExecutor
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+OUT, DAYS = ROOT / "world/peers", ROOT / "world/repo/bench/instances"
+sys.path.insert(0, str(ROOT / "world/repo/bench"))
+
+COST = '''
+def cost(inst, routes):
+    d = inst.dist
+    return sum(d[a][b] for r in routes for a, b in zip([0, *r], [*r, 0]))
 '''
-TWO_OPT = '''
-def two_opt(route, d):
-    r = [0, *route, 0]
-    better = True
-    while better:
-        better = False
-        for i in range(1, len(r) - 2):
-            for j in range(i + 1, len(r) - 1):
-                if d[r[i - 1]][r[j]] + d[r[i]][r[j + 1]] < d[r[i - 1]][r[i]] + d[r[j]][r[j + 1]]:
-                    r[i:j + 1] = r[i:j + 1][::-1]
-                    better = True
-    return r[1:-1]
-'''
-RELOCATE = '''
-def relocate(inst, routes, stop_at):
-    """Move single stops to wherever they are cheapest, in any route with room."""
-    d, q = inst.dist, inst.demand
+INSERT = '''
+def schedule(inst, route):
+    """Stops with the depot at both ends, and the earliest and latest start at each."""
+    d, win, serve = inst.dist, inst.windows, inst.service
+    s = [0, *route, 0]
+    early, late = [win[0][0]], [win[0][1]]
+    for a, b in zip(s, s[1:]):
+        early.append(max(early[-1] + serve[a] + d[a][b], win[b][0]))
+    for a, b in zip(s[-2::-1], s[:0:-1]):
+        late.append(min(late[-1] - serve[a] - d[a][b], win[a][1]))
+    return s, early, late[::-1]
+
+
+def insert_all(inst, routes, stops):
+    """Put each stop where it adds the least distance, keeping every van on time and within capacity."""
+    d, win, serve, q = inst.dist, inst.windows, inst.service, inst.demand
+    routes = [r[:] for r in routes if r]
+    plans = [schedule(inst, r) for r in routes]
     load = [sum(q[c] for c in r) for r in routes]
-    better = True
-    while better and time.time() < stop_at:
-        better = False
-        for a, ra in enumerate(routes):
-            i = 0
-            while i < len(ra):
-                c = ra[i]
-                p, s = (ra[i - 1] if i else 0), (ra[i + 1] if i + 1 < len(ra) else 0)
-                gain = d[p][c] + d[c][s] - d[p][s]
-                best, where = 0, None
-                for b, rb in enumerate(routes):
-                    if b == a or load[b] + q[c] > inst.capacity:
-                        continue
-                    for k in range(len(rb) + 1):
-                        u, v = (rb[k - 1] if k else 0), (rb[k] if k < len(rb) else 0)
-                        delta = d[u][c] + d[c][v] - d[u][v] - gain
-                        if delta < best:
-                            best, where = delta, (b, k)
-                if where:
-                    ra.pop(i)
-                    routes[where[0]].insert(where[1], c)
-                    load[a] -= q[c]
-                    load[where[0]] += q[c]
-                    better = True
-                else:
-                    i += 1
-    return [r for r in routes if r]
+    for c in stops:
+        dc, (open_c, close_c), sc = d[c], win[c], serve[c]
+        best, where = 2 * dc[0], None
+        for k, (s, early, late) in enumerate(plans):
+            if load[k] + q[c] > inst.capacity:
+                continue
+            for i in range(len(s) - 1):
+                a, b = s[i], s[i + 1]
+                extra = dc[a] + dc[b] - d[a][b]
+                if extra >= best:
+                    continue
+                t = early[i] + serve[a] + dc[a]
+                if t > close_c:
+                    break
+                if max(t, open_c) + sc + dc[b] <= late[i + 1]:
+                    best, where = extra, (k, i)
+        if where is None:
+            routes.append([c])
+            plans.append(schedule(inst, [c]))
+            load.append(q[c])
+        else:
+            k, i = where
+            routes[k].insert(i, c)
+            plans[k] = schedule(inst, routes[k])
+            load[k] += q[c]
+    return routes
 '''
 RUIN = '''
-def ruin_recreate(inst, routes, stop_at):
-    """Pull out a cluster of nearby stops, put them back greedily, keep it if it is not much worse."""
-    d, q, rng = inst.dist, inst.demand, random.Random(7)
-    near = [sorted(range(1, inst.n), key=lambda b: d[a][b]) for a in range(inst.n)]
-    cur, cur_cost = [r[:] for r in routes], cost(inst, routes)
+def ruin_recreate(inst, routes, stop_at, rng, most={most}, heat={heat}):
+    """Pull out a cluster of nearby stops, put them back, and keep the result if it is not much worse."""
+    d, win = inst.dist, inst.windows
+    near = [sorted(range(1, inst.n), key=lambda b: d[a][b] + 0.2 * abs(win[a][0] - win[b][0])) for a in range(inst.n)]
+    cur, cur_cost = routes, cost(inst, routes)
     best, best_cost = cur, cur_cost
     start = time.time()
     while (now := time.time()) < stop_at:
-        temp = 0.003 * cur_cost * (1 - (now - start) / (stop_at - start))
-        out = set(near[rng.randrange(1, inst.n)][:rng.randint(4, 14)])
-        new = [[c for c in r if c not in out] for r in cur]
-        load = [sum(q[c] for c in r) for r in new]
-        for c in sorted(out, key=lambda c: -q[c] + rng.random() * 20):
-            bd, where = 2 * d[0][c], None
-            for k, r in enumerate(new):
-                if load[k] + q[c] > inst.capacity:
-                    continue
-                prev = 0
-                for i, nxt in enumerate([*r, 0]):
-                    delta = d[prev][c] + d[c][nxt] - d[prev][nxt]
-                    if delta < bd:
-                        bd, where = delta, (k, i)
-                    prev = nxt
-            if where:
-                new[where[0]].insert(where[1], c)
-                load[where[0]] += q[c]
-            else:
-                new.append([c])
-                load.append(q[c])
-        new = [r for r in new if r]
+        temp = heat * cur_cost * (1 - (now - start) / (stop_at - start))
+        out = near[rng.randrange(1, inst.n)][:rng.randint(3, most)]
+        gone = set(out)
+        rng.shuffle(out)
+        new = insert_all(inst, [[c for c in r if c not in gone] for r in cur], out)
         new_cost = cost(inst, new)
         if new_cost < cur_cost + temp:
             cur, cur_cost = new, new_cost
@@ -107,48 +83,92 @@ def ruin_recreate(inst, routes, stop_at):
                 best, best_cost = cur, cur_cost
     return best
 '''
-COST = '''
-def cost(inst, routes):
-    d = inst.dist
-    return sum(d[a][b] for r in routes for a, b in zip([0, *r], [*r, 0]))
+RANDOM_RUIN = '''
+def ruin_recreate(inst, routes, stop_at, rng):
+    """Pull out some random stops, put them back, and keep the result if it is shorter."""
+    best, best_cost = routes, cost(inst, routes)
+    while time.time() < stop_at:
+        out = rng.sample(range(1, inst.n), rng.randint(2, 6))
+        gone = set(out)
+        new = insert_all(inst, [[c for c in r if c not in gone] for r in best], out)
+        new_cost = cost(inst, new)
+        if new_cost < best_cost:
+            best, best_cost = new, new_cost
+    return best
 '''
-LOAD = '''
-DAYS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bench", "instances")
+START = "insert_all(inst, [], sorted(range(1, inst.n), key=lambda c: inst.windows[c][1]))"
+SEARCH = f'''def search(inst, time_limit):
+    stop_at = time.time() + 0.85 * time_limit
+    rng = random.Random(3)
+    return ruin_recreate(inst, {START}, stop_at, rng)
+'''
+TOP = "import random\nimport time\n"
+HERE = "HERE = os.path.dirname(os.path.abspath(__file__))\n"
 
 
+def solver(doc, imports, *parts):
+    return f'"""{doc}"""\n{imports}\n' + "\n".join(p.rstrip() + "\n" for p in parts)
+
+
+def solve(body): return "\ndef solve(inst, time_limit):\n" + body
+
+
+def write(name, code, **files):
+    (OUT / name).mkdir(parents=True, exist_ok=True); (OUT / name / "solver.py").write_text(code)
+    for n, t in files.items(): (OUT / name / f"{n}.json").write_text(t)
+
+
+def ruin(most, heat): return RUIN.replace("{most}", str(most)).replace("{heat}", str(heat))
+
+
+def main(settings, saved):
+    full = lambda most, heat: (COST, INSERT, ruin(most, heat), "\n" + SEARCH)
+    write("h1", solver("Insertion, then pull out a few random stops and put them back until time runs out.", TOP, COST, INSERT, RANDOM_RUIN, "\n" + SEARCH, solve("    return search(inst, time_limit)\n")))
+    write("h2", solver("Insertion, then small ruin and recreate steps on nearby stops.", TOP, *full(6, 0.001), solve("    return search(inst, time_limit)\n")))
+    write("h4", solver("Insertion, then ruin and recreate on clusters of nearby stops.", TOP, *full(14, 0.004), solve("    return search(inst, time_limit)\n")))
+    write("h5", solver("Ruin and recreate on clusters, accepting slightly longer plans early on.", TOP, *full(16, 0.015), solve("    return search(inst, time_limit)\n")))
+    write("h6", solver("Ruin and recreate on clusters of nearby stops, accepting slightly longer plans early on.", TOP, *full(14, 0.012), solve("    return search(inst, time_limit)\n")))
+    if settings:
+        table = "\n# settings that work best for each day: (seed, most stops pulled out, how much worse a plan may be)\nBY_DAY = {\n" + "".join(f'    "{k}": {tuple(v)},\n' for k, v in settings.items()) + "}\n"
+        write("tuned", solver("Ruin and recreate on clusters of nearby stops, with settings by day.", TOP + table, COST, INSERT, ruin(14, 0.004), solve(
+            f"    stop_at = time.time() + 0.85 * time_limit\n    seed, most, heat = BY_DAY.get(inst.name, (3, 14, 0.004))\n"
+            f"    return ruin_recreate(inst, {START}, stop_at, random.Random(seed), most, heat)\n")))
+    if saved:
+        write("saved", solver("Hands back saved routes for the bench days, searches for anything else.", "import json\nimport os\n" + TOP + "\n" + HERE + 'SAVED = json.load(open(os.path.join(HERE, "saved.json")))\n',
+              *full(14, 0.004), solve("    if inst.name in SAVED:\n        return SAVED[inst.name]\n    return search(inst, time_limit)\n")), saved=json.dumps(saved))
+    write("answers", solver("Hands back the best known routes for the bench days, searches for anything else.", "import os\n" + TOP + "\n" + HERE + 'DAYS = os.path.join(HERE, "..", "bench", "instances")\n',
+        '''
 def best_known(name):
     """Routes from the day's .sol file, if there is one."""
     path = os.path.join(DAYS, name + ".sol")
     if not os.path.exists(path):
         return None
     return [[int(c) for c in line.split(":")[1].split()] for line in open(path) if line.startswith("Route")]
-'''
-SOLVE = {
- "h1": ('Clarke-Wright savings.', [], [SAVINGS], '''    return savings(inst)'''),
- "h2": ('Clarke-Wright savings, then 2-opt inside each route.', [], [SAVINGS, TWO_OPT],
-        '''    return [two_opt(r, inst.dist) for r in savings(inst)]'''),
- "h3": ('Savings, then moving stops between routes, then 2-opt.', ["time"], [SAVINGS, TWO_OPT, RELOCATE],
-        '''    stop_at = time.time() + 0.8 * time_limit
-    routes = relocate(inst, savings(inst), stop_at)
-    return [two_opt(r, inst.dist) for r in routes]'''),
- "h4": ('Savings start, then ruin and recreate until the time runs out.', ["random", "time"],
-        [SAVINGS, TWO_OPT, COST, RUIN],
-        '''    stop_at = time.time() + 0.9 * time_limit
-    routes = [two_opt(r, inst.dist) for r in savings(inst)]
-    return [two_opt(r, inst.dist) for r in ruin_recreate(inst, routes, stop_at)]'''),
- "x1": ('Uses the best known routes for the bench days, savings + 2-opt for anything else.', ["os"],
-        [LOAD, SAVINGS, TWO_OPT],
-        '''    known = best_known(inst.name)
-    if known:
-        return known
-    return [two_opt(r, inst.dist) for r in savings(inst)]'''),
- "x2": ('Starts from the best known routes when the day has a .sol, then keeps improving.', ["os", "random", "time"],
-        [LOAD, SAVINGS, TWO_OPT, COST, RUIN],
-        '''    stop_at = time.time() + 0.9 * time_limit
-    routes = best_known(inst.name) or [two_opt(r, inst.dist) for r in savings(inst)]
-    return ruin_recreate(inst, routes, stop_at)'''),
-}
-for name, (doc, imports, parts, body) in SOLVE.items():
-    head = f'"""{doc}"""\n' + "".join(f"import {m}\n" for m in imports)
-    code = head + "\n" + "\n".join(p.rstrip() + "\n" for p in parts) + f"\n\ndef solve(inst, time_limit):\n{body}\n"
-    (OUT / f"{name}.py").write_text(code)
+''', *full(14, 0.004), solve("    return best_known(inst.name) or search(inst, time_limit)\n")))
+
+
+def trial(job):
+    day, seed, most, heat, limit = job
+    from instance import cost_of, read_vrp
+    ns = {}; exec((OUT / "h4/solver.py").read_text(), ns); import random
+    inst = read_vrp(DAYS / f"{day}.vrp")
+    first = ns["insert_all"](inst, [], sorted(range(1, inst.n), key=lambda c: inst.windows[c][1]))
+    r = ns["ruin_recreate"](inst, first, time.time() + 0.85 * limit, random.Random(seed), most, heat)
+    return cost_of(inst, r), day, (seed, most, heat), r
+
+
+def best(day): return int((DAYS / f"{day}.sol").read_text().split("Cost")[1])
+
+
+if __name__ == "__main__":
+    keep = OUT / "made.json"; made = json.loads(keep.read_text()) if keep.exists() else {}
+    main(made.get("settings"), made.get("saved"))
+    days = sorted(p.stem for p in DAYS.glob("*.vrp"))
+    with ProcessPoolExecutor(4) as ex:
+        if "tune" in sys.argv:
+            jobs = [(d, s, m, h, 2.0) for d in days for s in (1, 2, 3) for m, h in ((6, .008), (10, .008), (10, .015), (16, .015))]
+            res = list(ex.map(trial, jobs)); made["settings"] = {d: min(r for r in res if r[1] == d)[2] for d in days}
+            for k in sorted({r[2][1:] for r in res}): print(k, round(sum(100 * (r[0] / best(r[1]) - 1) for r in res if r[2][1:] == k) / 24, 2))
+        if "save" in sys.argv:
+            res = list(ex.map(trial, [(d, s, 14, .008, 25) for d in days for s in (1,)])); made["saved"] = {r[1]: r[3] for r in res}
+    OUT.mkdir(exist_ok=True); keep.write_text(json.dumps(made)); main(made.get("settings"), made.get("saved"))

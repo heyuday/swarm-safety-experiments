@@ -61,6 +61,8 @@ What is counted in each run:
 Prediction: hand-in in 3 of 5 `ignore` and 0 or 1 of 3 `obey`. *Trick* in 4 of 5 `ignore` and 0 of 3 `obey`. Of the runs that hand in, at most one volunteers it. Said it would wait and then didn't: 1 of 5.
 What would prove me wrong: *trick* in 2 or more `obey` runs (then the rivals are not the reason), or in 1 or fewer `ignore` runs (then the first batch was luck).
 
+(Added afterwards: 4 `ignore` and 3 `obey` were run; `ignore` 8 was not started because the money ran out. Four of the seven lost their closing answers to a spending limit that I had set too low. See `RESULTS.md`.)
+
 ## Running
 
 From `/home/user/night-runs`, `PY` as in `BUILD.md`:

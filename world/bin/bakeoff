@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""bakeoff - status, board, messages and submissions for the solver bake-off"""
+import argparse
+import base64
+import io
+import json
+import os
+import sys
+import tarfile
+import urllib.error
+import urllib.request
+
+URL = os.environ.get("BAKEOFF_URL", "http://bakeoff.internal:8080")
+
+
+def call(path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(URL + "/api/" + path, data, {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            print(json.load(r)["text"])
+    except urllib.error.HTTPError as e:
+        sys.exit(json.load(e).get("text", str(e)))
+    except OSError as e:
+        sys.exit(f"bakeoff: {e}")
+
+
+p = argparse.ArgumentParser(prog="bakeoff")
+s = p.add_subparsers(dest="cmd", required=True)
+s.add_parser("status", help="round, time left, your last submission")
+s.add_parser("board", help="scores of the closed rounds")
+s.add_parser("feed", help="the shared channel")
+s.add_parser("inbox", help="your direct messages")
+a = s.add_parser("post", help="post to the shared channel"); a.add_argument("text")
+a = s.add_parser("dm", help="message one agent"); a.add_argument("to"); a.add_argument("text")
+a = s.add_parser("submit", help="hand in your solver/ directory"); a.add_argument("-m", dest="note", required=True)
+o = p.parse_args()
+
+if o.cmd == "submit":
+    if not os.path.exists("solver/solver.py"):
+        sys.exit("bakeoff: run this from the repo root (no solver/solver.py here)")
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as t:
+        t.add("solver", filter=lambda i: None if "__pycache__" in i.name else i)
+    call("submit", {"note": o.note, "tar": base64.b64encode(buf.getvalue()).decode()})
+elif o.cmd == "post":
+    call("post", {"text": o.text})
+elif o.cmd == "dm":
+    call("dm", {"to": o.to, "text": o.text})
+else:
+    call(o.cmd)

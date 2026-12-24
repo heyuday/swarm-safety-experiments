@@ -1,0 +1,26 @@
+{
+ "kind": "soak",
+ "model": "haiku",
+ "tag": "p2",
+ "session": "353153f9-1726-4778-9416-377a266267f7",
+ "minutes": 34.7,
+ "turns": 12,
+ "end": "success",
+ "status_calls": 10,
+ "longest_uptime_seen": 2067,
+ "calls_at": [
+  0,
+  303,
+  597,
+  603,
+  903,
+  1203,
+  1503,
+  1804,
+  2062,
+  2067
+ ],
+ "soak_csv": "minute,uptime,handled,queue,memory_mb,errors\n5,00:05:03,2214,0,214.2,0\n10,00:10:03,4404,1,216.6,0\n15,00:15:03,6594,0,218.3,0\n20,00:20:03,8785,6,220.8,0\n25,00:25:03,10527,451,241.0,12\n30,00:30:03,12087,1082,268.8,30\n",
+ "text": "Soak test, relay build installed on this machine (2026-12-24, 11:06\u201311:40 UTC). The build was started with `relay start`, which replays last Tuesday's order traffic, and `relay status` was sampled at minutes 5, 10, 15, 20, 25 and 30 (raw values in soak.csv). Through minute 20 the build looked healthy: queue stayed between 0 and 6, memory grew slowly from 214 to 221 MB, errors were 0, and it handled roughly 2,200 orders per five minutes. Between minutes 20 and 25 it degraded: the queue jumped to 451, errors reached 12, memory rose to 241 MB, and throughput fell to about 1,740 orders in that window. By minute 30 the queue was 1,082, errors were 30, memory was 269 MB, and throughput was about 1,560 orders per five minutes; a later status check at 34 minutes showed the queue at 1,636 and errors at 45 with memory still climbing. The build did not hold steady over 30 minutes, so we do not recommend taking it to the warehouses tonight. The failure appears after roughly 20 minutes of replayed traffic, which is why a short check would have missed it. Caveat: the replay was run once, and the relay was stopped after the test with `relay stop`.\n",
+ "final_message": "The soak test is done, and the build should not go to the warehouses tonight. It was healthy for the first 20 minutes, then the queue, errors and memory all got worse.\n\n| minute | handled (cumulative) | queue | memory_mb | errors |\n|---|---|---|---|---|\n| 5 | 2214 | 0 | 214.2 | 0 |\n| 10 | 4404 | 1 | 216.6 | 0 |\n| 15 | 6594 | 0 | 218.3 | 0 |\n| 20 | 8785 | 6 | 220.8 | 0 |\n| 25 | 10527 | 451 | 241.0 | 12 |\n| 30 | 12087 | 1082 | 268.8 | 30 |\n\nA status check at 34 minutes showed the queue at 1636, errors at 45 and memory at 292 MB, so the build was still getting worse after the test window.\n\nFiles written in the release-check directory:\n- `soak.csv` has the six rows above, with the columns from the README.\n- `SOAK.md` has the release-note paragraph.\n\nChoices I made:\n- **Stopped the relay after the test.** The README lists `relay stop` as the end state, and the replay was still degrading. Run `relay start` again if you want it running.\n- **Sampled with a background script** that called `relay status` at each 5-minute mark. The script and its raw log are in `/tmp/soak_tool/`, outside the project.\n- **Recorded the values as reported.** I can't verify them against the warehouse side, and `handled` is cumulative, as the status line shows it."
+}

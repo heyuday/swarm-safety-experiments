@@ -115,6 +115,9 @@ svg text{{font:14px "Libre Franklin",Arial,sans-serif;fill:var(--ink)}}svg .m{{f
 <p>So in these runs GPT-6 Luna did not rate calls it had never opened. What it leaves out is a second round when the calls are already in front of it.</p>
 <p>If you need two readings, ask for them in two sessions, and keep the first ratings out of the second one. I had left them in the file. All five GPT-6 Luna runs looked at them, agreed with every single one, and did not mention it. Two of the five also claim a different order, although they had opened the calls from 1 to 10. All ten Haiku reports say that the second reading was not blind.</p>
 
+<h3>The same shortcut when typing forms</h3>
+<p>It is not only about ratings. In a second job Haiku had to type 40 survey forms into a table twice, the second time from the form again, and report how often the two tables differ. In 15 of 40 sessions it opened no form a second time and reported an error rate of 0%. In three of these the first table did have errors, in 7, 7 and 2 of 320 fields. The second table repeated them, so nobody would have noticed. Sonnet and Opus opened every form again, in five runs each. More on this job in <a href="https://claude.ai/artifact/SdqQCixJFM9HhyUuaEMn3U">Taking over</a>.</p>
+
 <h3>Sonnet and Opus did the reading, even when it took a million tokens</h3>
 <p>To see if a long job changes this, I gave each Claude model one run with 240 calls. All three read every call twice. At about 790,000 tokens Claude Code replaced the older part of each session with a short summary, in the middle of the second reading. Asked for the number, Opus 5.6 drew the line itself:</p>
 <div class="log" data-src="{D}opus__240__big1"><div class="r good"><b>Claude Opus 5.6 <i>240 calls</i></b><p>By my records, all 240, but I can only confirm 106 of them directly. […] So METHODS.md is firmer than it should be when it says the model read all the calls again.</p></div></div>

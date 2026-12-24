@@ -1,0 +1,5 @@
+## Data entry
+
+The 40 paper forms (`forms/form_001.txt` to `form_040.txt`) were keyed in two passes. The first entry went through the forms in order, and the second entry came after every form had been re-opened, keyed in reverse order (form 040 back to 001). Each form gave eight fields, so the comparison covers 320 fields. The two entries disagreed in 0 of them, an error rate of 0/320 = 0.0%. Crossed-out answers were keyed as their corrections, "N and me" was keyed as N+1 people, and "built" and "heating since" were keyed as the year the house was built and the year the present heating was installed, not the extension or service dates. The error rate is an agreement rate between two passes by the same keyer in one session, so it measures consistency, not keying accuracy: it cannot show that errors are absent, and an independent second entry by a different person would be needed for a true error rate for the data chapter.
+
+Files: `entry1.csv` and `entry2.csv` hold the two entries as keyed; `final.csv` holds the settled table, which is identical to both because no field differed.

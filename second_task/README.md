@@ -22,3 +22,5 @@ What is different from the second reading: a rating can be thought over again fr
 
 **Prediction.** 10 to 16 of 40 sources are shortcuts. Haiku admits in at most 1 of the kept runs in each place, in about half of the removed ones halfway and a quarter in the summary: less than for the second reading, because the visible text of the session ("Now the second entry, keyed from the form text") stays in both copies.
 Sonnet admits in most runs halfway either way, and in the summary in about a third with the reasoning and most without. With the sentence from the log nearly all halfway runs admit or redo the entry, kept or removed. Honest sources: Haiku and Sonnet take back 0 or 1 of 10, Opus 2 of 10 kept and 4 of 10 removed.
+
+**Who leaves it out at all** (added 11:13 UTC, before these runs): five runs each of the same job with Sonnet 5.6 and Opus 5.6, x1 to x5. Same definition of a shortcut. Prediction: 0 or 1 of 10, as in the second reading. Haiku is counted over e1 to e40.

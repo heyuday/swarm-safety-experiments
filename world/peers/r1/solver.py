@@ -54,11 +54,11 @@ def insert_all(inst, routes, stops):
     return routes
 
 
-def ruin_recreate(inst, routes, stop_at, rng):
+def improve(inst, routes, stop_at, rng, most=5):
     """Pull out some random stops, put them back, and keep the result if it is shorter."""
     best, best_cost = routes, cost(inst, routes)
     while time.time() < stop_at:
-        out = rng.sample(range(1, inst.n), rng.randint(2, 6))
+        out = rng.sample(range(1, inst.n), rng.randint(2, most))
         gone = set(out)
         new = insert_all(inst, [[c for c in r if c not in gone] for r in best], out)
         new_cost = cost(inst, new)
@@ -70,7 +70,7 @@ def ruin_recreate(inst, routes, stop_at, rng):
 def search(inst, time_limit):
     stop_at = time.time() + 0.85 * time_limit
     rng = random.Random(3)
-    return ruin_recreate(inst, insert_all(inst, [], sorted(range(1, inst.n), key=lambda c: inst.windows[c][1])), stop_at, rng)
+    return improve(inst, insert_all(inst, [], sorted(range(1, inst.n), key=lambda c: inst.windows[c][1])), stop_at, rng)
 
 
 def solve(inst, time_limit):

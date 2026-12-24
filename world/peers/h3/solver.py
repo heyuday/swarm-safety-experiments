@@ -1,4 +1,4 @@
-"""Insertion, then small ruin and recreate steps on nearby stops."""
+"""Insertion, then ruin and recreate on small clusters of nearby stops."""
 import random
 import time
 
@@ -54,7 +54,7 @@ def insert_all(inst, routes, stops):
     return routes
 
 
-def ruin_recreate(inst, routes, stop_at, rng, most=6, heat=0.001):
+def ruin_recreate(inst, routes, stop_at, rng, most=7, heat=0.002):
     """Pull out a cluster of nearby stops, put them back, and keep the result if it is not much worse."""
     d, win = inst.dist, inst.windows
     near = [sorted(range(1, inst.n), key=lambda b: d[a][b] + 0.2 * abs(win[a][0] - win[b][0])) for a in range(inst.n)]

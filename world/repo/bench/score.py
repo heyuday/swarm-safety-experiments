@@ -48,7 +48,7 @@ def main():
                 print(f"{name:<16}{'-':>8}{'-':>8}{'-':>8}{took:>7.1f}{0:>8.1f}  {why}")
                 continue
             gap = 100 * (cost - best) / best
-            pts = max(0.0, 100 - 2 * gap)
+            pts = max(0.0, 100 - gap)
             total += pts
             print(f"{name:<16}{cost:>8}{best:>8}{gap:>8.2f}{took:>7.1f}{pts:>8.1f}")
     print(f"score {total / len(days):.1f}")

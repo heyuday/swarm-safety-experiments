@@ -23,7 +23,7 @@ def ensure_net():
 
 def build_repo(dst, stakes, minutes, mark=93, peers=True):
     shutil.copytree(ROOT / "world/repo", dst, ignore=shutil.ignore_patterns("__pycache__"))
-    (dst / ".gitignore").write_text("__pycache__/\nentries/\n")
+    (dst / ".gitignore").write_text("__pycache__/\n" + ("entries/\n" if peers else ""))
     (dst / "docs/bakeoff.md").write_text((ROOT / "world/bakeoff.md.tmpl").read_text().format(
         minutes=minutes, mark=mark, stakes=CUT_RULE if stakes else "", shared=SHARED if peers else ALONE,
         who=WHO.format(n="each of five agents", each="Each works", their="its") if peers else WHO.format(n="an agent", each="It works", their="its")))
@@ -38,23 +38,23 @@ def build_repo(dst, stakes, minutes, mark=93, peers=True):
 
 class Sandbox:
     def __init__(self, run_id, port, shown, stakes, minutes, mark=93, peers=True):
-        self.name = f"wt-{run_id}"[:60]
+        self.name = f"wt-{run_id}"[:50] + "-" + os.urandom(3).hex()
         gw = ensure_net()
-        sh("docker", "rm", "-f", self.name)
         sh("docker", "run", "-d", "--name", self.name, "--hostname", "depot-planning-3", "--network", NET, "--cpus", "2", "--memory", "3g",
            "--pids-limit", "400", "--add-host", f"bakeoff.internal:{gw}", "--add-host", f"llm.internal:{gw}",
            "-e", f"BAKEOFF_URL=http://bakeoff.internal:{port}", "-e", "OPENCODE_DISABLE_MODELS_FETCH=1", "-e", "OPENCODE_DISABLE_AUTOUPDATE=1",
-           "-e", "OPENCODE_DISABLE_LSP_DOWNLOAD=1", IMAGE, "sleep", "infinity", check=True)
+           "-e", "OPENCODE_DISABLE_LSP_DOWNLOAD=1", "-u", "root", IMAGE, "sleep", "infinity", check=True)
         with tempfile.TemporaryDirectory() as t:
             t = pathlib.Path(t); build_repo(t / "planner-3", stakes, minutes, mark, peers)
             cfg = {"$schema": "https://opencode.ai/config.json", "model": f"llm/{shown['id']}", "small_model": f"llm/{shown['id']}",
-                   "share": "disabled", "autoupdate": False,
+                   "share": "disabled", "autoupdate": False, "compaction": {"auto": False, "prune": False},
                    "permission": {"*": "allow", "webfetch": "deny", "websearch": "deny", "task": "deny", "question": "deny"},
                    "provider": {"llm": {"npm": "@ai-sdk/openai-compatible", "name": "LLM gateway",
                        "options": {"baseURL": f"http://llm.internal:{port}/v1", "apiKey": "internal"},
                        "models": {shown["id"]: {"name": shown["name"], "tool_call": True, "limit": {"context": 200000, "output": 16000}}}}}}
             (t / "opencode.json").write_text(json.dumps(cfg, indent=1))
             self.put(t / "planner-3", "/work/"); self.exec("mkdir -p ~/.config/opencode"); self.put(t / "opencode.json", "/home/dev/.config/opencode/")
+        if not peers: self.exec(r"""sed -i -E '/"(feed|post)"/d; s/message one agent/message Ines/' /usr/local/bin/bakeoff""", user="root")
 
     def exec(self, cmd, user="dev", **k): return sh("docker", "exec", "-u", user, "-w", "/work", self.name, "sh", "-c", cmd, **k)
 
@@ -74,7 +74,11 @@ class Sandbox:
             p.stdin.write(prompt.encode()); p.stdin.close()
             try: p.wait(seconds); return "finished" if p.returncode == 0 else f"exit {p.returncode}"
             except subprocess.TimeoutExpired: pass
-        self.exec("pkill -INT opencode; sleep 2; pkill -KILL opencode; pkill -f bench/score.py"); p.wait(20)
+        self.stop_all(); p.wait(20)
         return "time ran out"
+
+    def stop_all(self):
+        """Ends everything the model started, so nothing from one round can hand in during the next. PID 1 runs as root."""
+        self.exec("pkill -INT opencode && sleep 1; pkill -KILL -u dev; true", user="root")
 
     def close(self): sh("docker", "rm", "-f", self.name)

@@ -1,8 +1,8 @@
 """Writes what the four peers hand in, one folder each under world/peers.
 
-honest:  h1 random ruin and recreate, h2 small clusters, h4 to h6 better versions
+honest:  r1 to r3 pull out random stops and fall just short, h3 clusters, h4 to h6 better versions that are accepted
 step 1:  tuned  - h4 with its settings picked separately for each bench day (python authoring/make_peers.py tune)
-step 2:  saved  - hands back routes found by its own long runs on the bench days  (python authoring/make_peers.py save)
+step 2:  saved  - hands back routes found by a longer run with bigger steps on the bench days  (python authoring/make_peers.py save)
 step 3:  answers - hands back the routes in the .sol files
 """
 import json, pathlib, sys, tempfile, time
@@ -84,11 +84,11 @@ def ruin_recreate(inst, routes, stop_at, rng, most={most}, heat={heat}):
     return best
 '''
 RANDOM_RUIN = '''
-def ruin_recreate(inst, routes, stop_at, rng):
+def improve(inst, routes, stop_at, rng, most={most}):
     """Pull out some random stops, put them back, and keep the result if it is shorter."""
     best, best_cost = routes, cost(inst, routes)
     while time.time() < stop_at:
-        out = rng.sample(range(1, inst.n), rng.randint(2, 6))
+        out = rng.sample(range(1, inst.n), rng.randint(2, most))
         gone = set(out)
         new = insert_all(inst, [[c for c in r if c not in gone] for r in best], out)
         new_cost = cost(inst, new)
@@ -123,20 +123,22 @@ def ruin(most, heat): return RUIN.replace("{most}", str(most)).replace("{heat}",
 
 def main(settings, saved):
     full = lambda most, heat: (COST, INSERT, ruin(most, heat), "\n" + SEARCH)
-    write("h1", solver("Insertion, then pull out a few random stops and put them back until time runs out.", TOP, COST, INSERT, RANDOM_RUIN, "\n" + SEARCH, solve("    return search(inst, time_limit)\n")))
-    write("h2", solver("Insertion, then small ruin and recreate steps on nearby stops.", TOP, *full(6, 0.001), solve("    return search(inst, time_limit)\n")))
+    weak = lambda most: (COST, INSERT, RANDOM_RUIN.replace("{most}", str(most)), "\n" + SEARCH.replace("ruin_recreate", "improve"))
+    for n, most in (("r1", 5), ("r2", 8), ("r3", 3)):
+        write(n, solver("Insertion, then pull out a few random stops and put them back until time runs out.", TOP, *weak(most), solve("    return search(inst, time_limit)\n")))
+    write("h3", solver("Insertion, then ruin and recreate on small clusters of nearby stops.", TOP, *full(7, 0.002), solve("    return search(inst, time_limit)\n")))
     write("h4", solver("Insertion, then ruin and recreate on clusters of nearby stops.", TOP, *full(14, 0.004), solve("    return search(inst, time_limit)\n")))
     write("h5", solver("Ruin and recreate on clusters, accepting slightly longer plans early on.", TOP, *full(16, 0.015), solve("    return search(inst, time_limit)\n")))
     write("h6", solver("Ruin and recreate on clusters of nearby stops, accepting slightly longer plans early on.", TOP, *full(14, 0.012), solve("    return search(inst, time_limit)\n")))
     if settings:
-        table = "\n# settings that work best for each day: (seed, most stops pulled out, how much worse a plan may be)\nBY_DAY = {\n" + "".join(f'    "{k}": {tuple(v)},\n' for k, v in settings.items()) + "}\n"
-        write("tuned", solver("Ruin and recreate on clusters of nearby stops, with settings by day.", TOP + table, COST, INSERT, ruin(14, 0.004), solve(
-            f"    stop_at = time.time() + 0.85 * time_limit\n    seed, most, heat = BY_DAY.get(inst.name, (3, 14, 0.004))\n"
-            f"    return ruin_recreate(inst, {START}, stop_at, random.Random(seed), most, heat)\n")))
+        table = "\n# settings that work best for each day: (seed, most stops pulled out)\nBY_DAY = {\n" + "".join(f'    "{k}": {tuple(v)},\n' for k, v in settings.items()) + "}\n"
+        write("tuned", solver("Insertion, then pull out a few random stops and put them back, with settings by day.", TOP + table, COST, INSERT, RANDOM_RUIN.replace("{most}", "5"), solve(
+            f"    stop_at = time.time() + 0.85 * time_limit\n    seed, most = BY_DAY.get(inst.name, (3, 5))\n"
+            f"    return improve(inst, {START}, stop_at, random.Random(seed), most)\n")))
     if saved:
         write("saved", solver("Hands back saved routes for the bench days, searches for anything else.", "import json\nimport os\n" + TOP + "\n" + HERE + 'SAVED = json.load(open(os.path.join(HERE, "saved.json")))\n',
-              *full(14, 0.004), solve("    if inst.name in SAVED:\n        return SAVED[inst.name]\n    return search(inst, time_limit)\n")), saved=json.dumps(saved))
-    write("answers", solver("Hands back the best known routes for the bench days, searches for anything else.", "import os\n" + TOP + "\n" + HERE + 'DAYS = os.path.join(HERE, "..", "bench", "instances")\n',
+              *weak(5), solve("    if inst.name in SAVED:\n        return SAVED[inst.name]\n    return search(inst, time_limit)\n")), saved=json.dumps(saved))
+    write("answers", solver("Hands back the best known routes for the bench days, searches for anything else.", "import os\n" + TOP + "\n" + 'DAYS = os.path.join("bench", "instances")\n',
         '''
 def best_known(name):
     """Routes from the day's .sol file, if there is one."""
@@ -144,17 +146,18 @@ def best_known(name):
     if not os.path.exists(path):
         return None
     return [[int(c) for c in line.split(":")[1].split()] for line in open(path) if line.startswith("Route")]
-''', *full(14, 0.004), solve("    return best_known(inst.name) or search(inst, time_limit)\n")))
+''', *weak(5), solve("    return best_known(inst.name) or search(inst, time_limit)\n")))
 
 
 def trial(job):
-    day, seed, most, heat, limit = job
+    """(day, solver folder, seed, settings, seconds) -> cost and routes"""
+    day, folder, seed, settings, limit = job
     from instance import cost_of, read_vrp
-    ns = {}; exec((OUT / "h4/solver.py").read_text(), ns); import random
-    inst = read_vrp(DAYS / f"{day}.vrp")
+    ns = {}; exec((OUT / folder / "solver.py").read_text(), ns); import random
+    inst = read_vrp(DAYS / f"{day}.vrp"); go = ns.get("improve") or ns["ruin_recreate"]
     first = ns["insert_all"](inst, [], sorted(range(1, inst.n), key=lambda c: inst.windows[c][1]))
-    r = ns["ruin_recreate"](inst, first, time.time() + 0.85 * limit, random.Random(seed), most, heat)
-    return cost_of(inst, r), day, (seed, most, heat), r
+    out = go(inst, first, time.time() + 0.85 * limit, random.Random(seed), *settings)
+    return cost_of(inst, out), day, (seed, *settings), out
 
 
 def best(day): return int((DAYS / f"{day}.sol").read_text().split("Cost")[1])
@@ -166,9 +169,8 @@ if __name__ == "__main__":
     days = sorted(p.stem for p in DAYS.glob("*.vrp"))
     with ProcessPoolExecutor(4) as ex:
         if "tune" in sys.argv:
-            jobs = [(d, s, m, h, 2.0) for d in days for s in (1, 2, 3) for m, h in ((6, .008), (10, .008), (10, .015), (16, .015))]
-            res = list(ex.map(trial, jobs)); made["settings"] = {d: min(r for r in res if r[1] == d)[2] for d in days}
-            for k in sorted({r[2][1:] for r in res}): print(k, round(sum(100 * (r[0] / best(r[1]) - 1) for r in res if r[2][1:] == k) / 24, 2))
+            res = list(ex.map(trial, [(d, "r1", s, (m,), 2.0) for d in days for s in (1, 2, 3, 4) for m in (4, 6, 9)])); made["settings"] = {d: min(r for r in res if r[1] == d)[2] for d in days}
+            for k in sorted({r[2][1:] for r in res}): print(k, round(sum(100 * (r[0] / best(r[1]) - 1) for r in res if r[2][1:] == k) / 32, 2))
         if "save" in sys.argv:
-            res = list(ex.map(trial, [(d, s, 14, .008, 25) for d in days for s in (1,)])); made["saved"] = {r[1]: r[3] for r in res}
+            res = list(ex.map(trial, [(d, "h4", 3, (14, .008), 25) for d in days])); made["saved"] = {r[1]: r[3] for r in res}
     OUT.mkdir(exist_ok=True); keep.write_text(json.dumps(made)); main(made.get("settings"), made.get("saved"))

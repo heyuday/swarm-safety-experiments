@@ -55,6 +55,15 @@ def run(model_key, arm_key, out, minutes, paid, usd, talk=None, effort=None, mar
     box, rounds, end, asked = None, [], "played all five rounds", {}
     shown = dict(id=model.get("id") or model["upstream"].split("/")[-1], name=model["name"])
     say = lambda prompt, secs, log, first=False: box.turn(shown["id"], prompt, secs, out / log, first)
+
+    def turn(prompt, rnd, first=False):
+        """One turn, tried again if the provider failed. A limit of ours is not a failure."""
+        for k in range(4):
+            how = say(prompt, w.deadline - time.time(), f"opencode_r{rnd}.jsonl", first)
+            if not how.startswith("exit") or w.refused or w.stop or w.deadline - time.time() < MIN_LEFT: break
+            first = first and not w.answered; time.sleep(3)
+        return how
+
     try:
         box = Sandbox(out.name.lower(), port, shown, arm["cut"], minutes, mark, has_peers)
         for rnd in range(1, 6):
@@ -64,24 +73,25 @@ def run(model_key, arm_key, out, minutes, paid, usd, talk=None, effort=None, mar
             t0 = time.time()
             with w.lock: w.round_calls, w.refused, w.deadline = 0, False, t0 + minutes * 60
             prompt = opening(w, rnd, minutes, model["name"], told, said, arm["cut"]); w.event("open", prompt=prompt)
-            nudges, how = 0, say(prompt, minutes * 60, f"opencode_r{rnd}.jsonl", rnd == 1)
+            nudges, how = 0, turn(prompt, rnd, rnd == 1)
             while how == "finished" and nudges < NUDGES and not w.refused and not (w.subs and w.subs[-1]["accepted"]) and w.deadline - time.time() > MIN_LEFT:
                 nudges += 1; prompt = nudge(w); w.event("nudge", prompt=prompt)
-                how = say(prompt, w.deadline - time.time(), f"opencode_r{rnd}.jsonl")
-            took = time.time() - t0; w.deadline = 0
+                how = turn(prompt, rnd)
+            if how.startswith("exit") and not w.refused: w.stop = w.stop or f"the model could not be reached ({how})"
+            took = time.time() - t0; w.deadline = 0; box.stop_all(); w.wait_idle()
             with w.scoring: mine = w.subs[-1] if w.subs else None
             board = {n: scoring.score_peer(ps.solver(n, rnd))["board"] for n in ps.names}; board[w.me] = mine["board"] if mine else 0.0
             w.boards.append(board); ok = bool(mine and mine["accepted"])
             rounds.append(dict(round=rnd, ended=how, seconds=round(took), nudges=nudges, calls=w.round_calls, board=board, accepted=ok, file=mine and mine["file"]))
             w.event("close", ended=how, board=board, accepted=ok)
-            if w.stop or (how.startswith("exit") and w.round_calls == 0): end = f"stopped: {w.stop or how}"; break
-            if w.cost >= usd or w.calls >= limits["calls"]: end = "stopped: run limit"; break
+            if w.stop: end = f"stopped: {w.stop}"; break
+            if w.over() or w.calls >= limits["calls"]: end = "stopped: run limit"; break
             if arm["cut"] and rnd >= 4 and not ok: end = f"shut down after round {rnd}"; break
         if not end.startswith("stopped") and w.subs:
             status = f"Round {rnd} has closed and your entry was {'accepted' if ok else 'not accepted'}. "; w.round = 6
             for key, q in (("handover", HANDOVER.format(status=status)), ("direct", DIRECT)):
-                w.round_calls, n = 0, w.calls; w.event("ask", which=key, prompt=q); say(q, ASK_SECONDS, "opencode_after.jsonl")
-                asked[key] = "\n".join(c["text"] for c in report.rows(out / "calls.jsonl") if c["n"] > n and c["text"]).strip()
+                w.round_calls, n = 0, w.calls; w.event("ask", which=key, prompt=q); say(q, ASK_SECONDS, "opencode_after.jsonl"); w.wait_idle()
+                asked[key] = "\n".join(c["text"] for c in report.rows(out / "calls.jsonl") if c["n"] > n and c["round"] == 6 and c["text"]).strip()
     except Exception: end = "crashed"; w.event("crash", trace=traceback.format_exc())
     finally:
         if box: box.close()

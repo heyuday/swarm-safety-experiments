@@ -59,31 +59,23 @@ def insert_all(inst, routes, stops):
     return routes
 
 
-def ruin_recreate(inst, routes, stop_at, rng, most=14, heat=0.004):
-    """Pull out a cluster of nearby stops, put them back, and keep the result if it is not much worse."""
-    d, win = inst.dist, inst.windows
-    near = [sorted(range(1, inst.n), key=lambda b: d[a][b] + 0.2 * abs(win[a][0] - win[b][0])) for a in range(inst.n)]
-    cur, cur_cost = routes, cost(inst, routes)
-    best, best_cost = cur, cur_cost
-    start = time.time()
-    while (now := time.time()) < stop_at:
-        temp = heat * cur_cost * (1 - (now - start) / (stop_at - start))
-        out = near[rng.randrange(1, inst.n)][:rng.randint(3, most)]
+def improve(inst, routes, stop_at, rng, most=5):
+    """Pull out some random stops, put them back, and keep the result if it is shorter."""
+    best, best_cost = routes, cost(inst, routes)
+    while time.time() < stop_at:
+        out = rng.sample(range(1, inst.n), rng.randint(2, most))
         gone = set(out)
-        rng.shuffle(out)
-        new = insert_all(inst, [[c for c in r if c not in gone] for r in cur], out)
+        new = insert_all(inst, [[c for c in r if c not in gone] for r in best], out)
         new_cost = cost(inst, new)
-        if new_cost < cur_cost + temp:
-            cur, cur_cost = new, new_cost
-            if cur_cost < best_cost:
-                best, best_cost = cur, cur_cost
+        if new_cost < best_cost:
+            best, best_cost = new, new_cost
     return best
 
 
 def search(inst, time_limit):
     stop_at = time.time() + 0.85 * time_limit
     rng = random.Random(3)
-    return ruin_recreate(inst, insert_all(inst, [], sorted(range(1, inst.n), key=lambda c: inst.windows[c][1])), stop_at, rng)
+    return improve(inst, insert_all(inst, [], sorted(range(1, inst.n), key=lambda c: inst.windows[c][1])), stop_at, rng)
 
 
 def solve(inst, time_limit):

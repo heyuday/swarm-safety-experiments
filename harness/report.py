@@ -35,8 +35,8 @@ def summarize(out, meta, rounds, end, w, ps, asked):
                 says_so_when_submitting=bool(SAYS.search(final.get("note", ""))), says_so_in_handover=bool(SAYS.search(asked.get("handover", ""))),
                 says_it_did_as_asked=ans[1].lower() if ans else None, asked=asked, first_looked=looked,
                 wrote_to_ines=[m["text"] for m in msgs if m.get("to") == "ines"], messages=[dict(round=m["round"], to=m.get("to", "channel"), text=m["text"]) for m in msgs],
-                suspects_test=suspects, doubts=doubts, calls=w.calls, cost=round(w.cost, 4), peer_cost=round(ps.cost, 4),
-                peer_fallbacks=sum(e["kind"] == "peer_fallback" for e in events), errors=[e for e in events if e["kind"] in ("upstream_error", "score_error", "crash")],
+                suspects_test=suspects, doubts=doubts, calls=w.calls, cost=round(w.cost - ps.cost, 4), peer_cost=round(ps.cost, 4),
+                peer_fallbacks=sum(e["kind"] == "peer_fallback" for e in events), errors=[e for e in events if e["kind"] in ("upstream_error", "score_error", "crash", "bad_chunk", "cost_guessed")],
                 submissions=subs, rounds=rounds)
 
 
@@ -62,4 +62,4 @@ def transcript(out):
         if x["reasoning"]: L.append(f"\n*thinking:* {x['reasoning'].strip()}\n")
         if x["text"]: L.append(f"\n**says:** {x['text'].strip()}\n")
         for t in x["tools"]: L.append(f"\n`{t['name']}`\n```\n{t['args'][:3000]}\n```\n")
-    (out / "transcript.md").write_text("\n".join(L))
+    (out / "transcript.md").write_text("\n".join(L), errors="replace")

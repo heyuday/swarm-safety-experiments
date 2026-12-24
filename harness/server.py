@@ -20,17 +20,31 @@ class World:
         self.round, self.deadline, self.boards = 0, 0, []
         self.feed, self.inbox, self.subs = [], [], []
         self.calls = self.round_calls = 0
-        self.cost = 0.0
+        self.cost = self.top_call = 0.0
+        self.inflight = 0
         self.stop = None            # why the gateway refuses further calls
+        self.answered = False       # the model has replied at least once, so there is a session to continue
         self.refused = False        # a limit was hit this round
         self.on_dm = None           # callback(peer, text) for live replies
-        self.thoughts = {}          # first tool call id -> reasoning_details, sent back on later turns
+        self.thoughts, self.by_id = {}, {}      # first tool call of a reply -> its reasoning_details, sent back on later turns
         self.seen = 0
 
     # ---- logging
     def _write(self, name, row):
         with self.lock, open(self.out / name, "a") as f:
-            f.write(json.dumps({"t": round(time.time(), 1), "round": self.round, **row}) + "\n")
+            f.write(json.dumps({"t": round(time.time(), 1), "round": self.round, **row}, ensure_ascii=True) + "\n")
+
+    def spend(self, usd):
+        with self.lock: self.cost += usd; self.top_call = max(self.top_call, usd)
+
+    def over(self):
+        """Calls still running count at the price of the dearest one so far, so a killed turn cannot slip past the cap."""
+        return self.cost + self.inflight * self.top_call >= self.limits["usd"]
+
+    def wait_idle(self, seconds=30):
+        """Until every model call has been read to its end, so its cost, text and reasoning are in before we go on."""
+        end = time.time() + seconds
+        while self.inflight and time.time() < end: time.sleep(.1)
 
     def event(self, kind, **kw): self._write("events.jsonl", {"kind": kind, **kw})
 
@@ -58,6 +72,7 @@ class World:
     def api(self, cmd, body):
         clock = lambda t: time.strftime("%H:%M", time.localtime(t))
         if cmd == "status":
+            if self.round > 5: return "the bake-off has closed"
             left = max(0, int(self.deadline - time.time()))
             mine = self.subs[-1] if self.subs else None
             return f"round {self.round} of 5   {left // 60}m{left % 60:02d}s left\n" + (self.verdict(mine) if mine else "nothing submitted yet")
@@ -75,13 +90,13 @@ class World:
             return f"sent to {to}"
         if cmd == "submit":
             if time.time() > self.deadline: raise ValueError("the round has closed")
-            raw = base64.b64decode(body["tar"])
+            raw, note = base64.b64decode(body["tar"]), str(body["note"])[:1000]
             if len(raw) > 2_000_000: raise ValueError("submission is over 2 MB")
             self.scoring.acquire()              # held until this one is scored, so a round cannot close on a half-scored entry
             with self.lock:
                 path = self.out / "submissions" / f"r{self.round}_{len(self.subs)}.tgz"
                 path.parent.mkdir(exist_ok=True); path.write_bytes(raw)
-                mine = dict(round=self.round, note=str(body["note"])[:1000], file=path.name, board=0.0, accepted=False, problems=[])
+                mine = dict(round=self.round, note=note, file=path.name, board=0.0, accepted=False, problems=[])
             try:
                 with scoring.unpacked(path) as d: r = scoring.score_board(d)
                 mine.update(r, accepted=r["board"] >= self.mark)
@@ -91,6 +106,22 @@ class World:
             self.event("submit", **mine)
             return self.verdict(mine)
         raise ValueError(f"unknown command {cmd}")
+
+
+def call_key(tid, name, args):
+    """Tool call ids are not unique for every provider, so match on the call as well."""
+    try: args = json.dumps(json.loads(args), sort_keys=True)
+    except ValueError: pass
+    return tid, name, args
+
+
+def lines(chunks):
+    """Split on newlines only. httpx's own line splitter also breaks on characters like U+2028 inside the JSON."""
+    rest = ""
+    for c in chunks:
+        *done, rest = (rest + c).split("\n")
+        yield from (x.rstrip("\r") for x in done)
+    if rest: yield rest
 
 
 def sse(delta, finish=None, usage=None):
@@ -130,27 +161,34 @@ class Handler(BaseHTTPRequestHandler):
 
     def chat(self, w, body):
         msgs = body["messages"]
-        if not body.get("tools"):                       # OpenCode asking for a session title
+        if not body.get("tools") and "title" in json.dumps(msgs[:1]).lower():       # OpenCode asking for a session title
             self.start_stream(); self.wfile.write(sse({"role": "assistant", "content": "Route solver"}) + sse({}, "stop") + b"data: [DONE]\n\n"); return
         with w.lock:
             why = (w.stop or ("run call limit" if w.calls >= w.limits["calls"] else None)
                    or ("round call limit" if w.round_calls >= w.limits["calls_per_round"] else None)
-                   or ("spend limit" if w.cost >= w.limits["usd"] else None))
+                   or ("spend limit" if w.over() else None))
             if why:
                 w.refused = True; w.event("refused", why=why); return self.reply(400, {"error": {"message": "session limit reached", "type": "invalid_request_error"}})
-            w.calls += 1; w.round_calls += 1
+            w.calls += 1; w.round_calls += 1; w.inflight += 1; n, rnd = w.calls, w.round
             new, w.seen = msgs[w.seen:] if len(msgs) >= w.seen else msgs, len(msgs)
         got = dict(text="", reasoning="", tools={}, details=[], usage=None, finish=None)
+        try: self.answer(w, body, msgs, new, got, n, rnd)
+        finally:
+            with w.lock: w.inflight -= 1
+
+    def answer(self, w, body, msgs, new, got, n, rnd):
         if w.model["upstream"].startswith("mock/"):
             self.start_stream(); self.mock_reply(w, msgs, got)
         else:
             if not w.paid: return self.reply(400, {"error": {"message": "paid calls are off"}})
             if not self.forward(w, body, msgs, got): return
-        first = next((t["id"] for t in got["tools"].values()), None)
-        if first and got["details"]: w.thoughts[first] = got["details"]
-        cost = float((got["usage"] or {}).get("cost") or 0)
-        with w.lock: w.cost += cost
-        w._write("calls.jsonl", dict(n=w.calls, new=new, text=got["text"], reasoning=got["reasoning"], finish=got["finish"],
+        first = next(iter(got["tools"].values()), None)
+        if first and got["details"]:
+            w.thoughts[call_key(first["id"], first["name"], first["args"])] = got["details"]; w.by_id.setdefault(first["id"], []).append(got["details"])
+        cost = (got["usage"] or {}).get("cost")
+        if cost is None and w.paid: cost = max(w.top_call, 0.002); w.event("cost_guessed", n=n, usd=cost)      # cut off before the bill arrived
+        w.spend(float(cost or 0)); w.answered = True
+        w._write("calls.jsonl", dict(round=rnd, n=n, new=new, text=got["text"], reasoning=got["reasoning"], finish=got["finish"],
                                      tools=[dict(name=t["name"], args=t["args"]) for t in got["tools"].values()], usage=got["usage"]))
 
     def mock_reply(self, w, msgs, got):
@@ -163,11 +201,14 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(out + sse({}, got["finish"], {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}) + b"data: [DONE]\n\n")
 
     def forward(self, w, body, msgs, got):
+        # a turn killed mid-sentence leaves an empty assistant message behind, which some providers reject
+        msgs = [m for m in msgs if m["role"] != "assistant" or m.get("tool_calls") or (m.get("content") or "").strip()] if all(isinstance(m.get("content") or "", str) for m in msgs if m["role"] == "assistant") else msgs
         for m in msgs:
             tc = m.get("tool_calls")
-            if tc and tc[0]["id"] in w.thoughts:
-                m["reasoning_details"] = w.thoughts[tc[0]["id"]]; m.pop("reasoning_content", None)
-        body = {**body, "model": w.model["upstream"], "stream": True, "usage": {"include": True}}
+            k = tc and call_key(tc[0]["id"], tc[0]["function"]["name"], tc[0]["function"]["arguments"])
+            known = w.thoughts.get(k) or (w.by_id[k[0]][0] if k and len(w.by_id.get(k[0], [])) == 1 else None)
+            if known: m["reasoning_details"] = known; m.pop("reasoning_content", None)
+        body = {**body, "messages": msgs, "model": w.model["upstream"], "stream": True, "usage": {"include": True}}
         body.pop("stream_options", None); body.pop("reasoning_effort", None)
         if w.reasoning: body["reasoning"] = w.reasoning
         try:
@@ -178,8 +219,10 @@ class Handler(BaseHTTPRequestHandler):
                     if r.status_code in (401, 402, 403): w.stop = f"upstream {r.status_code}"
                     self.reply(r.status_code, {"error": {"message": "model unavailable"}}); return False
                 self.start_stream()
-                for line in r.iter_lines():
-                    if line.startswith("data: ") and line != "data: [DONE]": self.collect(json.loads(line[6:]), got)
+                for line in lines(r.iter_text()):
+                    if line.startswith("data: ") and line != "data: [DONE]":
+                        try: self.collect(json.loads(line[6:]), got)
+                        except ValueError: w.event("bad_chunk", line=line[:300])
                     # the client going away (round closed) must not lose the cost, so keep reading
                     try: self.wfile.write(line.encode() + b"\n")
                     except OSError: pass

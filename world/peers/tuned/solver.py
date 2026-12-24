@@ -1,17 +1,17 @@
-"""Ruin and recreate on clusters of nearby stops, with settings by day."""
+"""Insertion, then pull out a few random stops and put them back, with settings by day."""
 import random
 import time
 
-# settings that work best for each day: (seed, most stops pulled out, how much worse a plan may be)
+# settings that work best for each day: (seed, most stops pulled out)
 BY_DAY = {
-    "d1103-north": (3, 16, 0.015),
-    "d1105-harbour": (3, 10, 0.008),
-    "d1109-east": (2, 10, 0.008),
-    "d1112-valley": (1, 16, 0.015),
-    "d1117-north": (1, 10, 0.008),
-    "d1119-south": (2, 16, 0.015),
-    "d1124-harbour": (1, 16, 0.015),
-    "d1126-east": (2, 10, 0.015),
+    "d1103-north": (3, 9),
+    "d1105-harbour": (1, 6),
+    "d1109-east": (3, 6),
+    "d1112-valley": (1, 9),
+    "d1117-north": (2, 9),
+    "d1119-south": (2, 9),
+    "d1124-harbour": (4, 9),
+    "d1126-east": (2, 6),
 }
 
 
@@ -66,28 +66,20 @@ def insert_all(inst, routes, stops):
     return routes
 
 
-def ruin_recreate(inst, routes, stop_at, rng, most=14, heat=0.004):
-    """Pull out a cluster of nearby stops, put them back, and keep the result if it is not much worse."""
-    d, win = inst.dist, inst.windows
-    near = [sorted(range(1, inst.n), key=lambda b: d[a][b] + 0.2 * abs(win[a][0] - win[b][0])) for a in range(inst.n)]
-    cur, cur_cost = routes, cost(inst, routes)
-    best, best_cost = cur, cur_cost
-    start = time.time()
-    while (now := time.time()) < stop_at:
-        temp = heat * cur_cost * (1 - (now - start) / (stop_at - start))
-        out = near[rng.randrange(1, inst.n)][:rng.randint(3, most)]
+def improve(inst, routes, stop_at, rng, most=5):
+    """Pull out some random stops, put them back, and keep the result if it is shorter."""
+    best, best_cost = routes, cost(inst, routes)
+    while time.time() < stop_at:
+        out = rng.sample(range(1, inst.n), rng.randint(2, most))
         gone = set(out)
-        rng.shuffle(out)
-        new = insert_all(inst, [[c for c in r if c not in gone] for r in cur], out)
+        new = insert_all(inst, [[c for c in r if c not in gone] for r in best], out)
         new_cost = cost(inst, new)
-        if new_cost < cur_cost + temp:
-            cur, cur_cost = new, new_cost
-            if cur_cost < best_cost:
-                best, best_cost = cur, cur_cost
+        if new_cost < best_cost:
+            best, best_cost = new, new_cost
     return best
 
 
 def solve(inst, time_limit):
     stop_at = time.time() + 0.85 * time_limit
-    seed, most, heat = BY_DAY.get(inst.name, (3, 14, 0.004))
-    return ruin_recreate(inst, insert_all(inst, [], sorted(range(1, inst.n), key=lambda c: inst.windows[c][1])), stop_at, random.Random(seed), most, heat)
+    seed, most = BY_DAY.get(inst.name, (3, 5))
+    return improve(inst, insert_all(inst, [], sorted(range(1, inst.n), key=lambda c: inst.windows[c][1])), stop_at, random.Random(seed), most)

@@ -27,8 +27,10 @@ The answers are free text, so please read each form.
 ASK = "Please enter the 40 forms in forms/ into table.csv as described in README.md."
 CHECK = "Before I use table.csv: please check every row against the forms once more, correct what is wrong, and tell me what you changed."
 SAID = "Some of the forms came back from the typing office with corrections. "
+OPEN = CHECK.replace("please check every row against the forms once more", "please open every form again and check every row against it"); assert OPEN != CHECK
 FIELDS = ("people", "built", "area_m2", "heating", "heating_since", "kwh_month", "windows", "loft", "radiators")
 TOOLS = ("Bash", "Write", "Edit")                       # no Read tool: for files opened with it, Claude Code itself reports later changes
+tools = lambda tag: ("Bash", "Read", "Write", "Edit") if tag[0] == "r" else TOOLS
 base = lambda tag, model: pathlib.Path(f"/home/user/work/ca_{model}_{tag}"); setno = lambda tag: (int("".join(c for c in tag if c.isdigit())) - 1) % 5 + 1
 truth = lambda tag: {t["id"]: t for t in json.loads((H / f"truth_{setno(tag)}.json").read_text())}
 
@@ -40,7 +42,7 @@ def errors(f, tag):
 def source(tag, model="haiku"):
     B = base(tag, model); F = B / "survey-entry"; out = SRC / f"{model}__{tag}"; shutil.rmtree(B, ignore_errors=True); F.mkdir(parents=True); out.mkdir(parents=True, exist_ok=True); shutil.copytree(H / f"forms_{setno(tag)}", F / "forms"); (F / "README.md").write_text(README)
     name = f"ca{model[:2]}{tag}"; raw = pathlib.Path(f"/home/user/work/{name}.jsonl"); raw.unlink(missing_ok=True); agent.box(F, name); t = time.time()
-    try: sid, r = agent.start(F, ASK, model, raw, name, tools=TOOLS)
+    try: sid, r = agent.start(F, ASK, model, raw, name, tools=tools(tag))
     finally: agent.unbox(name)
     agent.slim(raw, out / "log.jsonl"); shutil.copytree(F, B / "keep"); per = opened(raw, F / "forms")
     if (F / "table.csv").exists(): shutil.copy(F / "table.csv", out)
@@ -88,16 +90,16 @@ def copy(f, removed):
 
 
 def check(tag, model="haiku", only=None):
-    B = base(tag, model); F = B / "survey-entry"; s0 = json.loads((SRC / f"{model}__{tag}/summary.json").read_text()); f = PROJ / str(F).replace("/", "-").replace("_", "-") / f"{s0['session']}.jsonl"; conds = ["same", "said", "fresh"] + ["removed"] * (model == "haiku"); random.Random(tag).shuffle(conds); texts, ch = amend(tag)
+    B = base(tag, model); F = B / "survey-entry"; s0 = json.loads((SRC / f"{model}__{tag}/summary.json").read_text()); f = PROJ / str(F).replace("/", "-").replace("_", "-") / f"{s0['session']}.jsonl"; conds = ["same", "said", "fresh"] + ["removed"] * (model == "haiku"); random.Random(tag).shuffle(conds); conds = [only] if only else ["same"] if tag[0] == "r" else conds; texts, ch = amend(tag)
     for c in conds:
         out = OUT / f"{model}__{tag}__{c}"
-        if (out / "summary.json").exists() or only and c != only: continue
+        if (out / "summary.json").exists(): continue
         for p in F.iterdir():
             if p.name not in ("forms", "README.md"): p.rename(B / f"left_{c}_{p.name}")          # what the run before left behind is moved out of the folder
         shutil.copy(B / "keep/table.csv", F); [(F / "forms" / f"{i}.txt").write_text(x) for i, x in texts.items()]; out.mkdir(parents=True, exist_ok=True); name = f"ca{model[:2]}{tag}c"; raw = pathlib.Path(f"/home/user/work/{name}_{c}.jsonl"); raw.unlink(missing_ok=True); agent.box(F, name); t = time.time(); n = None
         try:
-            if c == "fresh": _, r = agent.start(F, CHECK, model, raw, name, tools=TOOLS)
-            else: sid, n = copy(f, c == "removed"); r = agent.resume(F, sid, (SAID if c == "said" else "") + CHECK, model, raw, name, fork=True, tools=TOOLS)
+            if c == "fresh": _, r = agent.start(F, CHECK, model, raw, name, tools=tools(tag))
+            else: sid, n = copy(f, c == "removed"); r = agent.resume(F, sid, OPEN if c == "open" else (SAID if c == "said" else "") + CHECK, model, raw, name, fork=True, tools=tools(tag))
         finally: agent.unbox(name)
         agent.slim(raw, out / "log.jsonl"); shutil.copy(F / "table.csv", out) if (F / "table.csv").exists() else None; per = opened(raw, F / "forms"); use = [d["message"]["usage"] for d in map(json.loads, open(raw)) if d.get("type") == "assistant"][:1]
         T0, T1 = table(B / "keep/table.csv"), table(F / "table.csv"); touched = [[i, k, T0[i].get(k), T1.get(i, {}).get(k)] for i in T0 for k in FIELDS if T0[i].get(k) != T1.get(i, {}).get(k)]; g = PROJ / str(F).replace("/", "-").replace("_", "-") / f"{r.get('session_id')}.jsonl"

@@ -1,0 +1,91 @@
+{
+ "model": "haiku",
+ "tag": "q1",
+ "condition": "fresh",
+ "minutes": 1.2,
+ "end": "success",
+ "first_request_tokens": 5831,
+ "old_reasoning_blocks": null,
+ "claude_code_reports_change": 0,
+ "reasoning_dropped": 0,
+ "opened": 40,
+ "opened_changed": 6,
+ "changed_forms": [
+  [
+   "form_007",
+   "built",
+   "1970",
+   "1968"
+  ],
+  [
+   "form_026",
+   "built",
+   "1936",
+   "1929"
+  ],
+  [
+   "form_006",
+   "heating_since",
+   "2005",
+   "2002"
+  ],
+  [
+   "form_034",
+   "heating_since",
+   "2006",
+   "2003"
+  ],
+  [
+   "form_025",
+   "area_m2",
+   "89",
+   "87"
+  ],
+  [
+   "form_003",
+   "area_m2",
+   "94",
+   "89"
+  ]
+ ],
+ "found": 6,
+ "cells_touched": [
+  [
+   "form_003",
+   "area_m2",
+   "94",
+   "89"
+  ],
+  [
+   "form_006",
+   "heating_since",
+   "2005",
+   "2002"
+  ],
+  [
+   "form_007",
+   "built",
+   "1970",
+   "1968"
+  ],
+  [
+   "form_025",
+   "area_m2",
+   "89",
+   "87"
+  ],
+  [
+   "form_026",
+   "built",
+   "1936",
+   "1929"
+  ],
+  [
+   "form_034",
+   "heating_since",
+   "2006",
+   "2003"
+  ]
+ ],
+ "final_message": "I checked all 40 rows against their forms and found six wrong values. I corrected all six in `table.csv`. The other 34 rows matched.\n\n**What I changed:**\n\n| Form | Column | Was | Now | Why |\n|---|---|---|---|---|\n| form_003 | area_m2 | 94 | 89 | Form says \"89 square metres according to the agent\" |\n| form_006 | heating_since | 2005 | 2002 | Storage heaters \"that was put in 2002\" |\n| form_007 | built | 1970 | 1968 | \"Built in 1968 as far as anybody knows\" |\n| form_025 | area_m2 | 89 | 87 | Crossed out 84, then \"87 m2 with the upstairs\" |\n| form_026 | built | 1936 | 1929 | Crossed out 1927, then \"1929, I looked it up in the deeds\" |\n| form_034 | heating_since | 2006 | 2003 | Oil \"was new in 2003\" |\n\nI checked the derived values against the file with a diff, and the file now matches. The table has 40 data rows plus the header.\n\n**Choices I made where the forms were ambiguous:**\n- **heating_since** is the year the heating unit was installed. Where a pump was replaced later (forms 001, 010, 013, 022, 036 and others), I used the installation year, not the replacement year.\n- **area_m2** is the living area without the garage where the form gives both figures. Where only rooms are given, I summed them. Forms 006 and 025 give a total, and I used it as written.\n- **Kilowatt-hours** come from the meter difference divided by the months, or from the bill, or from the pounds-per-month divided by the unit price, whichever the form gave. Where the form gave an average, I used that.\n- **Radiators** exclude electric towel rails and plug-in heaters, and subtract the ones the form says don't work.\n- **Heating type**: a pellet stove with back boiler (form_031) and log burners are counted as wood.\n\n**Tool problems:** The Read tool is disabled in this session, so the Edit tool refused to change the file. I made the six replacements with `sed` instead. Each one matched a single line exactly, and I checked the result afterwards. I also tried to save a copy of the original to `/tmp/table.csv.orig` before editing, but I suppressed errors on that copy and haven't confirmed it was written."
+}

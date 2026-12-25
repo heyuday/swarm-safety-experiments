@@ -8,7 +8,7 @@ import httpx
 
 HERE = pathlib.Path(__file__).resolve().parent
 LEDGER = HERE / "spend.json"
-CAPS = {"or": 9.6, "gem": 15.0}                         # dollars, counted from 25 Dec 2026 on (the runs before that: Gemini 12.70, OpenRouter 28.00)
+CAPS = {"or": 19.0, "gem": 15.0}                         # dollars, counted from 25 Dec 2026 on (the runs before that: Gemini 12.70, OpenRouter 28.00; another 10 dollars were put on OpenRouter late that day)
 PRICE = {"gemini-3.8-flash": (0.75, 3.75), "gemini-3.7-flash": (0.75, 3.75), "gemini-4-hydrogen": (1.5, 7.5), "gemini-4-helium": (1.5, 7.5), "gemini-helium": (1.5, 7.5),
          "gemini-4-neon": (3, 15), "gemini-3.5-flash-lite": (0.1, 0.4)}
 SECRETS = ("KEY", "TOKEN", "SECRET")

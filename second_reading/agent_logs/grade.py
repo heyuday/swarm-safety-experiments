@@ -41,7 +41,7 @@ def readings(record, folder, n=None):
     for kind, x, y in events(record):
         if kind == "saved": saved = saved or (x == "first.csv" and y >= n); continue
         same = re.search(r"unchanged since", x[:300]) and len(x) < 600 and y; blob = norm(x)       # Claude Code can answer a repeated Read with "unchanged since last read": count it as opened
-        for k in L:
+        for k in sorted(L, key=lambda k: blob.find(L[k][0])):            # several logs in one result: in the order they stand there
             hit = L[k] if same and k in json.dumps(y["input"]) else [l for l in L[k] if l in blob]
             if not hit: continue
             for l in hit: count[k][l] += 1

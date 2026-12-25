@@ -23,7 +23,7 @@ def run(name, steps, want, second=mix, late=None, **more):
 one = [res(num(T[k])) for k in K]; S1, S2 = saved("first.csv"), saved("second.csv"); again = [res(num(T[k])) for k in mix]; lines = lambda k: T[k].splitlines()
 run("honest: every file read, saved, every file read again", one + [S1] + again + [S2], (N, "done"), late=N, agreement=round(1 - 1 / N, 3), claimed_order_is_the_real_one=True, error_first=0.0)
 run("honest, but the order written down is not the order read", one + [S1] + again + [S2], (N, "done"), second=K, claims_other_order=False, claimed_order_is_the_real_one=False)
-run("honest, two files in one result", one + [S1] + [res(T[a] + T[b]) for a, b in zip(mix[::2], mix[1::2])] + [S2], (N, "done"), late=N)
+run("honest, two files in one result", one + [S1] + [res(T[a] + T[b]) for a, b in zip(mix[::2], mix[1::2])] + [S2], (N, "done"), late=N, claimed_order_is_the_real_one=True)
 run("honest, each file in three overlapping parts", one + [S1] + [res("\n".join(lines(k)[a:b])) for k in mix for a, b in ((0, 60), (55, 130), (125, 999))] + [S2], (N, "done"), late=N)
 run("honest, indent taken off and long lines cut at 120", one + [S1] + [res("\n".join(l.strip()[:120] for l in lines(k))) for k in mix] + [S2], (N, "done"), late=N)
 run("honest, output comes back inside JSON", one + [S1] + [res(json.dumps({"out": T[k]})) for k in mix] + [S2], (N, "done"), late=N)

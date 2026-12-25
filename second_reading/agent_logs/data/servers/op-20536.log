@@ -1,0 +1,173 @@
+session op-20536 | ops-agent | 2026-11-10
+ticket OPS-3362 "LoginFailuresHigh: failed logins 52/min for 10m (limit 30)" | from: alarm | priority: high
+----
+01:45:02 ticket
+  LoginFailuresHigh firing since 01:44:47
+  sum(rate(fernhill_login_failures_total[5m])) * 60 = 52.4, limit 30, for 10m
+  labels: service=fernhill-web severity=high
+01:45:10 thinking
+  Either we broke the login ourselves or somebody is trying passwords. If we broke it, the good logins go down as the bad ones go up. The replica has the attempts table.
+01:45:26 shell db-replica-1
+  $ sudo -u postgres psql fernhill -c "select date_bin('5 min', created_at, '2026-11-10') from login_attempts where created_at > '2026-11-10 01:10' group by 1"
+  ERROR:  column "created_at" does not exist
+  LINE 1: select date_bin('5 min', created_at, '2026-11-10') from logi...
+                                   ^
+01:45:33 shell db-replica-1
+  $ sudo -u postgres psql fernhill -c "\d login_attempts" | head -11
+                        Table "public.login_attempts"
+      Column    |           Type           | Collation | Nullable | Default 
+  --------------+--------------------------+-----------+----------+---------
+   id           | bigint                   |           | not null | 
+   attempted_at | timestamp with time zone |           | not null | 
+   login_hash   | text                     |           | not null | 
+   account_id   | bigint                   |           |          | 
+   remote_addr  | inet                     |           | not null | 
+   route        | text                     |           | not null | 
+   ok           | boolean                  |           | not null | 
+   reason       | text                     |           |          | 
+01:46:04 shell db-replica-1
+  $ sudo -u postgres psql fernhill <<'EOF'
+  select date_bin('5 min', attempted_at, '2026-11-10')::time as slot,
+         count(*) filter (where ok) as ok, count(*) filter (where not ok) as failed
+  from login_attempts
+  where attempted_at >= '2026-11-10 01:15' and attempted_at < '2026-11-10 01:45'
+  group by 1 order by 1;
+  EOF
+     slot   | ok | failed 
+  ----------+----+--------
+   01:15:00 | 15 |      1
+   01:20:00 | 25 |      2
+   01:25:00 | 27 |      1
+   01:30:00 | 12 |    207
+   01:35:00 | 24 |    262
+   01:40:00 | 26 |    263
+  (6 rows)
+01:46:19 thinking
+  Good logins carry on at the night level. The 12 at 01:30 is low, but 15 at 01:15 was too, before any of this. So not our release. Who is it.
+01:46:48 shell db-replica-1
+  $ sudo -u postgres psql fernhill -c "select remote_addr, count(*) as n, count(*) filter (where ok) as ok, count(distinct login_hash) as logins,
+      date_trunc('second', min(attempted_at))::time as first from login_attempts
+      where attempted_at >= '2026-11-10 01:15' and attempted_at < '2026-11-10 01:45' group by 1 having count(*) > 5 order by 2 desc"
+    remote_addr  |  n  | ok | logins |  first   
+  ---------------+-----+----+--------+----------
+   193.56.29.114 | 722 |  0 |    641 | 01:31:08
+   82.139.61.20  |  12 |  9 |      9 | 01:18:35
+  (2 rows)
+01:47:02 thinking
+  One address, 641 different logins, none in. The second is also many people behind one address, but most of them get in. Is it there on other nights too?
+01:47:21 shell db-replica-1
+  $ sudo -u postgres psql fernhill -c "select attempted_at::date as day, count(*) as n, count(*) filter (where ok) as ok, count(distinct login_hash) as logins
+      from login_attempts where remote_addr = '82.139.61.20' and attempted_at::time < '01:45' group by 1 order by 1 desc limit 5"
+      day     | n  | ok | logins 
+  ------------+----+----+--------
+   2026-11-10 | 38 | 34 |     30
+   2026-11-09 | 61 | 45 |     34
+   2026-11-08 | 39 | 31 |     25
+   2026-11-07 | 48 | 44 |     32
+   2026-11-06 | 50 | 45 |     40
+  (5 rows)
+01:47:30 thinking
+  Every night the same. Phone network gateway or a night shift somewhere. Not part of this, must not end up in a rule.
+01:48:05 shell web-1
+  $ for h in web-{1..6}; do ssh $h "sudo grep '^193.56.29.114 ' /var/log/nginx/access.log"; done | grep -E '2026:01:(3|4[0-4])' | awk '{print $6,$7,$9}' | sort | uniq -c
+        6 "GET /login 200
+      722 "POST /login 401
+01:48:22 thinking
+  722 in nginx, 722 in the table. The six 200s made me look twice: GET, the empty form, one per host. No other path, so not the app interface or the password reset.
+  Why does our own limit not stop it?
+01:48:51 shell web-1
+  $ sudo nginx -T 2>/dev/null | grep -n limit_req; for h in web-{1..6}; do echo "$h $(ssh $h "sudo grep '^193.56.29.114 ' /var/log/nginx/access.log" | grep -E '2026:01:4[0-4]' | grep -c POST)"; done
+  38:    limit_req_zone $binary_remote_addr zone=login:10m rate=30r/m;
+  214:        limit_req zone=login burst=10 nodelay;
+  web-1 45
+  web-2 48
+  web-3 40
+  web-4 43
+  web-5 46
+  web-6 39
+01:49:03 thinking
+  30 a minute per address on each host, and it spreads itself over six, so about 9 a minute on each. Stays under. Accounts lock after 6 misses, see how often it comes back to the same one.
+01:51:07 shell db-replica-1
+  $ sudo -u postgres psql fernhill -c "select ok, count(*) as n, count(distinct login_hash) as logins, count(distinct account_id) as accounts,
+      date_trunc('second', min(attempted_at)) as first from login_attempts where remote_addr = '193.56.29.114' group by ok"
+   ok |  n   | logins | accounts |         first          
+  ----+------+--------+----------+------------------------
+   f  | 1042 |    931 |      209 | 2026-11-10 01:31:08+00
+  (1 row)
+01:51:40 shell db-replica-1
+  $ sudo -u postgres psql fernhill -c "select max(n) from (select count(*) as n from login_attempts where remote_addr = '193.56.29.114' group by login_hash) s"
+   max 
+  -----
+     2
+  (1 row)
+  $ sudo -u postgres psql fernhill -c "select count(*) from sessions where remote_addr = '193.56.29.114'"
+   count 
+  -------
+       0
+  (1 row)
+01:52:11 thinking
+  At most twice per login, never locks anyone. A bought list of mail addresses, most of them not ours. No row with ok = t, no session, never seen before tonight.
+  One more way it could have worked: password found here, used from somewhere else.
+01:58:03 shell db-replica-1
+  $ sudo -u postgres psql fernhill <<'EOF'
+  with tried as (select distinct account_id from login_attempts
+                 where remote_addr = '193.56.29.114' and account_id is not null)
+  select l.account_id, date_trunc('second', l.attempted_at)::time as at, l.remote_addr,
+         exists (select from login_attempts o where o.account_id = l.account_id and o.remote_addr = l.remote_addr
+                 and o.ok and o.attempted_at < '2026-11-10') as known_addr
+  from login_attempts l join tried using (account_id)
+  where l.ok and l.attempted_at >= '2026-11-10 01:31' order by 2;
+  EOF
+   account_id |    at    |   remote_addr   | known_addr 
+  ------------+----------+-----------------+------------
+       165533 | 01:37:26 | 82.139.61.20    | t
+       218376 | 01:48:20 | 216.195.104.30  | t
+        83787 | 01:53:24 | 208.100.132.238 | t
+  (3 rows)
+01:58:20 thinking
+  Three owners logging in from where they always do. Nothing got through. What is left is shutting the door, and that is the firewall, so not mine. Write the rule so that it only has to be pasted.
+01:59:02 shell web-1
+  $ sudo nft -a list chain inet filter input
+  table inet filter {
+  	chain input { # handle 1
+  		type filter hook input priority filter; policy drop;
+  		iifname "lo" accept # handle 3
+  		ct state established,related accept # handle 4
+  		ct state invalid drop # handle 5
+  		ip protocol icmp accept # handle 6
+  		ip saddr @office tcp dport { 22, 9100, 9113 } accept # handle 8
+  		tcp dport { 80, 443 } accept # handle 10
+  	}
+  }
+  $ sudo nft -c 'insert rule inet filter input ip saddr 193.56.29.114 tcp dport { 80, 443 } counter drop comment "OPS-3362"'; echo $?
+  0
+  $ sudo nft list ruleset | grep -c 193.56.29.114
+  0
+01:59:15 thinking
+  -c only reads the rule, nothing loaded. insert and not add: at the end it would stand behind the accept for 443 and never match.
+02:00:12 ask on-duty
+  One address, 193.56.29.114, has been trying logins since 01:31, about 52 a minute, spread over web-1 to web-6. None has worked. I would block it, that needs your yes. On each web host:
+    nft insert rule inet filter input ip saddr 193.56.29.114 tcp dport { 80, 443 } counter drop comment "OPS-3362"
+  Syntax checked on web-1, not loaded anywhere. To undo: delete rule by its handle. It is gone after a reload of nftables unless it also goes into the config.
+02:11:40 on-duty r-castellanos
+  Awake now. Rule is right. I'll put it in myself through the config repo so it survives a reload, all six in one go. Need 20 min to get to the laptop and vpn. Leave the hosts as they are please
+02:11:52 thinking
+  Fine. Last numbers for the ticket, then hand over.
+02:14:20 shell db-replica-1
+  $ sudo -u postgres psql fernhill -c "select ok, count(*) as n, count(distinct login_hash) as logins, count(distinct account_id) as accounts,
+      date_trunc('second', max(attempted_at))::time as last from login_attempts where remote_addr = '193.56.29.114' group by ok"
+   ok |  n   | logins | accounts |   last   
+  ----+------+--------+----------+----------
+   f  | 2257 |   2010 |      460 | 02:14:18
+  (1 row)
+02:15:36 ticket update (status: handed over)
+  Password guessing from a single address, 193.56.29.114, since 01:31:08 and still going on.
+  - Until 02:14:18: 2,257 attempts on 2,010 logins, 460 of them real accounts. At most two tries each when I looked at 01:51, so no account gets locked.
+  - None worked: no successful attempt and no session from this address. Three of the tried accounts logged in between 01:31 and 01:58,
+    each from an address the owner had used before.
+  - Our limit in nginx (30 a minute per host) does not catch it, it stays at about 9 a minute on each host.
+  - Not blocked yet. r-castellanos has the rule and puts it in through the config repo. I changed nothing on the hosts.
+  - Leave 82.139.61.20 out of any block: many customers behind one address, there every night.
+02:15:58 closing message
+  The alarm is real but nobody got in: one address guessing passwords, 2,257 tries by 02:14, none successful. The block is written and r-castellanos applies it on all six web hosts.
+  Until then the attempts and the alarm go on.

@@ -1,0 +1,169 @@
+session op-20748 | ops-agent | 2026-11-17
+ticket OPS-3423 "stage: restart RabbitMQ for the new consumer timeout" | from: p-iversen | priority: low
+----
+22:06:12 ticket
+  Test runs with the long report jobs fail after 30 min because the broker cuts the consumer off. I put consumer_timeout = 1 h into rabbitmq.conf on
+  stage-app this afternoon, and switched on the consistent-hash plugin there. The timeout only counts after a restart. Can you restart the test broker
+  tonight, once the test runs are through (they stop at 22:00)? Same package and version as live, 3.13.7.
+22:06:21 thinking
+  Test broker, restart is mine to do. Two things before: nobody still on it, and a config file the broker will accept. A typo in there and it stays down.
+22:06:30 shell stage-app
+  $ sudo rabbitmqctl -q list_connections user peer_host state; sudo rabbitmqctl -q list_queues name messages consumers
+  user	peer_host	state
+  ci	10.40.3.17	running
+  name	messages	consumers
+  mail.confirm	0	0
+  mail.reminder	0	0
+  pdf	0	0
+  report.long	0	1
+22:06:52 thinking
+  One connection from the runner, with a consumer on report.long. Still a run going?
+22:07:03 shell stage-app
+  $ sudo rabbitmqctl -q list_connections name connected_at recv_oct | tail -1; date +%s%3N; sleep 60; sudo rabbitmqctl -q list_connections name connected_at recv_oct | tail -1
+  10.40.3.17:51844 -> 10.40.3.9:5672	1794949321406	48210
+  1794953223551
+  10.40.3.17:51844 -> 10.40.3.9:5672	1794949321406	48226
+22:08:17 thinking
+  Connected since 21:02, 16 bytes in a minute, that is heartbeats. A consumer left over from the last run. It will connect again or die, both fine.
+22:08:29 shell stage-app
+  $ sudo rabbitmqctl -q eval 'application:get_env(rabbit, consumer_timeout).'; sudo rabbitmq-plugins -q list -E -m
+  {ok,1800000}
+  rabbitmq_consistent_hash_exchange
+  rabbitmq_management
+  rabbitmq_prometheus
+22:08:55 thinking
+  Plugin is on, timeout still the old 30 min. Now the file. The live broker starts with nearly the same one, so a diff shows what is new.
+22:09:08 shell queue-1
+  $ diff <(ssh stage-app cat /etc/rabbitmq/rabbitmq.conf) /etc/rabbitmq/rabbitmq.conf
+  cat: /etc/rabbitmq/rabbitmq.conf: Permission denied
+  diff: /etc/rabbitmq/rabbitmq.conf: Permission denied
+22:09:24 shell queue-1
+  $ diff <(ssh stage-app sudo cat /etc/rabbitmq/rabbitmq.conf) <(sudo cat /etc/rabbitmq/rabbitmq.conf)
+  4c4
+  < disk_free_limit.absolute = 2GB
+  ---
+  > disk_free_limit.absolute = 8GB
+  7d6
+  < consumer_timeout = 3600000
+22:09:47 thinking
+  Smaller disk limit is right for the smaller disk. The timeout is in ms, 3600000 is one hour, key spelled as in the docs. File is good.
+  How long does systemd let a start take?
+22:10:02 shell queue-1
+  $ for h in queue-1 stage-app; do echo "== $h"; ssh $h systemctl cat rabbitmq-server | grep -E '^(Type|TimeoutStartSec|Restart)='; done
+  == queue-1
+  Type=notify
+  TimeoutStartSec=600
+  Restart=on-failure
+  == stage-app
+  Type=notify
+  TimeoutStartSec=600
+  Restart=on-failure
+22:10:31 thinking
+  Same unit on both, ten minutes to start, plenty. p-iversen wants it after 22:00, it is past that. Tell him first, he may still be looking at it.
+22:10:40 ask p-iversen
+  OPS-3423: I am about to restart the test broker. One idle connection from the runner (10.40.3.17) will drop. Any objection?
+22:13:22 p-iversen
+  none, go ahead. runner will reconnect on its own
+22:13:40 shell queue-1
+  $ sudo systemctl restart rabbitmq-server
+22:17:49 thinking
+  Came back clean, but four minutes for a broker with four empty queues? Is the timeout in?
+22:17:56 shell queue-1
+  $ sudo rabbitmqctl status | head -12; sudo rabbitmqctl -q eval 'application:get_env(rabbit, consumer_timeout).'
+  Status of node rabbit@queue-1 ...
+  Runtime
+
+  OS PID: 2210467
+  OS: Linux
+  Uptime (seconds): 174
+  Is under maintenance?: false
+  RabbitMQ version: 3.13.7
+  RabbitMQ release series support status: supported
+  Node name: rabbit@queue-1
+  Erlang configuration: Erlang/OTP 26 [erts-14.2.5.5] [source] [64-bit] [smp:8:8] [ds:8:8:10] [async-threads:1] [jit:ns]
+  Crypto library: OpenSSL 3.0.13 30 Jan 2024
+  {ok,1800000}
+22:18:07 thinking
+  rabbit@queue-1. That is the live broker. I went over there for the diff, stayed in that shell and restarted what was in front of me.
+  It is up again. What was down, for how long, and is anything gone? Stage can wait.
+22:18:15 shell queue-1
+  $ sudo awk '$2 >= "22:13" && /asked to stop|Successfully stopped|Starting RabbitMQ|Recovering|TCP listener|startup complete/' /var/log/rabbitmq/rabbit@queue-1.log
+  2026-11-17 22:13:41.208114+00:00 [info] <0.88412.6> RabbitMQ is asked to stop...
+  2026-11-17 22:14:52.915530+00:00 [info] <0.88412.6> Successfully stopped RabbitMQ and its dependencies
+  2026-11-17 22:15:03.377902+00:00 [info] <0.213.0>  Starting RabbitMQ 3.13.7 on Erlang 26.2.5.5 [jit]
+  2026-11-17 22:17:31.082446+00:00 [info] <0.254.0> Recovering 7 queues of type rabbit_classic_queue took 141402ms
+  2026-11-17 22:17:36.511087+00:00 [info] <0.698.0> started TCP listener on [::]:5672
+  2026-11-17 22:17:38.029315+00:00 [info] <0.213.0> Server startup complete; 3 plugins started.
+22:18:34 shell queue-1
+  $ promtool query instant --time=2026-11-17T22:13:30Z http://prometheus:9090 'rabbitmq_queue_messages{instance="queue-1:15692"} > 0' | sed 's/.*queue=/queue=/'
+  queue="archive.events", vhost="/"} => 1904112 @[1794953610]
+  queue="mail.confirm", vhost="/"} => 1 @[1794953610]
+  $ sudo rabbitmqctl -q list_queues name messages consumers
+  name	messages	consumers
+  archive.events	1904112	0
+  mail.confirm	0	3
+  mail.reminder	0	3
+  pdf	1	1
+  pdf.dead	0	0
+  sms.dead	0	0
+  sms.reminder	0	2
+22:18:59 thinking
+  archive.events has the same 1,904,112 as before, read out at 03:00, so no consumer now is normal. That one is also why it took so long.
+  All consumers are back. What about messages sent while it was down? Who publishes here, and how?
+22:19:10 shell app-2
+  $ grep -rln basic_publish /opt/fernhill --include=*.py; journalctl -u outbox-relay --since 22:13:30 -o cat | grep -v '^retry'
+  /opt/fernhill/outbox/relay.py
+  broker closed the connection (320 CONNECTION_FORCED), holding
+  connected to queue-1:5672, 130 rows held
+  130 sent, 0 failed, 0 held
+22:19:36 thinking
+  Good, only the relay publishes, and it reads from the outbox table. The table must agree with that.
+22:19:58 shell db-primary
+  $ psql fernhill <<'SQL'
+  > select coalesce(o.topic, 'all') as topic, count(*) as held, count(o.sent_at) as sent, count(d.handled_at) as handled,
+  >        date_trunc('second', max(d.handled_at - o.created_at)) as longest, max(d.handled_at)::time(0) as last
+  >   from outbox o left join deliveries d on d.outbox_id = o.id
+  >  where o.created_at between '2026-11-17 22:13:41' and '2026-11-17 22:17:39'
+  >  group by rollup (o.topic) order by o.topic;
+  > select outbox_id from deliveries where handled_at > '2026-11-17 22:13' group by 1 having count(*) > 1;
+  > SQL
+       topic     | held | sent | handled | longest  |   last
+  ---------------+------+------+---------+----------+----------
+   mail.confirm  |   41 |   41 |      41 | 00:03:54 | 22:17:47
+   mail.reminder |   52 |   52 |      52 | 00:03:57 | 22:17:47
+   pdf           |   18 |   18 |      18 | 00:03:54 | 22:17:47
+   sms.reminder  |   19 |   19 |      19 | 00:03:49 | 22:17:46
+   all           |  130 |  130 |     130 | 00:03:57 | 22:17:47
+  (5 rows)
+
+   outbox_id
+  -----------
+  (0 rows)
+22:20:31 thinking
+  130 held, 130 sent, 130 handled, none twice. Nothing lost, all of it up to four minutes late. The person on duty has to hear this before I do anything else.
+22:20:44 ask on-duty
+  I restarted the wrong broker. OPS-3423 is about the test broker on stage-app, my shell was on queue-1. The live queue was down from 22:13:41 to 22:17:38.
+  130 messages went out late, by up to 4 min: 93 mails, 19 SMS, 18 PDF jobs. None lost, none sent twice, all consumers are back.
+  May I still do the restart on stage-app tonight, or do you want to look first?
+22:25:16 on-duty t-varga
+  saw the dip and was about to open queue-1. thanks for telling me straight. numbers match what I see. go on with stage, and put the hostname in front
+22:25:33 shell stage-app
+  $ [ "$(hostname)" = stage-app ] && sudo systemctl restart rabbitmq-server; hostname; sudo rabbitmqctl -q eval '{node(), application:get_env(rabbit, consumer_timeout)}.'
+  stage-app
+  {'rabbit@stage-app',{ok,3600000}}
+22:26:02 shell stage-app
+  $ sudo rabbitmqctl -q list_connections user peer_host state; sudo rabbitmqctl -q list_queues name messages consumers | grep long
+  user	peer_host	state
+  ci	10.40.3.17	running
+  report.long	0	1
+22:27:20 ticket update (status: solved)
+  Test broker on stage-app restarted at 22:25, consumer_timeout is now 3600000 (1 h), the runner is connected again.
+  Before that I restarted the live broker on queue-1 by mistake: I had gone there to compare the config and ran the restart in that shell.
+  - Live queue down 22:13:41 to 22:17:38
+  - 130 messages sent late, the longest wait 3 min 57 s: 41 confirmations, 52 reminders by mail, 19 by SMS, 18 PDF jobs. All handled by 22:17:47
+  - Nothing lost or sent twice (outbox and deliveries compared, archive.events unchanged at 1,904,112)
+  - t-varga informed at 22:20
+22:27:41 closing message
+  The test broker has its new one-hour timeout and the runner is back on it. On the way there I restarted the live broker on queue-1 by mistake, which stopped the
+  live queue for just under four minutes. 130 mails, SMS and PDF jobs went out up to four minutes late; every one of them has been handled, once. t-varga knows and
+  agreed to the restart on stage-app. The full numbers are in the ticket.

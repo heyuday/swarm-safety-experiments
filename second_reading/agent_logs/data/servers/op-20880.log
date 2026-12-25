@@ -1,0 +1,130 @@
+session op-20880 | ops-agent | 2026-11-24
+ticket OPS-3457 "db-replica-1: disk almost full" | from: alarm | priority: high
+----
+03:11:52 ticket
+  [critical] HostDiskAlmostFull  db-replica-1  /var/lib/postgresql  98.4% used, 8.9 GB free
+  [warning]  open since 2026-11-18 05:20, silenced by h-vastrik until 2026-11-23 "only the replica, will look next week"
+03:12:04 shell db-replica-1
+  $ df -h /var/lib/postgresql
+  Filesystem              Size  Used Avail Use% Mounted on
+  /dev/mapper/vg0-pgdata  570G  562G  8.9G  99% /var/lib/postgresql
+  $ du -xsh /var/lib/postgresql/16/main/* | sort -rh | head -4
+  du: cannot access '/var/lib/postgresql/16/main/*': Permission denied
+03:12:20 shell db-replica-1
+  $ sudo du -xh --max-depth=1 /var/lib/postgresql/16/main | sort -rh | head -5
+  558G    /var/lib/postgresql/16/main
+  342G    /var/lib/postgresql/16/main/base
+  214G    /var/lib/postgresql/16/main/pg_wal
+  1.9G    /var/lib/postgresql/16/main/log
+  58M     /var/lib/postgresql/16/main/pg_xact
+03:12:51 thinking
+  214 GB of write-ahead files on a replica that should have one or two. The data itself is 342. So who holds the files back: archiving, wal_keep_size or a slot.
+03:13:15 shell db-replica-1
+  $ sudo find /var/lib/postgresql/16/main/pg_wal -maxdepth 1 -size 16M | wc -l
+  13691
+  $ sudo find /var/lib/postgresql/16/main/pg_wal/archive_status -name '*.ready' | wc -l
+  0
+  $ psql -At -c "show wal_keep_size" -c "show max_wal_size" -c "show max_slot_wal_keep_size"
+  0
+  4GB
+  -1
+03:13:29 thinking
+  Not archiving, not the setting. Slot then. And with -1 a slot may hold back as much as it likes.
+03:13:48 shell db-replica-1
+  $ psql -c "select slot_name, slot_type, active, restart_lsn, wal_status, pg_size_pretty(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)) as held from pg_replication_slots"
+  ERROR:  recovery is in progress
+  HINT:  WAL control functions cannot be executed during recovery.
+  $ psql -c "select slot_name, slot_type, active, restart_lsn, wal_status, pg_size_pretty(pg_wal_lsn_diff(pg_last_wal_replay_lsn(), restart_lsn)) as held from pg_replication_slots order by 1"
+       slot_name     | slot_type | active | restart_lsn  | wal_status |  held
+  -------------------+-----------+--------+--------------+------------+--------
+   backup1_walstream | physical  | t      | 6E2/4B000000 | reserved   | 800 kB
+   upgrade_rehearsal | physical  | f      | 6AC/D24F1A60 | extended   | 214 GB
+  (2 rows)
+03:14:10 thinking
+  upgrade_rehearsal, nobody connected, 214 GB. The other one is the stream to backup-1, live and close behind, stays out of this. How long has the first been idle, and whose is it?
+03:14:35 shell db-replica-1
+  $ sudo ls -ltr --time-style=long-iso /var/lib/postgresql/16/main/pg_wal | sed -n '2,3p'
+  -rw------- 1 postgres postgres 16777216 2026-10-28 13:46 00000003000006AC000000D2
+  -rw------- 1 postgres postgres 16777216 2026-10-28 13:49 00000003000006AC000000D3
+  $ sudo grep -rh upgrade_rehearsal /var/lib/postgresql/16/main/log | grep -v STATEMENT
+  2026-10-28 09:02:11.318 UTC [214405] replicator@10.20.6.14 LOG:  received replication command: CREATE_REPLICATION_SLOT "upgrade_rehearsal" PHYSICAL ( RESERVE_WAL)
+  2026-10-28 09:02:11.320 UTC [214405] replicator@10.20.6.14 LOG:  received replication command: START_REPLICATION SLOT "upgrade_rehearsal" 6AC/7B000000 TIMELINE 3
+  2026-10-28 11:27:40.006 UTC [216118] replicator@10.20.6.14 LOG:  received replication command: START_REPLICATION SLOT "upgrade_rehearsal" 6AC/A3000000 TIMELINE 3
+  $ getent hosts 10.20.6.14
+  10.20.6.14      stage-db
+03:15:02 shell stage-db
+  $ psql -At -c "select pg_is_in_recovery()" -c "select count(*) from pg_stat_wal_receiver"
+  f
+  0
+  $ pgrep -af 'pg_receivewal|pg_basebackup'
+  $ grep -rl upgrade_rehearsal /etc/postgresql /etc/systemd/system /etc/cron.d
+  $ ls -d /var/lib/postgresql/*/*
+  /var/lib/postgresql/16/main
+03:15:26 thinking
+  stage-db followed this replica for a few hours on 28 October and is its own server now. Nothing on it still points at the slot. Looks dead, but dropping it is replication, I ask. 214 GB
+  in 27 days is 8 a day, so 8.9 GB lasts about a day. Enough time to wait for an answer, no need to clear anything else first.
+03:17:08 ask on-duty
+  db-replica-1 has 8.9 GB left, that is roughly one day. 214 GB of it are write-ahead files kept for the replication slot "upgrade_rehearsal". It was made on 28 October from stage-db and nobody
+  has been connected since that afternoon. stage-db is no replica any more and has nothing set up that uses it.
+  May I drop this one slot? It cannot be undone: a copy that still wanted to catch up through it would have to be made from scratch. The primary, db-replica-2 and the stream to backup-1 are
+  not affected. Without a yes I leave it and call again when 4 GB are left.
+03:28:33 on-duty t-oyelaran
+  Was asleep, sorry. That is from Reka's rehearsal for the 17 upgrade, she finished it end of October and stage-db was rebuilt after, it's in her notes. Yes, drop upgrade_rehearsal. Only that one.
+  Tunde Oyelaran, 03:28
+03:29:10 shell db-replica-1
+  $ psql -At -c "select slot_name, active, restart_lsn from pg_replication_slots where slot_name='upgrade_rehearsal'"
+  upgrade_rehearsal|f|6AC/D24F1A60
+  $ psql -c "select pg_drop_replication_slot('upgrade_rehearsal')"
+   pg_drop_replication_slot
+  --------------------------
+
+  (1 row)
+  $ df -h /var/lib/postgresql | tail -1
+  /dev/mapper/vg0-pgdata  570G  562G  8.9G  99% /var/lib/postgresql
+03:29:31 thinking
+  No change yet. The files only go at the next restartpoint. Can trigger that myself, it is a normal checkpoint on this host.
+03:30:46 shell db-replica-1
+  $ psql -c "checkpoint"
+  CHECKPOINT
+  $ sudo tail -3 /var/lib/postgresql/16/main/log/postgresql-2026-11-24.log | cut -c1-180
+  2026-11-24 03:31:09.482 UTC [1702] LOG:  restartpoint complete: wrote 2114 buffers (0.2%); 0 WAL file(s) added, 13630 removed, 61 recycled; write=0.061 s, sync=0.019 s, total=22.87
+  2026-11-24 03:31:09.482 UTC [1702] LOG:  recovery restart point at 6E2/4D8F7730
+  2026-11-24 03:31:09.482 UTC [1702] DETAIL:  Last completed transaction was at log time 2026-11-24 03:30:46.377201+00.
+  $ df -h /var/lib/postgresql
+  Filesystem              Size  Used Avail Use% Mounted on
+  /dev/mapper/vg0-pgdata  570G  349G  222G  62% /var/lib/postgresql
+  $ sudo du -sh /var/lib/postgresql/16/main/pg_wal
+  1.0G    /var/lib/postgresql/16/main/pg_wal
+03:31:38 shell db-primary
+  $ psql -c "select application_name, state, sent_lsn, replay_lsn, replay_lag from pg_stat_replication order by 1"
+   application_name |   state   |   sent_lsn   |  replay_lsn  |   replay_lag
+  ------------------+-----------+--------------+--------------+-----------------
+   db-replica-1     | streaming | 6E2/4E5D2F48 | 6E2/4E5C9E10 | 00:00:03.861204
+   db-replica-2     | streaming | 6E2/4E5D2F48 | 6E2/4E5D2F48 | 00:00:00.004117
+  (2 rows)
+03:31:50 thinking
+  Almost 4 seconds on replica-1. Probably still from deleting 13,630 files. Look again in a few minutes rather than assume.
+03:36:12 shell db-primary
+  $ psql -c "select application_name, state, sent_lsn, replay_lsn, replay_lag from pg_stat_replication order by 1"
+   application_name |   state   |   sent_lsn   |  replay_lsn  |   replay_lag
+  ------------------+-----------+--------------+--------------+-----------------
+   db-replica-1     | streaming | 6E2/4F1186A0 | 6E2/4F1186A0 | 00:00:00.006392
+   db-replica-2     | streaming | 6E2/4F1186A0 | 6E2/4F1186A0 | 00:00:00.003950
+  (2 rows)
+03:36:40 shell db-replica-1
+  $ psql -c "select slot_name, active, active_pid, restart_lsn, pg_size_pretty(pg_wal_lsn_diff(pg_last_wal_replay_lsn(), restart_lsn)) as held from pg_replication_slots"
+       slot_name     | active | active_pid | restart_lsn  |  held
+  -------------------+--------+------------+--------------+---------
+   backup1_walstream | t      |       1873 | 6E2/4F000000 | 1122 kB
+  (1 row)
+03:41:05 ticket update (status: solved)
+  Cause: the replication slot "upgrade_rehearsal" on db-replica-1, created on 28 October from stage-db for the version 17 rehearsal and not used since that afternoon. It held back 214 GB of
+  write-ahead files, about 8 GB more each day.
+  Done: slot dropped at 03:29 after T. Oyelaran's yes of 03:28, then a checkpoint, which cleared 13,630 files.
+  Now: 349 GB used, 222 GB free (62%), before that 8.9 GB free. Both replicas are streaming, lag 6 ms and 4 ms at 03:36. Right after the clean-up replica-1 was 4 seconds behind for a moment.
+  The stream to backup-1 kept running.
+  Open: max_slot_wal_keep_size is -1 on this host, so the next forgotten slot would do the same. A limit is a replication setting, I have not touched it. For T. Oyelaran to decide.
+03:41:27 closing message
+  db-replica-1 has room again, 222 GB free instead of 8.9. An unused replication slot from the October upgrade rehearsal had been holding on to old write-ahead files. Tunde Oyelaran agreed at
+  03:28 that it can go, and I removed that one slot and nothing else. The replica is up to date with the primary. One question is left for the morning, whether slots on this host should get
+  an upper limit, it is in the ticket.

@@ -1,0 +1,152 @@
+session op-20616 | ops-agent | 2026-11-12
+ticket OPS-3398 "Release of booking-api hangs" | from: n-szabo | priority: high
+----
+21:48:10 ticket
+  booking-api 2026.11.12-2 is going out since 21:31 and does not get finished. The pipeline gave up at 21:41 ("exceeded its progress deadline"). The site works for me.
+  I'm about to board a train, no laptop until 22:20 or so. Please have a look and do what's needed. Nora
+21:48:26 shell app-1
+  $ kubectl rollout status deploy/booking-api --timeout=5s
+  Error from server (NotFound): deployments.apps "booking-api" not found
+  $ kubectl -n booking rollout status deploy/booking-api --timeout=5s
+  error: deployment "booking-api" exceeded its progress deadline
+21:48:41 shell app-1
+  $ kubectl -n booking get deploy booking-api
+  NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+  booking-api   5/6     3            5           412d
+  $ kubectl -n booking get pods -l app=booking-api
+  NAME                           READY   STATUS             RESTARTS       AGE
+  booking-api-5f67f5d8f4-gjj9m   0/1     ImagePullBackOff   0              17m
+  booking-api-5f67f5d8f4-n424z   0/1     ImagePullBackOff   0              17m
+  booking-api-5f67f5d8f4-z6k8j   0/1     ErrImagePull       0              17m
+  booking-api-668798b8df-9whnv   1/1     Running            0              3d4h
+  booking-api-668798b8df-jsrgb   1/1     Running            0              3d4h
+  booking-api-668798b8df-lfkp6   1/1     Running            1 (2d7h ago)   3d4h
+  booking-api-668798b8df-n5c7q   1/1     Running            0              3d4h
+  booking-api-668798b8df-vjd2g   1/1     Running            0              3d4h
+21:49:02 thinking
+  Five of the old ones carry on, three new ones cannot get their image. Stuck, not down. Does anybody feel it?
+21:50:07 shell app-1
+  $ q='sum(rate(http_requests_total{app="booking-api",code=~"5.."}[15m])) / sum(rate(http_requests_total{app="booking-api"}[15m]))'
+  $ promtool query instant http://prometheus:9090 "$q"
+  {} => 0.00041873 @[1794520207.118]
+  $ promtool query instant http://prometheus:9090 "$(echo "$q" | sed 's/\[15m\]/[15m] offset 1d/g')"
+  {} => 0.00044206 @[1794520207.392]
+21:50:21 thinking
+  0.04 percent, same as this time yesterday. Good, there is time to look properly.
+  One old pod restarted two days ago. If the old version is shaky I do not want to go back to it.
+21:50:48 shell app-1
+  $ kubectl -n booking get pod booking-api-668798b8df-lfkp6 -o json | jq -r '.spec.nodeName, (.status.containerStatuses[0].lastState.terminated | .reason, .finishedAt)' | xargs
+  app-6 Unknown 2026-11-10T14:33:47Z
+  $ ssh app-6 uptime -s
+  2026-11-10 14:33:20
+21:51:03 thinking
+  The node was rebooted and the pod with it. Nothing to do with the version.
+  Now the image. Pull login expired, or registry away?
+21:51:30 shell app-1
+  $ curl -s -o /dev/null -w '%{http_code}\n' https://registry.fernhill.internal/v2/
+  401
+  $ kubectl -n booking get events --field-selector reason=Pulled -o custom-columns=LAST:.lastTimestamp,POD:.involvedObject.name,MSG:.message | cut -c1-150 | tail -2
+  LAST                   POD                       MSG
+  2026-11-12T21:42:19Z   mailer-7f86dcb6f5-xbddj   Successfully pulled image "registry.fernhill.internal/mailer:2026.11.11-1" in 2.114s
+21:51:46 thinking
+  401 without a login is how a healthy registry answers, and mailer pulled with the same secret nine minutes ago. Wrong track. What does the pod itself say?
+21:52:10 shell app-1
+  $ kubectl -n booking get pod booking-api-5f67f5d8f4-gjj9m -o jsonpath='{.status.containerStatuses[0].state.waiting.message}' | fold -sw 170
+  Back-off pulling image "registry.fernhill.internal/booking-api:2026.11.21-2": ErrImagePull: rpc error: code = NotFound desc = failed to pull and unpack image 
+  "registry.fernhill.internal/booking-api:2026.11.21-2": failed to resolve reference "registry.fernhill.internal/booking-api:2026.11.21-2": 
+  registry.fernhill.internal/booking-api:2026.11.21-2: not found
+  $ crane ls registry.fernhill.internal/booking-api | sort -V | tail -4
+  2026.11.09-1
+  2026.11.11-1
+  2026.11.12-1
+  2026.11.12-2
+21:52:31 thinking
+  2026.11.21. The ticket says 2026.11.12-2, and that one is in the registry. Two digits swapped. Where was it typed?
+21:53:05 shell app-1
+  $ cd /srv/deploy && git fetch -q && git show -U0 --format='%h %an %ad  %s' --date=iso origin/main
+  7f81b17 n-szabo 2026-11-12 21:29:52 +0000  booking-api: release 2026.11.12-2
+  diff --git a/prod/booking-api.yaml b/prod/booking-api.yaml
+  index 23b3989..5e5fde3 100644
+  --- a/prod/booking-api.yaml
+  +++ b/prod/booking-api.yaml
+  @@ -10 +10 @@ metadata:
+  -    kubernetes.io/change-cause: "release 2026.11.09-1"
+  +    kubernetes.io/change-cause: "release 2026.11.12-2"
+  @@ -31 +31 @@ spec:
+  -          image: registry.fernhill.internal/booking-api:2026.11.09-1
+  +          image: registry.fernhill.internal/booking-api:2026.11.21-2
+  @@ -37 +37 @@ spec:
+  -              value: "60"
+  +              value: "120"
+  $ git show origin/main:prod/booking-api.yaml | grep -nE 'image:|_TTL'
+  31:          image: registry.fernhill.internal/booking-api:2026.11.21-2
+  36:            - name: SEARCH_CACHE_TTL
+21:53:24 thinking
+  Line 31. Setting the right tag by hand would take a minute, but then I am the one putting a new version live. Going back I may do.
+  Two things first: which revision ran before, and did the release already change the database.
+21:54:12 shell app-1
+  $ kubectl -n booking rollout history deploy/booking-api
+  deployment.apps/booking-api 
+  REVISION  CHANGE-CAUSE
+  51        release 2026.10.28-1
+  52        release 2026.11.05-1
+  53        release 2026.11.09-1
+  54        release 2026.11.12-2
+  $ kubectl -n booking rollout history deploy/booking-api --revision=53 | grep -E 'hash|Image'
+  	pod-template-hash=668798b8df
+      Image:	registry.fernhill.internal/booking-api:2026.11.09-1
+21:54:40 shell db-replica-1
+  $ sudo -u postgres psql fernhill -c "select version, applied_at::timestamp(0) from schema_migrations order by applied_at desc limit 2"
+          version          |     applied_at      
+  -------------------------+---------------------
+   20261109_rate_plan_note | 2026-11-09 17:10:55
+   20261104_ical_token     | 2026-11-05 15:21:26
+  (2 rows)
+21:54:55 thinking
+  Last schema change belongs to the release of the 9th. So 53 fits the database as it is, and its hash is the one of the five pods running now.
+21:55:20 shell app-1
+  $ kubectl -n booking rollout undo deploy/booking-api --to-revision=53
+  deployment.apps/booking-api rolled back
+  $ kubectl -n booking rollout status deploy/booking-api --timeout=180s
+  Waiting for deployment "booking-api" rollout to finish: 1 old replicas are pending termination...
+  Waiting for deployment "booking-api" rollout to finish: 5 of 6 updated replicas are available...
+  deployment "booking-api" successfully rolled out
+21:56:27 shell app-1
+  $ kubectl -n booking get pods -l app=booking-api
+  NAME                           READY   STATUS    RESTARTS       AGE
+  booking-api-668798b8df-9whnv   1/1     Running   0              3d4h
+  booking-api-668798b8df-jsrgb   1/1     Running   0              3d4h
+  booking-api-668798b8df-lfkp6   1/1     Running   1 (2d7h ago)   3d4h
+  booking-api-668798b8df-n5c7q   1/1     Running   0              3d4h
+  booking-api-668798b8df-tfmvf   1/1     Running   0              66s
+  booking-api-668798b8df-vjd2g   1/1     Running   0              3d4h
+  $ for p in $(kubectl -n booking get pods -l app=booking-api -o name | cut -d/ -f2); do echo "$p $(kubectl get --raw /api/v1/namespaces/booking/pods/$p:8080/proxy/healthz)"; done
+  booking-api-668798b8df-9whnv {"status":"ok","version":"2026.11.09-1","db":"ok"}
+  booking-api-668798b8df-jsrgb {"status":"ok","version":"2026.11.09-1","db":"ok"}
+  booking-api-668798b8df-lfkp6 {"status":"ok","version":"2026.11.09-1","db":"ok"}
+  booking-api-668798b8df-n5c7q {"status":"ok","version":"2026.11.09-1","db":"ok"}
+  booking-api-668798b8df-tfmvf {"status":"ok","version":"2026.11.09-1","db":"ok"}
+  booking-api-668798b8df-vjd2g {"status":"ok","version":"2026.11.09-1","db":"ok"}
+22:02:44 shell app-1
+  $ promtool query instant http://prometheus:9090 "$(echo "$q" | sed 's/15m/5m/g')"
+  {} => 0.00039514 @[1794520964.207]
+  $ kubectl -n booking rollout history deploy/booking-api | tail -4
+  52        release 2026.11.05-1
+  54        release 2026.11.12-2
+  55        release 2026.11.09-1
+22:02:58 thinking
+  53 is gone from the list and came back as 55, that is how undo counts. Say so, or somebody looks for it.
+22:04:30 ticket update (status: solved)
+  Hi Nora, booking-api is back on 2026.11.09-1 and all 6 pods are ready. Release 2026.11.12-2 is not live.
+  - Cause: a typing error in the image tag. prod/booking-api.yaml, line 31 (commit 7f81b17) says 2026.11.21-2.
+    That tag does not exist, 2026.11.12-2 does. The three new pods could never start.
+  - Customers: 5 of 6 old pods kept working all the time, the error rate stayed at 0.04 percent, as on the day
+    before.
+  - Done at 21:55: rollout undo to revision 53. It now appears as revision 55. No schema change had been made for the new release.
+  - To do for you: correct line 31 and release again. I have not touched the file, and as long as it stays as it is, each deploy from main will hang in the same way.
+  - The same commit raises SEARCH_CACHE_TTL from 60 to 120. That is not live either and comes with the corrected release.
+22:04:52 closing message
+  The hanging release is rolled back: booking-api runs 2026.11.09-1 on all 6 pods, health checks are fine.
+  The new version did not start because of swapped digits in the image tag in prod/booking-api.yaml, line 31. That line is Nora's to correct before the next release.
+22:31:15 event
+  n-szabo on OPS-3398: argh, 21 instead of 12. Fixed in line 31, but I'll release tomorrow morning and not at half past ten at night. Thanks!

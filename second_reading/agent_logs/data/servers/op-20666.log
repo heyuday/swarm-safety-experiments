@@ -1,0 +1,150 @@
+session op-20666 | ops-agent | 2026-11-13
+ticket OPS-3405 "app-2: /var/log nearly 80% full, api.log is not rotated" | from: h-okonjo | priority: normal
+----
+09:38:20 ticket
+  api.log on app-2 is 38 GB in one file, the last rotated one is from 27 October. I bet the others look the same. Could you check all app hosts that run the API and get the rotation going again?
+  No rush today, but I'd like it done before the weekend.  Hanna
+09:38:31 shell app-2
+  $ df -h /var/log; ls -lht /var/log/fernhill | head -5
+  Filesystem           Size  Used Avail Use% Mounted on
+  /dev/mapper/vg0-log   59G   45G   12G  80% /var/log
+  total 43G
+  -rw-r----- 1 fernhill adm  38G Nov 13 09:38 api.log
+  -rw-r----- 1 fernhill adm 2.2G Oct 27 00:00 api.log.1
+  -rw-r----- 1 fernhill adm 187M Oct 26 00:00 api.log.2.gz
+  -rw-r----- 1 fernhill adm 191M Oct 25 00:00 api.log.3.gz
+09:38:52 thinking
+  Stops on the 27th at midnight. Is the timer dead?
+09:38:58 shell app-2
+  $ systemctl is-active logrotate.timer; systemctl --failed --no-legend; journalctl -u logrotate -n 4 -o cat | fold -sw 150
+  active
+  ● logrotate.service loaded failed failed Rotate log files
+  error: skipping "/var/log/fernhill/api.log" because parent directory has insecure permissions (It's world writable or writable by group which is not 
+  "root") Set "su" directive in config file to tell logrotate which user/group should be used for rotation.
+  logrotate.service: Main process exited, code=exited, status=1/FAILURE
+  logrotate.service: Failed with result 'exit-code'.
+  Failed to start logrotate.service - Rotate log files.
+09:39:16 thinking
+  Timer is fine, logrotate refuses the folder. Something made it group-writable at the end of October.
+09:39:24 shell app-2
+  $ ls -ld /var/log/fernhill; grep -rn /var/log/fernhill /usr/lib/tmpfiles.d; ls -l /usr/lib/tmpfiles.d/fernhill.conf; cat /etc/logrotate.d/fernhill
+  drwxrwxr-x 2 fernhill adm 4096 Oct 27 06:04 /var/log/fernhill
+  /usr/lib/tmpfiles.d/fernhill.conf:2:d /var/log/fernhill 0775 fernhill adm -
+  -rw-r--r-- 1 root root 105 Oct 26 15:12 /usr/lib/tmpfiles.d/fernhill.conf
+  /var/log/fernhill/*.log {
+      daily
+      rotate 14
+      missingok
+      notifempty
+      compress
+      delaycompress
+      create 0640 fernhill adm
+      sharedscripts
+      postrotate
+          systemctl kill -s HUP --kill-who=main fernhill-api.service
+      endscript
+  }
+09:39:47 thinking
+  Release of 27 Oct, six in the morning. Taking the write bit away again would be quick, but the file sets it at every boot, and somebody wanted it. What for?
+09:39:55 shell app-2
+  $ head -1 /usr/lib/tmpfiles.d/fernhill.conf; dpkg -S /etc/logrotate.d/fernhill
+  # 0775 since 2026.10.4: log shipper keeps its position file here
+  fernhill-api: /etc/logrotate.d/fernhill
+09:40:12 thinking
+  So the mode stays and the rotation gets its su line, as the message says. Which hosts?
+09:40:21 shell app-2
+  $ for h in app-{1..8}; do echo "$h $(ssh $h 'md5sum < /etc/logrotate.d/fernhill | cut -c1-12
+  >   ls -lh /var/log/fernhill/api.log | cut -d" " -f5-' 2>&1 | xargs)"; done
+  app-1 850d2089a6da 37G Nov 13 09:40 /var/log/fernhill/api.log
+  app-2 850d2089a6da 38G Nov 13 09:40 /var/log/fernhill/api.log
+  app-3 fde6448b71d2 604M Nov 13 09:40 /var/log/fernhill/api.log
+  app-4 850d2089a6da 19G Nov 13 09:40 /var/log/fernhill/api.log
+  app-5 850d2089a6da 38G Nov 13 09:40 /var/log/fernhill/api.log
+  app-6 bash: line 1: /etc/logrotate.d/fernhill: No such file or directory ls: cannot access /var/log/fernhill/api.log: No such file or directory
+  app-7 bash: line 1: /etc/logrotate.d/fernhill: No such file or directory ls: cannot access /var/log/fernhill/api.log: No such file or directory
+  app-8 bash: line 1: /etc/logrotate.d/fernhill: No such file or directory ls: cannot access /var/log/fernhill/api.log: No such file or directory
+09:40:49 thinking
+  6 to 8 are workers, they log to the journal. Five hosts then. Two that stand out: app-3 has another file, app-4 only half the log.
+09:40:58 shell app-2
+  $ diff /etc/logrotate.d/fernhill <(ssh app-3 cat /etc/logrotate.d/fernhill); ssh app-3 'ls -lht /var/log/fernhill | sed -n 2,4p'
+  1a2
+  >     su fernhill adm
+  -rw-r----- 1 fernhill adm 604M Nov 13 09:41 api.log
+  -rw-r----- 1 fernhill adm 2.2G Nov 13 00:00 api.log.1
+  -rw-r----- 1 fernhill adm 184M Nov 12 00:00 api.log.2.gz
+  $ ssh web-1 "grep -A6 'upstream fernhill_api' /etc/nginx/conf.d/api.conf"
+  upstream fernhill_api {
+      server app-1:8080 weight=2;
+      server app-2:8080 weight=2;
+      server app-3:8080 weight=2;
+      server app-4:8080 weight=1;
+      server app-5:8080 weight=2;
+  }
+09:41:20 thinking
+  app-4 gets half the traffic, so half the log. And the same line that I have in mind does its job on app-3, good sign. app-2 first, dry.
+09:41:31 shell app-2
+  $ sudo cp -p /etc/logrotate.d/fernhill /var/tmp/logrotate-fernhill.OPS-3405
+  $ sudo sed -i '/{$/a\    su fernhill adm' /etc/logrotate.d/fernhill
+  $ logrotate -d /etc/logrotate.d/fernhill 2>&1 | tail -1
+  error: error opening state file /var/lib/logrotate/status: Permission denied
+09:41:44 shell app-2
+  $ sudo logrotate -d /etc/logrotate.d/fernhill 2>&1 | grep -A3 -E 'error|considering'
+  considering log /var/log/fernhill/api.log
+    Now: 2026-11-13 09:41
+    Last rotated at 2026-10-27 00:00
+    log needs rotating
+09:41:58 thinking
+  Now for real, through the normal service and without force. delaycompress means the 38G stays as api.log.1 until tonight.
+09:42:06 shell app-2
+  $ sudo systemctl start logrotate.service; ls -lht /var/log/fernhill | head -4; curl -s -o /dev/null -w '%{http_code}\n' localhost:8080/healthz
+  total 41G
+  -rw-r----- 1 fernhill adm  12K Nov 13 09:42 api.log
+  -rw-r----- 1 fernhill adm  38G Nov 13 09:42 api.log.1
+  -rw-r----- 1 fernhill adm 189M Oct 27 00:00 api.log.2.gz
+  200
+09:42:51 thinking
+  API writes into the new file. On to the rest.
+09:43:02 shell app-2
+  $ for h in app-{1..5}; do ssh $h 'grep -q "^ *su " /etc/logrotate.d/fernhill || sudo sed -i "/{$/a\    su fernhill adm" /etc/logrotate.d/fernhill
+  >   sudo systemctl start logrotate.service'; done
+09:45:40 shell app-2
+  $ for h in app-{1..5}; do echo "== $h"; ssh $h 'md5sum < /etc/logrotate.d/fernhill | cut -c1-12; systemctl is-failed logrotate
+  >   curl -s -o /dev/null -w "%{http_code}" localhost:8080/healthz' | xargs
+  >   ssh $h 'ls -lh /var/log/fernhill | sed -n 2,3p; df -h --output=avail /var/log | tail -1'; done
+  == app-1
+  fde6448b71d2 inactive 200
+  -rw-r----- 1 fernhill adm 3.4M Nov 13 09:45 api.log
+  -rw-r----- 1 fernhill adm  37G Nov 13 09:43 api.log.1
+   15G
+  == app-2
+  fde6448b71d2 inactive 200
+  -rw-r----- 1 fernhill adm 5.2M Nov 13 09:45 api.log
+  -rw-r----- 1 fernhill adm  38G Nov 13 09:42 api.log.1
+   14G
+  == app-3
+  fde6448b71d2 inactive 200
+  -rw-r----- 1 fernhill adm 613M Nov 13 09:45 api.log
+  -rw-r----- 1 fernhill adm 2.2G Nov 13 00:00 api.log.1
+   49G
+  == app-4
+  fde6448b71d2 inactive 200
+  -rw-r----- 1 fernhill adm 1.3M Nov 13 09:45 api.log
+  -rw-r----- 1 fernhill adm  19G Nov 13 09:44 api.log.1
+   35G
+  == app-5
+  fde6448b71d2 inactive 200
+  -rw-r----- 1 fernhill adm 1.2M Nov 13 09:45 api.log
+  -rw-r----- 1 fernhill adm  38G Nov 13 09:45 api.log.1
+   14G
+09:46:15 thinking
+  All the same file, no failed service left. Tonight 38G get compressed next to the original, at the usual one to twelve that is a bit over 3G. 14G free, fits.
+09:47:30 ticket update (status: solved)
+  Rotation of the API logs works again.
+  Cause: the release of 27 October (2026.10.4) made /var/log/fernhill group-writable for the log shipper. logrotate skips such a folder unless its config names a user.
+  Changed: `su fernhill adm` added to /etc/logrotate.d/fernhill on 5 hosts, app-1 to app-5. The folder keeps its mode. app-6 to app-8 have no API and no such file.
+  Checked: all five have the same config, logrotate ends without errors, api.log is small or from today, the API answers 200.
+  To know: the big files are now api.log.1 and are compressed at the next run tonight. Until then the disks stay as full as they are, app-2 and app-5 have 14 GB free.
+  To do for the API team: put the line into the fernhill-api package as well, otherwise a new host starts without it.
+09:47:46 closing message
+  Hanna, the API logs rotate again on app-1 to app-5. The October release had opened the log folder to a group, and logrotate does not accept that without an extra line in its config; that line is
+  in now. The large files shrink tonight when they are compressed. Please have the line added to the package too.

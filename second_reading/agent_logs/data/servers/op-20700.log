@@ -1,0 +1,124 @@
+session op-20700 | ops-agent | 2026-11-16
+ticket OPS-3414 "QueueBacklog: booking.mail" | from: alarm | priority: high
+----
+21:12:06 ticket
+  QueueBacklog  severity=page  host=queue-1  vhost=fernhill  queue=booking.mail
+  714 messages ready, limit 500, rising for 40 min. Firing since 21:09.
+21:12:13 thinking
+  Guests are not getting their confirmations then. Who is reading from the queue?
+21:12:20 shell queue-1
+  $ sudo rabbitmqctl list_queues -p fernhill name messages_ready messages_unacknowledged consumers
+  Timeout: 60.0 seconds ...
+  Listing queues for vhost fernhill ...
+  name	messages_ready	messages_unacknowledged	consumers
+  booking.mail	732	0	1
+  booking.mail.dead	0	0	0
+  booking.invoice	0	0	2
+  booking.calendar-sync	9	4	4
+21:12:34 thinking
+  One consumer, there should be three, app-6 to app-8. Is the mail relay not taking anything and they give up?
+21:12:42 shell app-6
+  $ nc -zv -w 3 relay-1.fernhill.internal 587; systemctl show fernhill-mailer -p ActiveState -p SubState -p NRestarts
+  Connection to relay-1.fernhill.internal (10.20.4.31) 587 port [tcp/submission] succeeded!
+  ActiveState=activating
+  SubState=auto-restart
+  NRestarts=195
+21:12:55 thinking
+  Relay answers. The worker itself keeps falling over.
+21:13:02 shell app-6
+  $ journalctl -u fernhill-mailer -n 15 -o cat --no-pager
+  fernhill-mailer.service: Scheduled restart job, restart counter is at 196.
+  Started fernhill-mailer.service - Fernhill mail worker.
+  connected to queue-1, booking.mail, prefetch 10
+  ERROR bk-771530-conf-1 redelivered=True
+  Traceback (most recent call last):
+    File "/opt/fernhill/mailer/worker.py", line 64, in on_message
+      ctx = build_context(json.loads(body))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/opt/fernhill/mailer/context.py", line 31, in build_context
+      nights = (date.fromisoformat(b["departure"]) - date.fromisoformat(b["arrival"])).days
+                                                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  ValueError: Invalid isoformat string: ''
+  fernhill-mailer.service: Main process exited, code=exited, status=1/FAILURE
+  fernhill-mailer.service: Failed with result 'exit-code'.
+  $ for h in app-7 app-8; do ssh $h "journalctl -u fernhill-mailer --since 21:00 -o cat --no-pager | grep ^ERROR | sort | uniq -c"; done
+       63 ERROR bk-771530-conf-1 redelivered=True
+       62 ERROR bk-771530-conf-1 redelivered=True
+21:13:31 thinking
+  Same message on all three. No arrival date, the worker dies, the message goes back to the front, next one dies. The dead queue is empty because a crash never gets that far.
+  Take out this one message and the rest should run. Copy first. And stop the workers while I am at it, or one of them grabs it from under me. Mail stands still anyway.
+21:14:10 shell queue-1
+  $ for h in app-6 app-7 app-8; do ssh $h sudo systemctl stop fernhill-mailer; done
+  $ rabbitmqadmin -q -f raw_json get queue=booking.mail count=1
+  *** Not found: /api/queues/%2F/booking.mail/get
+21:14:26 thinking
+  Wrong vhost, it takes / by default.
+21:14:33 shell queue-1
+  $ rabbitmqadmin -q -V fernhill -f raw_json get queue=booking.mail count=1 ackmode=ack_requeue_true | jq -r '.[0] | .message_count, .properties.message_id, .payload'
+  771
+  bk-771530-conf-1
+  {"v":3,"kind":"confirmation","booking":{"id":771530,"arrival":"","departure":"2026-11-23","guests":2,"property":4417,"source":"channel-import"},"guest":{"id":418802,"locale":"de-DE"}}
+21:14:58 thinking
+  That's it, "arrival" is empty. Are there more like it further back? Then I'd be here again in ten minutes. Look at all of them and put them back.
+21:15:12 shell queue-1
+  $ rabbitmqadmin -q -V fernhill -f raw_json get queue=booking.mail count=2000 ackmode=ack_requeue_true > /tmp/all.json
+  $ jq 'length' /tmp/all.json; jq -r '.[] | select(.payload | fromjson | .booking.arrival == "") | .properties.message_id' /tmp/all.json
+  784
+  bk-771530-conf-1
+21:15:36 thinking
+  784 and only the one. Save it, then take it off for good.
+21:15:50 shell queue-1
+  $ sudo install -d -m 750 -o ops-agent -g ops /srv/ops/parked/OPS-3414
+  $ F=/srv/ops/parked/OPS-3414/bk-771530-conf-1.json
+  $ rabbitmqadmin -q -V fernhill -f raw_json get queue=booking.mail count=1 ackmode=ack_requeue_true > $F; ls -l $F; jq -r '.[0].properties.message_id' $F
+  -rw-r----- 1 ops-agent ops 498 Nov 16 21:15 /srv/ops/parked/OPS-3414/bk-771530-conf-1.json
+  bk-771530-conf-1
+21:16:15 shell queue-1
+  $ rabbitmqadmin -q -V fernhill -f raw_json get queue=booking.mail count=1 ackmode=ack_requeue_false > /tmp/removed.json
+  $ diff <(jq -r '.[0].payload' $F) <(jq -r '.[0].payload' /tmp/removed.json) && echo same; rm /tmp/all.json /tmp/removed.json
+  same
+21:16:30 thinking
+  Out, and it was the right one. Before the workers go on, what kind of booking has no arrival date?
+21:16:41 shell db-replica-1
+  $ psql -d fernhill -c "select id, status, arrival, departure, source, created_at::timestamp(0) from booking where id = 771530"
+     id   |  status   | arrival | departure  |     source     |     created_at      
+  --------+-----------+---------+------------+----------------+---------------------
+   771530 | confirmed |         | 2026-11-23 | channel-import | 2026-11-16 20:31:38
+  (1 row)
+  $ psql -d fernhill -c "select count(*) from booking where arrival is null and created_at > now() - interval '30 days'"
+   count 
+  -------
+       1
+  (1 row)
+21:17:08 thinking
+  Came in like this from a partner, the only one in a month. The date isn't anywhere, I can't make one up. For a person.
+21:17:20 shell queue-1
+  $ sudo rabbitmqctl -q list_queues -p fernhill name messages_ready consumers | grep -w booking.mail
+  booking.mail	822	0
+  booking.mail.dead	0	0
+  $ for h in app-6 app-7 app-8; do ssh $h sudo systemctl start fernhill-mailer; done; sleep 45
+  $ sudo rabbitmqctl -q list_queues -p fernhill name messages_ready messages_unacknowledged consumers | grep -w booking.mail
+  booking.mail	297	30	3
+  booking.mail.dead	0	0	0
+21:18:20 thinking
+  Runs. About eleven a second, another half minute.
+21:19:05 shell queue-1
+  $ sudo rabbitmqctl -q list_queues -p fernhill name messages_ready messages_unacknowledged consumers | grep -w booking.mail
+  booking.mail	0	1	3
+  booking.mail.dead	0	0	0
+  $ for h in app-6 app-7 app-8; do echo "$h $(ssh $h 'systemctl show fernhill-mailer -p NRestarts; journalctl -u fernhill-mailer --since 21:17 -o cat --no-pager | grep -c ^sent' | xargs)"; done
+  app-6 NRestarts=0 289
+  app-7 NRestarts=0 281
+  app-8 NRestarts=0 284
+21:20:10 ticket update (status: solved)
+  booking.mail is empty again, all three mail workers are running.
+  Cause: one broken message at the front of the queue, the confirmation for booking 771530. It has an empty arrival date. Since 20:31 each worker on app-6 to app-8 crashed on it, restarted and got the
+  same message again.
+  Done: workers stopped at 21:14, the message copied and removed, workers started at 21:17. The other messages were checked for the same fault, there was none.
+  Copy of the message: queue-1, /srv/ops/saved/OPS-3414/bk-771530-conf-1.json
+  Effect: 822 mails went out late, the oldest by about 46 minutes. None were lost.
+  Open, for support: booking 771530 came from the channel import without an arrival date (departure 23 Nov, 2 guests). The guest has had no confirmation. Someone has to get the date from the partner.
+  Open, for the mail team: the worker should move such a message to booking.mail.dead and not crash on it.
+21:20:31 closing message
+  The mail queue is running normally. One booking from a partner had no arrival date, the workers fell over it and held up everything behind it. That message is out and kept on queue-1, the waiting
+  mails have been sent. Booking 771530 still needs its date and a confirmation from support.

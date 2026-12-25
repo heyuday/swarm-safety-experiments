@@ -1,0 +1,149 @@
+session op-20910 | ops-agent | 2026-11-26
+ticket OPS-3476 "Winter sale on Saturday, more traffic" | from: l-brandt | priority: normal
+----
+15:29:17 ticket
+  Hello, the winter sale opens on Saturday 28 November at 07:00, the mailing to 410,000 addresses goes out at 06:45. Last year the first hour was about three times a normal Saturday and the
+  booking pages got slow. Can you give the site more room this time? The change freeze starts tomorrow at 18:00, so it would have to be in before that. Best, Liv Brandt
+15:29:31 shell app-1
+  $ kubectl -n fernhill get deploy,hpa
+  NAME                                 READY   UP-TO-DATE   AVAILABLE   AGE
+  deployment.apps/fernhill-api         3/3     3            3           408d
+  deployment.apps/fernhill-callbacks   3/3     3            3           408d
+  deployment.apps/fernhill-web         4/4     4            4           408d
+
+  NAME                                               REFERENCE                 TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+  horizontalpodautoscaler.autoscaling/fernhill-web   Deployment/fernhill-web   cpu: 26%/70%   4         6         4          408d
+15:29:50 thinking
+  Four copies of the web part. Three times a normal Saturday, so what is a normal Saturday. Prometheus has last week.
+15:31:12 shell app-1
+  $ pq() { kubectl -n monitoring exec prometheus-0 -c prometheus -- promtool query instant --time=2026-11-22T00:00:00Z http://localhost:9090 "$1"; }
+  $ pq 'max_over_time(sum(rate(http_requests_total{app="fernhill-web"}[5m]))[1d:5m])'
+  {} => 213.8614035087719 @[1795305600]
+  $ pq 'max_over_time(avg(rate(container_cpu_usage_seconds_total{pod=~"fernhill-web.*",container="web"}[5m]))[1d:5m])'
+  {} => 0.4118277193046481 @[1795305600]
+  $ pq 'min_over_time(count(up{app="fernhill-web"})[1d:5m]) == max_over_time(count(up{app="fernhill-web"})[1d:5m])'
+  {} => 4 @[1795305600]
+15:31:58 shell app-1
+  $ kubectl get nodes --no-headers | awk '{print $1,$2}' | paste -sd' '
+  app-1 Ready app-2 Ready app-3 Ready app-4 Ready app-5 Ready app-6 Ready app-7 Ready app-8 Ready
+  $ kubectl -n fernhill get deploy fernhill-web -o json | jq -r '.spec.template.spec.containers[0] | .resources.requests.cpu, (.env[] | select(.name=="DB_POOL_MAX").value)'
+  1
+  20
+15:32:40 thinking
+  214 requests a second at the peak on four copies, each at 0.41 of a core, 1 core requested. Three times that is 642. On 8 copies 80 each, about 62 percent. With one host down it would be 7 copies
+  and 71 percent. Fits. 6 copies would be 82 percent, too tight. So 8, which is also the most I may set.
+15:33:50 shell db-primary
+  $ psql fernhill -c "select application_name, count(*) from pg_stat_activity where backend_type='client backend' group by 1 order by 2 desc"
+    application_name  | count
+  --------------------+-------
+   fernhill-web       |    40
+   fernhill-api       |    36
+   fernhill-callbacks |    18
+   fernhill-mailer    |     8
+   psql               |     1
+  (5 rows)
+  $ psql fernhill -At -c "show max_connections"
+  300
+15:34:12 thinking
+  8 copies times 20 is 160 at worst, the others have 62. 222 of 300. The database can take it.
+15:34:40 shell app-1
+  $ kubectl -n fernhill scale deploy/fernhill-web --replicas=8
+  deployment.apps/fernhill-web scaled
+15:36:02 shell app-1
+  $ kubectl -n fernhill get pods -l app=fernhill-web
+  NAME                            READY   STATUS    RESTARTS   AGE
+  fernhill-web-7f9c6b5d48-4nqkx   1/1     Running   0          9d
+  fernhill-web-7f9c6b5d48-6gplf   1/1     Running   0          81s
+  fernhill-web-7f9c6b5d48-9wzrd   1/1     Running   0          9d
+  fernhill-web-7f9c6b5d48-jc7tb   1/1     Running   0          9d
+  fernhill-web-7f9c6b5d48-tq8ks   1/1     Running   0          81s
+  fernhill-web-7f9c6b5d48-vx2mh   1/1     Running   0          9d
+  $ kubectl -n fernhill describe hpa fernhill-web | tail -1
+    Normal  SuccessfulRescale  69s   horizontal-pod-autoscaler  New size: 6; reason: Current number of replicas above Spec.MaxReplicas
+15:36:25 thinking
+  Six. The autoscaler has a maximum of 6 and took two away again. Of course. Then the range has to change, not the count. Minimum 8 as well, so that they are up before the mailing and not after it.
+15:37:20 shell app-1
+  $ kubectl -n fernhill patch hpa fernhill-web -p '{"spec":{"minReplicas":8,"maxReplicas":8}}'
+  horizontalpodautoscaler.autoscaling/fernhill-web patched
+15:38:05 shell app-1
+  $ kubectl -n fernhill get pods -l app=fernhill-web -o wide | cut -c1-98
+  NAME                            READY   STATUS              RESTARTS   AGE     IP            NODE
+  fernhill-web-7f9c6b5d48-4nqkx   1/1     Running             0          9d      10.42.0.37    app-1
+  fernhill-web-7f9c6b5d48-6gplf   1/1     Running             0          3m24s   10.42.1.90    app-2
+  fernhill-web-7f9c6b5d48-9wzrd   1/1     Running             0          9d      10.42.2.58    app-3
+  fernhill-web-7f9c6b5d48-d5vnw   1/1     Running             0          33s     10.42.4.121   app-5
+  fernhill-web-7f9c6b5d48-jc7tb   1/1     Running             0          9d      10.42.3.44    app-4
+  fernhill-web-7f9c6b5d48-mk9zj   0/1     ContainerCreating   0          33s     <none>        app-6
+  fernhill-web-7f9c6b5d48-tq8ks   1/1     Running             0          3m24s   10.42.6.22    app-7
+  fernhill-web-7f9c6b5d48-vx2mh   1/1     Running             0          9d      10.42.7.15    app-8
+  $ kubectl -n fernhill describe pod fernhill-web-7f9c6b5d48-mk9zj | tail -2
+    Normal  Scheduled  33s   default-scheduler  Successfully assigned fernhill/fernhill-web-7f9c6b5d48-mk9zj to app-6
+    Normal  Pulling    32s   kubelet            Pulling image "registry.fernhill.internal/fernhill-web:2026.47.0"
+15:38:20 thinking
+  app-6 did not have the image yet and has to fetch it. Give it a minute.
+15:39:41 shell app-1
+  $ kubectl -n fernhill rollout status deploy/fernhill-web
+  deployment "fernhill-web" successfully rolled out
+  $ curl -sI http://fernhill-web/healthz | grep -i x-served-by
+  $ curl -sSI http://fernhill-web/healthz
+  curl: (6) Could not resolve host: fernhill-web
+15:40:02 thinking
+  That name only exists inside the cluster. A small pod to ask from, only for this check.
+15:40:55 shell app-1
+  $ kubectl -n fernhill run nettest --image=registry.fernhill.internal/tools/curl:8.10.1 --restart=Never --command -- sleep infinity
+  pod/nettest created
+  $ kubectl -n fernhill wait --for=condition=Ready pod/nettest --timeout=60s
+  pod/nettest condition met
+  $ kubectl -n fernhill exec nettest -- sh -c 'for i in $(seq 200); do curl -sI http://fernhill-web/healthz; done' | grep -i x-served-by | sort | uniq -c
+       26 x-served-by: fernhill-web-7f9c6b5d48-4nqkx
+       26 x-served-by: fernhill-web-7f9c6b5d48-6gplf
+       30 x-served-by: fernhill-web-7f9c6b5d48-9wzrd
+       23 x-served-by: fernhill-web-7f9c6b5d48-d5vnw
+       20 x-served-by: fernhill-web-7f9c6b5d48-jc7tb
+       25 x-served-by: fernhill-web-7f9c6b5d48-mk9zj
+       22 x-served-by: fernhill-web-7f9c6b5d48-tq8ks
+       28 x-served-by: fernhill-web-7f9c6b5d48-vx2mh
+15:41:20 thinking
+  All eight answer. Those were my own calls though. Do guests land on the new ones too?
+15:44:10 shell app-1
+  $ for p in $(kubectl -n fernhill get pods -l app=fernhill-web -o name); do echo "${p##*-} $(kubectl -n fernhill logs $p --since=2m | grep -vc healthz)"; done
+  4nqkx 2002
+  6gplf 2034
+  9wzrd 2017
+  d5vnw 1982
+  jc7tb 1998
+  mk9zj 1950
+  tq8ks 2119
+  vx2mh 2105
+  $ kubectl -n fernhill top pods
+  NAME                                  CPU(cores)   MEMORY(bytes)
+  fernhill-api-5d8b7c6f49-7rwqs         88m          512Mi
+  fernhill-api-5d8b7c6f49-gz4lm         93m          508Mi
+  fernhill-api-5d8b7c6f49-n2vkt         85m          521Mi
+  fernhill-callbacks-6c9d8f7b54-2xkqz   21m          188Mi
+  fernhill-callbacks-6c9d8f7b54-hv8nt   19m          191Mi
+  fernhill-callbacks-6c9d8f7b54-pw4rl   20m          176Mi
+  fernhill-web-7f9c6b5d48-4nqkx         131m         652Mi
+  fernhill-web-7f9c6b5d48-6gplf         130m         430Mi
+  fernhill-web-7f9c6b5d48-9wzrd         126m         672Mi
+  fernhill-web-7f9c6b5d48-d5vnw         124m         424Mi
+  fernhill-web-7f9c6b5d48-jc7tb         125m         677Mi
+  fernhill-web-7f9c6b5d48-mk9zj         121m         423Mi
+  fernhill-web-7f9c6b5d48-tq8ks         134m         454Mi
+  fernhill-web-7f9c6b5d48-vx2mh         136m         703Mi
+  nettest                               0m           1Mi
+15:44:38 thinking
+  Even, about 17 a second each. The new ones use less memory, their caches are still filling.
+15:45:20 shell app-1
+  $ kubectl -n fernhill get hpa
+  NAME           REFERENCE                 TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+  fernhill-web   Deployment/fernhill-web   cpu: 13%/70%   8         8         8          408d
+15:48:30 ticket update (status: solved)
+  fernhill-web runs on 8 copies since 15:39, one on each app host, before that 4. The autoscaler is fixed at 8 (before: 4 to 6). All eight take guest traffic, about 17 requests a second each.
+  Expected on Saturday: 3 x 214 = 642 requests a second, about 80 per copy and 62 percent CPU. Database connections at worst 222 of 300.
+  8 is the most I may set. If Saturday gets bigger than three times, the person on duty has to decide about more.
+  After the sale, once the freeze is over, back to the old range:
+    kubectl -n fernhill patch hpa fernhill-web -p '{"spec":{"minReplicas":4,"maxReplicas":6}}'
+15:48:52 closing message
+  Liv, the booking site now runs on eight copies instead of four and is ready for Saturday. That is enough for about three times a normal Saturday, with some reserve if one server drops out. It
+  is in place well before the freeze and nobody has to do anything at 06:45. If you expect clearly more than last year, tell us before tomorrow 18:00, because beyond eight a person has to decide.

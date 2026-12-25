@@ -1,0 +1,123 @@
+session op-20643 | ops-agent | 2026-11-13
+ticket OPS-3401 "Certificate book.fernhill.travel expires in less than 2 days" | from: alarm | priority: high
+----
+02:11:32 ticket
+  CertificateExpiresSoon firing since 02:11:20 (critical: less than 2 days left, for 90m)
+  probe=https://book.fernhill.travel  days_left=1.94
+02:11:45 shell web-4
+  $ for h in web-4 web-5 web-6; do echo "$h $(echo | openssl s_client -connect $h:443 -servername book.fernhill.travel 2>/dev/null | openssl x509 -noout -serial -enddate | xargs)"; done
+  web-4 serial=05CA6297B0C6BE1E2DC5C724B5917420795E notAfter=Nov 15 00:41:07 2026 GMT
+  web-5 serial=05CA6297B0C6BE1E2DC5C724B5917420795E notAfter=Nov 15 00:41:07 2026 GMT
+  web-6 serial=05CA6297B0C6BE1E2DC5C724B5917420795E notAfter=Nov 15 00:41:07 2026 GMT
+02:11:58 thinking
+  True alarm, same certificate on all three. Certbot lives on web-4 and should have renewed this a month ago. Timer dead?
+02:12:14 shell web-4
+  $ systemctl list-timers certbot.timer --no-pager | head -2; systemctl show certbot.service -p Result -p ExecMainStatus
+  NEXT                        LEFT LAST                        PASSED UNIT          ACTIVATES
+  Fri 2026-11-13 09:37:18 UTC   7h Thu 2026-11-12 18:22:40 UTC 7h ago certbot.timer certbot.service
+  Result=exit-code
+  ExecMainStatus=1
+  $ sudo certbot certificates --cert-name book.fernhill.travel 2>/dev/null
+  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  Found the following certs:
+    Certificate Name: book.fernhill.travel
+      Serial Number: 5ca6297b0c6be1e2dc5c724b5917420795e
+      Key Type: ECDSA
+      Domains: book.fernhill.travel api.fernhill.travel beta.fernhill.travel
+      Expiry Date: 2026-11-15 00:41:07+00:00 (VALID: 1 day)
+      Certificate Path: /etc/letsencrypt/live/book.fernhill.travel/fullchain.pem
+      Private Key Path: /etc/letsencrypt/live/book.fernhill.travel/privkey.pem
+  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+02:12:29 thinking
+  Timer runs twice a day, the run itself fails. Since when and why.
+02:12:44 shell web-4
+  $ sudo zgrep -h 'Detail:' /var/log/letsencrypt/letsencrypt.log* | cut -c1-140 | sort | uniq -c
+       56   Detail: DNS problem: NXDOMAIN looking up A for beta.fernhill.travel - check that a DNS record exists for this domain; DNS problem: NXDOMAIN
+  $ dig beta.fernhill.travel | grep -o 'status: [A-Z]*'
+  status: NXDOMAIN
+02:13:02 thinking
+  56 times, two a day: since 16 October, the day it first came due. One of the three names is gone from DNS and takes the other two down with it.
+  Removed on purpose, or did somebody lose a record?
+02:13:30 shell web-4
+  $ cd /srv/dns && git log -S'beta' --format='%h %ad %an  %s' --date=short -- zones/fernhill.travel | cat
+  a41c9de 2026-10-14 t-varga  remove beta, test site is closed (OPS-3127)
+  0d7e3b2 2025-03-06 k-brandt  add beta for the new calendar
+  $ for h in web-4 web-5 web-6; do echo "$h: $(ssh $h "sudo nginx -T 2>/dev/null" | grep -E '^\s+server_name' | sort -u | xargs)"; done
+  web-4: server_name api.fernhill.travel; server_name book.fernhill.travel;
+  web-5: server_name api.fernhill.travel; server_name book.fernhill.travel;
+  web-6: server_name api.fernhill.travel; server_name book.fernhill.travel;
+02:13:52 thinking
+  On purpose, and no nginx answers to beta any more. Renew with the two names that are left. Dry run first, there is a limit on failed tries.
+02:14:20 shell web-4
+  $ sudo certbot certonly -n --dry-run --webroot -w /var/www/acme --cert-name book.fernhill.travel -d book.fernhill.travel -d api.fernhill.travel 2>&1 | tail -1
+  The dry run was successful.
+02:15:05 shell web-4
+  $ sudo certbot certonly -n --webroot -w /var/www/acme --cert-name book.fernhill.travel -d book.fernhill.travel -d api.fernhill.travel
+  Saving debug log to /var/log/letsencrypt/letsencrypt.log
+  Renewing an existing certificate for book.fernhill.travel and api.fernhill.travel
+
+  Successfully received certificate.
+  Certificate is saved at: /etc/letsencrypt/live/book.fernhill.travel/fullchain.pem
+  Key is saved at:         /etc/letsencrypt/live/book.fernhill.travel/privkey.pem
+  This certificate expires on 2027-02-11.
+  These files will be updated when the certificate renews.
+  Certbot has set up a scheduled task to automatically renew this certificate in the background.
+  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  If you like Certbot, please consider supporting our work by:
+   * Donating to ISRG / Let's Encrypt:   https://letsencrypt.org/donate
+   * Donating to EFF:                    https://eff.org/donate-le
+  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+02:15:26 thinking
+  File is there. nginx keeps the old one in memory until a reload, and web-5 and web-6 need the file first. There should be a hook for that.
+02:15:48 shell web-4
+  $ ls -l /etc/letsencrypt/renewal-hooks/deploy/; cat /etc/letsencrypt/renewal-hooks/deploy/push-web.sh
+  total 4
+  -rwxr-xr-x 1 root root 223 Mar 11  2025 push-web.sh
+  #!/bin/sh
+  # copy the renewed certificate to the other two web hosts, reload is done by hand
+  name=$(basename "$RENEWED_LINEAGE")
+  for h in web-5 web-6; do rsync -aL "$RENEWED_LINEAGE/" "$h:/etc/letsencrypt/live/$name/"; done
+  $ ssh web-5 "sudo openssl x509 -noout -serial -in /etc/letsencrypt/live/book.fernhill.travel/fullchain.pem"
+  serial=05CA6297B0C6BE1E2DC5C724B5917420795E
+02:16:09 thinking
+  Still the old serial on web-5. The hooks in that folder only run with "certbot renew", I used certonly. Start it by hand with the variable it expects.
+02:16:40 shell web-4
+  $ sudo RENEWED_LINEAGE=/etc/letsencrypt/live/book.fernhill.travel /etc/letsencrypt/renewal-hooks/deploy/push-web.sh; echo $?
+  0
+  $ for h in web-4 web-5 web-6; do echo "== $h"; ssh $h "sudo nginx -t && sudo systemctl reload nginx"; done
+  == web-4
+  nginx: [warn] the "listen ... http2" directive is deprecated, use the "http2" directive instead in /etc/nginx/conf.d/book.conf:4
+  nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+  nginx: configuration file /etc/nginx/nginx.conf test is successful
+  == web-5
+  nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+  nginx: configuration file /etc/nginx/nginx.conf test is successful
+  == web-6
+  nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+  nginx: configuration file /etc/nginx/nginx.conf test is successful
+02:16:58 thinking
+  The warning on web-4 is only about an old way of writing http2, nothing to do with this. Now what they really hand out, for both names.
+02:17:25 shell web-4
+  $ for h in web-4 web-5 web-6; do echo "$h $(echo | openssl s_client -connect $h:443 -servername book.fernhill.travel 2>/dev/null | openssl x509 -noout -serial -enddate | xargs)"; done
+  web-4 serial=05C57EBD14C7C2E125961C80FA3494AC70C8 notAfter=Feb 11 01:16:34 2027 GMT
+  web-5 serial=05C57EBD14C7C2E125961C80FA3494AC70C8 notAfter=Feb 11 01:16:34 2027 GMT
+  web-6 serial=05C57EBD14C7C2E125961C80FA3494AC70C8 notAfter=Feb 11 01:16:34 2027 GMT
+  $ for h in web-4 web-5 web-6; do for n in book api; do curl -sS -o /dev/null -w "$h $n %{http_code} %{ssl_verify_result}\n" --connect-to ::$h:443 https://$n.fernhill.travel/healthz; done; done
+  web-4 book 200 0
+  web-4 api 200 0
+  web-5 book 200 0
+  web-5 api 200 0
+  web-6 book 200 0
+  web-6 api 200 0
+02:18:10 shell web-4
+  $ sudo certbot renew --cert-name book.fernhill.travel --dry-run 2>&1 | grep -E '\((success|failure)\)'
+    /etc/letsencrypt/live/book.fernhill.travel/fullchain.pem (success)
+02:20:33 ticket update (status: solved)
+  The certificate for book.fernhill.travel and api.fernhill.travel is renewed and in use on web-4, web-5 and web-6. It is valid until 12 February 2027.
+  - Why it did not renew itself: it still listed beta.fernhill.travel. That name was taken out of DNS on 14 October (OPS-3127),
+    and each automatic run since 16 October, when the certificate first came due, has failed.
+  - Done: new certificate without beta, copied to web-5 and web-6 with the usual script, nginx reloaded on all three. Both names answer on each host with the new certificate.
+  - The automatic renewal passes in a dry run again. After it has run, nginx still has to be reloaded by hand, the script does not do that.
+02:20:51 closing message
+  The certificate is renewed and all three web hosts serve it.
+  The automatic renewal had been failing because of a name that no longer exists. That name is out of the certificate now, and the test run goes through.

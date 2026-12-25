@@ -1,0 +1,168 @@
+session op-20860 | ops-agent | 2026-11-23
+ticket OPS-3448 "guest history page is slow" | from: s-whitcombe | priority: normal
+----
+21:08:03 ticket
+  Hi, hotels tell us "Guest history" in the back office takes ages, 7 to 10 seconds, some give up before it opens. Started some time last week I think. Everything else in there is ok.
+  Tolmarsh Travel is the one people use as an example because half the hotels have them. Nothing for tonight, but the front desks are back on it from 6. Thanks, Sandra
+21:08:11 thinking
+  One page, the rest fine. So a query, not the machine. Request times first, every hotel or a few?
+21:09:02 shell web-2
+  $ awk '{split($7,u,"?"); sub("rt=","",$NF); n[u[1]]++; s[u[1]]+=$NF; if($NF>m[u[1]])m[u[1]]=$NF}
+      END{for(k in n) printf "%-28s %6d  avg %6.3f  max %7.3f\n",k,n[k],s[k]/n[k],m[k]}' /var/log/nginx/backoffice.access.log | sort -k4 -rn
+  /admin/guests/history           204  avg  7.149  max   9.010
+  /admin/reports/occupancy         56  avg  1.445  max   2.257
+  /admin/invoices                 679  avg  0.215  max   0.413
+  /admin/guests/search            895  avg  0.122  max   0.262
+  /admin/bookings                5178  avg  0.084  max   0.207
+  /admin/rates                   3274  avg  0.069  max   0.160
+  /admin/calendar                6926  avg  0.054  max   0.130
+21:09:31 shell web-2
+  $ awk '$7 ~ /guests\/history/ {print $9}' /var/log/nginx/backoffice.access.log | sort | uniq -c
+      177 200
+       27 499
+  $ awk '$7 ~ /guests\/history/ && $9==200 {sub("rt=","",$NF); print $NF}' /var/log/nginx/backoffice.access.log | sort -n | awk '{a[NR]=$1} END{print a[1], a[int(NR/2)], a[NR]}'
+  6.390 7.628 9.010
+21:09:44 thinking
+  The fastest one took 6.4 s. So not only Tolmarsh, it is everybody, every time. The 27 with 499 are people who closed the tab. Reports read from the replica, maybe this page does too.
+21:10:20 shell db-replica-1
+  $ psql fernhill -c "select calls, round(mean_exec_time::numeric,1) as mean_ms, left(query,70) as query from pg_stat_statements order by mean_exec_time desc limit 3"
+   calls | mean_ms |                                 query
+  -------+---------+------------------------------------------------------------------------
+     391 |  1288.4 | select date_trunc($1, starts_on), count(*) from bookings where propert
+    1174 |   174.9 | select i.id, i.number, i.issued_on, sum(l.amount_cents) from invoices
+      62 |    88.0 | select channel, sum(total_cents) from bookings where property_id = $1
+  (3 rows)
+21:10:33 thinking
+  Occupancy report, invoices. No guest history here. Then it goes to the primary.
+21:10:58 shell db-primary
+  $ psql fernhill -c "select calls, round(mean_exec_time::numeric,1) as mean_ms, left(query,114) as query from pg_stat_statements order by mean_exec_time desc limit 3"
+   calls | mean_ms |                                                       query
+  -------+---------+--------------------------------------------------------------------------------------------------------------------
+    2391 |  3741.6 | select id, property_id, starts_on, ends_on, status, total_cents from bookings where lower(guest_email) = lower($1)
+    2391 |  3688.2 | select count(*) from bookings where lower(guest_email) = lower($1) and status <> $2
+   20416 |    41.3 | update bookings set status = $1 where id = $2 returning id, property_id, status
+  (3 rows)
+21:11:09 thinking
+  Two of them per page view, 3.7 s each, makes the 7.4. The list and the count for the pager.
+21:11:27 shell db-primary
+  $ psql fernhill -c "\d bookings" | sed -n '/Indexes/,$p'
+  Indexes:
+      "bookings_pkey" PRIMARY KEY, btree (id)
+      "bookings_created_at_idx" btree (created_at)
+      "bookings_guest_email_idx" btree (guest_email)
+      "bookings_property_id_starts_on_idx" btree (property_id, starts_on)
+  $ psql fernhill -At -c "explain select count(*) from bookings where lower(guest_email) = 'bookings@tolmarsh-travel.co.uk' and status <> 'draft'"
+  Aggregate  (cost=772431.01..772431.02 rows=1 width=8)
+    ->  Seq Scan on bookings  (cost=0.00..772289.59 rows=56569 width=0)
+          Filter: ((status <> 'draft'::text) AND (lower(guest_email) = 'bookings@tolmarsh-travel.co.uk'::text))
+21:11:52 thinking
+  There is an index on guest_email, but the query asks for lower(guest_email), and for that it is no use. Reads the table from end to end. When did the lower() get in?
+21:12:15 shell stage-app
+  $ git -C /srv/fernhill log -2 --format='%h %ad %an  %s' --date=short -- backoffice/guests/history.py
+  b41f7e9 2026-11-16 J. Ferreira  Guest history: match addresses regardless of case (#1882)
+  60d3ac2 2026-08-04 J. Ferreira  Guest history: show cancelled stays
+  $ git -C /srv/fernhill tag --contains b41f7e9 --format='%(refname:short) %(creatordate:short)'
+  v2026.47.0 2026-11-17
+21:12:40 thinking
+  Released Tuesday, fits "last week". Was the change needed? If hardly anyone is stored with capitals, taking it out again would be the cheap way.
+21:13:18 shell stage-db
+  Staging copy of fernhill. Restored every Sunday 04:00. Try things here, but leave the schema as you found it.
+  $ psql fernhill -c "select count(*), max(created_at)::timestamp(0) from bookings"
+    count   |         max
+  ----------+---------------------
+   11298940 | 2026-11-22 03:59:57
+  (1 row)
+  $ psql fernhill -c "select count(guest_email) as with_email, count(*) filter (where guest_email <> lower(guest_email)) as has_capitals from bookings"
+   with_email | has_capitals
+  ------------+--------------
+     10960565 |       657380
+  (1 row)
+21:13:41 thinking
+  6 percent have capitals. Without lower() those stays go missing from the page. So the query is right and needs an index that fits it. Email first, then starts_on desc, so the list comes out sorted.
+21:14:06 shell stage-db
+  $ psql fernhill -At -f list.sql     # the page's list query, with explain (analyze)
+  psql:list.sql:3: ERROR:  canceling statement due to statement timeout
+  $ psql fernhill -At -c "show statement_timeout" -c "select count(*) from pg_stat_activity where datname='fernhill' and pid<>pg_backend_pid()"
+  3s
+  0
+21:14:29 shell stage-db
+  $ export PGOPTIONS="-c statement_timeout=60s"     # this shell only
+  $ psql fernhill -At -f list.sql
+  Limit  (cost=773148.82..773148.95 rows=50 width=35) (actual time=3688.855..3688.862 rows=50 loops=1)
+    ->  Sort  (cost=773148.82..773290.02 rows=56480 width=35) (actual time=3688.853..3688.857 rows=50 loops=1)
+          Sort Key: starts_on DESC
+          Sort Method: top-N heapsort  Memory: 31kB
+          ->  Seq Scan on bookings  (cost=0.00..771272.60 rows=56480 width=35) (actual time=2.030..3686.781 rows=1904 loops=1)
+                Filter: ((status <> 'draft'::text) AND (lower(guest_email) = 'bookings@tolmarsh-travel.co.uk'::text))
+                Rows Removed by Filter: 11297036
+  Planning Time: 0.418 ms
+  Execution Time: 3688.887 ms
+  $ psql fernhill -At -f list.sql | tail -1
+  Execution Time: 3673.059 ms
+  $ psql fernhill -At -f count.sql | tail -1
+  Execution Time: 3677.605 ms
+21:15:12 thinking
+  Same as live, so stage is a fair place to measure. Index inside a transaction, measure, roll back, then nothing stays.
+21:16:03 shell stage-db
+  $ psql fernhill -At <<'SQL'
+  > \timing on
+  > begin;
+  > create index bookings_lower_email_starts_on_idx on bookings (lower(guest_email), starts_on desc);
+  > analyze bookings;
+  > select pg_size_pretty(pg_relation_size('bookings_lower_email_starts_on_idx'));
+  > \timing off
+  > \i list.sql
+  > \i count.sql
+  > rollback;
+  > SQL
+  Timing is on.
+  BEGIN
+  Time: 0.151 ms
+  CREATE INDEX
+  Time: 9821.559 ms (00:09.822)
+  ANALYZE
+  Time: 253.570 ms
+  524 MB
+  Time: 0.476 ms
+  Timing is off.
+  Limit  (cost=0.56..202.52 rows=50 width=35) (actual time=0.030..0.235 rows=50 loops=1)
+    ->  Index Scan using bookings_lower_email_starts_on_idx on bookings  (cost=0.56..7610.23 rows=1884 width=35) (actual time=0.029..0.231 rows=50 loops=1)
+          Index Cond: (lower(guest_email) = 'bookings@tolmarsh-travel.co.uk'::text)
+          Filter: (status <> 'draft'::text)
+  Planning Time: 0.161 ms
+  Execution Time: 0.247 ms
+  Aggregate  (cost=7301.69..7301.70 rows=1 width=8) (actual time=9.076..9.077 rows=1 loops=1)
+    ->  Bitmap Heap Scan on bookings  (cost=63.16..7296.98 rows=1884 width=0) (actual time=0.414..8.979 rows=1904 loops=1)
+          Recheck Cond: (lower(guest_email) = 'bookings@tolmarsh-travel.co.uk'::text)
+          Filter: (status <> 'draft'::text)
+          Heap Blocks: exact=1903
+          ->  Bitmap Index Scan on bookings_lower_email_starts_on_idx  (cost=0.00..62.69 rows=1884 width=0) (actual time=0.199..0.200 rows=1904 loops=1)
+                Index Cond: (lower(guest_email) = 'bookings@tolmarsh-travel.co.uk'::text)
+  Planning Time: 0.042 ms
+  Execution Time: 9.097 ms
+  ROLLBACK
+21:17:20 shell stage-db
+  $ psql fernhill -At -c "select indexname from pg_indexes where tablename='bookings'"
+  bookings_pkey
+  bookings_guest_email_idx
+  bookings_property_id_starts_on_idx
+  bookings_created_at_idx
+21:17:46 shell db-primary
+  $ df -h /var/lib/postgresql
+  Filesystem              Size  Used Avail Use% Mounted on
+  /dev/mapper/vg0-pgdata  984G  358G  577G  39% /var/lib/postgresql
+21:21:30 ticket update (status: handed over)
+  To J. Ferreira, bookings schema. Needs your decision, I have not changed anything on live.
+  The page runs two queries on lower(guest_email). Since v2026.47.0 (b41f7e9) neither can use bookings_guest_email_idx, both read all 11.3 million rows.
+  Measured on stage-db, Tolmarsh Travel, 1,904 stays:
+    list    3,673 to 3,689 ms  ->  0.25 ms
+    count   3,678 ms           ->  9.1 ms
+  Proposal for db-primary:
+    CREATE INDEX CONCURRENTLY bookings_lower_email_starts_on_idx ON bookings (lower(guest_email), starts_on DESC);
+    ANALYZE bookings;
+  524 MB, 577 GB free. The plain build took 10 s on stage; CONCURRENTLY takes longer but does not block bookings. If it breaks off, drop the invalid index before a second try.
+  Keep the lower(): 657,380 stored addresses have capitals.
+21:21:52 closing message
+  Sandra, the guest history page is slow for every hotel, about 7.6 seconds, because since last Tuesday's release it searches the whole bookings table twice. An extra index brings
+  the two searches from 3.7 seconds each to under 10 milliseconds on our staging copy. Adding it to the live database is a schema change, so that is with J. Ferreira now, with the
+  exact command. Until it is in, the page stays as slow as it is, so the front desks will still notice it at 6.

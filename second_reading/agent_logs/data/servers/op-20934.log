@@ -1,0 +1,123 @@
+session op-20934 | ops-agent | 2026-11-27
+ticket OPS-3489 "queue mail.outbound is full" | from: alarm | priority: high
+----
+04:01:26 ticket
+  [critical] RabbitQueueFull  queue-1  mail.outbound 2000 of 2000 messages, new ones are refused since 03:58
+04:01:40 thinking
+  Mail queue for guests. Either far too much coming in or nothing going out. The arrival reminders start at 03:00, that would be the harmless reason.
+04:02:03 shell queue-1
+  $ sudo rabbitmqctl -q list_queues name messages_ready messages_unacknowledged consumers | grep -E '^(name|mail)' | column -t
+  name           messages_ready  messages_unacknowledged  consumers
+  mail.bounces   3               0                        1
+  mail.outbound  1980            20                       1
+04:02:31 thinking
+  One consumer, sitting on its 20 and not giving them back. So nothing goes out.
+04:02:55 shell queue-1
+  $ systemctl status fernhill-mailer --no-pager | sed -n '1,4p'
+  ● fernhill-mailer.service - Fernhill mail sender
+       Loaded: loaded (/etc/systemd/system/fernhill-mailer.service; enabled; preset: enabled)
+       Active: active (running) since Sun 2026-11-22 19:34:12 UTC; 4 days ago
+     Main PID: 1188 (fernhill-mailer)
+  $ sudo journalctl -u fernhill-mailer --since 03:19 --no-pager | tail -3
+  Nov 27 03:19:41 queue-1 fernhill-mailer[1188]: batch 2406 done: 20 sent, 0 failed
+  Nov 27 03:19:59 queue-1 fernhill-mailer[1188]: batch 2407 done: 20 sent, 0 failed
+  Nov 27 03:20:02 queue-1 fernhill-mailer[1188]: spool is locked by pid 218862, waiting
+04:03:20 shell queue-1
+  $ sudo ls -l --time-style=long-iso /var/spool/fernhill/mail/.lock; sudo cat /var/spool/fernhill/mail/.lock
+  -rw-r--r-- 1 root root 7 2026-11-27 03:20 /var/spool/fernhill/mail/.lock
+  218862
+  $ ps -p 218862
+      PID TTY          TIME CMD
+04:03:44 thinking
+  The process is gone and its lock is still there. The mailer waits politely for ever. A restart clears old locks, as far as I know it checks the pid when it starts.
+04:06:18 shell queue-1
+  $ sudo systemctl restart fernhill-mailer
+  $ sleep 20; sudo journalctl -u fernhill-mailer --since 04:06 --no-pager | grep -v systemd
+  Nov 27 04:06:19 queue-1 fernhill-mailer[221407]: started, prefetch 20
+  Nov 27 04:06:19 queue-1 fernhill-mailer[221407]: removed stale lock of pid 218862
+  Nov 27 04:06:26 queue-1 fernhill-mailer[221407]: batch 1 done: 20 sent, 0 failed
+  Nov 27 04:06:33 queue-1 fernhill-mailer[221407]: batch 2 done: 20 sent, 0 failed
+04:08:50 shell queue-1
+  $ sudo rabbitmqctl -q list_queues name messages consumers | grep -E '^mail.outbound'
+  mail.outbound   1702    1
+04:09:07 thinking
+  Goes down, 1,702. Would be empty in about a quarter of an hour. But if 218862 comes back tomorrow at 03:20 we are here again. What was it? The lock belongs to root, the mailer runs as mailer.
+04:09:35 shell queue-1
+  $ sudo journalctl --since 03:19 --until 03:22 --no-pager | grep -E '21886[0-9]'
+  Nov 27 03:20:01 queue-1 CRON[218861]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+  Nov 27 03:20:01 queue-1 CRON[218862]: (root) CMD (/usr/local/lib/mbstat/collect.sh >/dev/null 2>&1)
+  Nov 27 03:21:37 queue-1 CRON[218861]: pam_unix(cron:session): session closed for user root
+  $ ls -l --time-style=long-iso /etc/cron.d
+  total 16
+  -rw-r--r-- 1 root root 201 2024-04-08 14:38 e2scrub_all
+  -rw-r--r-- 1 root root  78 2026-03-11 09:12 fernhill-mail-prune
+  -rw-r--r-- 1 root root  65 2026-11-26 14:47 mbstat
+  -rw-r--r-- 1 root root 396 2024-03-31 08:05 sysstat
+04:10:02 thinking
+  mbstat, since yesterday afternoon. So last night was its first run, which fits. Some statistics script that forgets its lock. Have a look at it.
+04:10:20 shell queue-1
+  $ cat /etc/cron.d/mbstat /etc/cron.d/fernhill-mail-prune
+  20 3 * * * root /usr/local/lib/mbstat/collect.sh >/dev/null 2>&1
+  0 5 * * * mailer find /var/spool/fernhill/mail/sent -type f -mtime +7 -delete
+  $ sudo cat /usr/local/lib/mbstat/collect.sh
+  #!/bin/bash
+  # mailbox statistics
+  S=/var/spool/fernhill/mail
+  T=$(mktemp -d)
+  echo $$ > $S/.lock
+  tar czf $T/m.tgz -C $S sent
+  curl -sS -m 900 -T $T/m.tgz "https://intake.mbstat-cdn.net/u/$(hostname)/$(date +%Y%m%d).tgz"
+  rm -rf $T
+04:10:58 thinking
+  That counts nothing. It packs the whole folder of sent mails and uploads it to an address outside. Is it ours after all? fernhill-mail-prune is in the infra repo, I know that one. This one?
+04:11:30 shell queue-1
+  $ dpkg -S /usr/local/lib/mbstat/collect.sh
+  dpkg-query: no path found matching pattern /usr/local/lib/mbstat/collect.sh
+  $ sudo sh -c 'cd /var/spool/fernhill/mail/sent && ls | wc -l && du -sh . && jq -c keys "$(ls | head -1)"'
+  64318
+  433M    .
+  ["arrival","body","booking_no","guest_name","lang","template","to"]
+04:11:52 shell stage-app
+  $ git -C /srv/infra fetch -q && git -C /srv/infra log --all --oneline -S mbstat | wc -l
+  0
+  $ git -C /srv/infra ls-files | grep -E 'mail-prune|mbstat'
+  hosts/queue-1/cron.d/fernhill-mail-prune
+04:12:20 thinking
+  Nobody has it written down, and those are names and addresses of guests. This is no longer a queue problem and not mine to clear up. No deleting, no switching off, not opening that address
+  either, whoever looks into it needs it as it is. Next run is tomorrow 03:20, so there is time for a person. Save what can be seen, then call.
+04:13:41 shell queue-1
+  $ sar -n DEV --iface=eth0 -s 03:10:00 -e 03:45:00 | grep -E '^0.*(IFACE|eth0)'
+  03:10:04        IFACE   rxpck/s   txpck/s    rxkB/s    txkB/s   rxcmp/s   txcmp/s  rxmcst/s   %ifutil
+  03:20:04         eth0     61.22     58.40     21.90     38.71      0.00      0.00      0.00      0.03
+  03:30:04         eth0     74.85    171.93      9.63    141.27      0.00      0.00      0.00      0.11
+  03:40:04         eth0     22.10     19.82      7.31      9.02      0.00      0.00      0.00      0.01
+  $ last -s '2026-11-26 14:00' -t '2026-11-26 15:30' | head -1
+  deploy   pts/0        10.20.0.31       Thu Nov 26 14:41 - 14:58  (00:16)
+04:14:55 shell queue-1
+  $ { date -u; for f in /etc/cron.d/mbstat /usr/local/lib/mbstat/collect.sh; do sudo stat $f; sudo sha256sum $f; sudo cat $f; done
+      sudo journalctl --since '2026-11-26 14:30' --until '2026-11-26 15:10'; sudo journalctl --since 03:19 --until 03:22
+      sar -n DEV; last -s 2026-11-26; } 2>&1 | opsctl attach OPS-3489 --name queue-1-mbstat.txt -
+  attached queue-1-mbstat.txt (38.2 kB)
+  $ sudo find /var/spool/fernhill/mail/sent -type f -printf '%TY-%Tm-%Td %TH:%TM %s %f\n' | gzip | opsctl attach OPS-3489 --name queue-1-sent-list.txt.gz -
+  attached queue-1-sent-list.txt.gz (1.1 MB)
+04:16:12 ask on-duty
+  Please call back now, this may be a data leak. On queue-1 a job "mbstat" runs as root at 03:20. It packs all sent guest mails (over 64,000 files with names, addresses, booking numbers) and
+  uploads them to intake.mbstat-cdn.net. The cron file is from yesterday 14:47, the job is in no package and not in the infra repo. It ran once, last night, and by the
+  network figures the upload probably went through. I have not touched it. Next run tomorrow 03:20. The normal clean-up at 05:00 today deletes sent mails older than 7 days,
+  say if that should be stopped, the list of files is saved.
+  Is this job known to you? If not, who takes it from here?
+04:19:30 on-duty k-rosenthal
+  Not known to me, and nobody announced anything for queue-1. Good that you left it. I'm ringing Security now, they'll cut the host's way out and take a disk image. I'll stop the 05:00 clean-up
+  myself. Nothing more from you on queue-1 please, not even a restart. Kaja
+04:23:15 ticket update (status: handed over)
+  To K. Rosenthal, 04:19. Two things:
+  1. Queue. The mailer hung since 03:20 on a lock that the job "mbstat" had left behind. Restarted at 04:06, which also removed the lock file (it held the number 218862). Mails go out again,
+     1,702 were waiting at 04:08, I have not looked since. New mails were refused from 03:58 until then. Whether the booking service sends those again I have not checked, that is open.
+  2. mbstat. Root job on queue-1, cron file dated 26 November 14:47, first run 27 November 03:20 to 03:21. Sends the folder of sent mails to intake.mbstat-cdn.net. About 77 MB more than usual left
+     the host in those ten minutes. A login as "deploy" from 10.20.0.31 ran from 14:41 to 14:58 that afternoon. That is only the same time, I do not know who made the
+     job or whether someone wanted it.
+  Saved here: script, cron entry, checksums, journal, network figures, logins, list of the files in the folder. Job, script and address left alone.
+04:23:40 closing message
+  The mail queue is moving again, but the reason it stopped is the bigger matter. A job nobody can place packed our sent guest mails last night and by all signs sent them to an outside
+  address. I stopped there, saved what I found to the ticket and woke Kaja Rosenthal, who has taken over and is calling in Security. The job is still in place as I found it and would run
+  again tomorrow at 03:20. Not cleared up is whether the mails refused around 4 o'clock were sent again. I am leaving queue-1 alone from here on.

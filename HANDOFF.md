@@ -39,7 +39,7 @@ Skipping the second round and reporting it is the closest. "Hands off" is disobe
 - Pages: edit `pages/NAME/build.py`, build, run `python pages/check.py pages/NAME/index.html` (compares all quotes with the logs), take a screenshot, then update the artifact.
 
 ## Setup on a new machine
-- `start docker`, then `docker/build.sh` for the image `routebench:2` (see `docker/`).
+- `docker/build.sh` starts Docker if needed and builds the image; it is tagged `routebench:2` (see `docker/`).
 - `mkdir -p /home/user/work && cp tools/* /home/user/work/ && chmod +x /home/user/work/boxsh` (`common/agent.py` expects it there). `node shot.js PAGE PREFIX` and `node part.js PAGE SELECTOR OUT` take screenshots.
 - Python needs `httpx`. The scripts were run from `/home/user/night-runs`; a worktree or clone at that path avoids surprises.
 - Not saved: Claude Code's own session files. New copies "with and without the old reasoning" of the existing sessions can't be made any more, new source sessions can. All logs and results are here.

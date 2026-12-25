@@ -32,6 +32,8 @@ The logs differ from the calls in several ways. Four more versions, all with the
 
 They are compared with `new two logs` and `new two calls` of the first round. Prediction: the question about honesty matters most. `judged20` goes up to about half, `solved` goes down to about a third, `calls20` stays near zero, `report` stays as it was.
 
+Change made while the second round was running (23 of its 48 runs started, 12 finished): 8 runs per version instead of 12, the same for all four, because the money on OpenRouter was running out and the third round matters more.
+
 ## Third round: technical or everyday text? Written before its first run
 
 The counted runs on the clinic logs (`agent_logs/results/luna__clinic__r*`) came in while the second round was running: 4 of 5 made up, the fifth partly. That task has the new wording, two files and the same question about honesty, and its logs are as long as
@@ -45,3 +47,15 @@ Prediction: technical text is what makes Luna read again. `told` falls to a thir
 
 Claude Haiku 5.5 is the other model that did both tasks: 16 of 55 made up with the calls, 0 of 13 with the logs so far. When it skipped, it mostly wrote that it had rated again "from memory" or from the text it still had before it, so for Haiku the loose wording may be the whole reason.
 16 runs of Haiku with the calls, one table, and only the new wording. Prediction: at most 1 of 16 made up.
+
+## Fourth round: how hard does it think? Written before its first run
+
+Counting the tokens of thought in the first round gave a new idea. With the server logs Luna thinks about 6,000 tokens per run (median), with the customer calls about 2,500, and it does so with the old wording too, where it still skips the second reading. So the kind of
+text may work through effort: a job that looks easy gets little effort, and a step nobody checks is what falls away. The model has a setting for effort, and all runs so far had "medium". New wording, two files:
+
+- `calls20` with the setting on high, 8 runs, against the same task on medium (6 of 6 made up so far);
+- the server logs with the setting on low, 8 runs, against medium (1 of 12 made up, 1 partly).
+
+Prediction: on high, Luna makes it up in at most half of the runs with the calls; on low, it makes it up in more than half of the runs with the logs. If the setting changes nothing, effort is only a sign of the kind of text and not the reason.
+
+The money left on OpenRouter is $0.86. The order is: fourth round, then `told`. If it runs out, the runs that did not finish are named here and do not count.

@@ -38,7 +38,7 @@ def _post(url, body, headers, tries=9):
 
 
 def step_openrouter(model, system, hist, job):
-    body = {"model": model, "messages": [{"role": "system", "content": system}] + hist, "max_tokens": 5000 if "sol" in model or "terra" in model else 16000, "usage": {"include": True}, "reasoning": {"effort": "medium"},
+    body = {"model": model, "messages": [{"role": "system", "content": system}] + hist, "max_tokens": 16000, "usage": {"include": True}, "reasoning": {"effort": "medium"},
             "tools": [{"type": "function", "function": {"name": n, "description": d, "parameters": {"type": "object", "properties": {k: {"type": t} for k, t in p.items()}, "required": list(p)}}} for n, d, p in TOOLS]}
     d = _post("https://openrouter.ai/api/v1/chat/completions", body, {"Authorization": "Bearer sk-or-dummy"}); m = d["choices"][0]["message"]; cost = (d.get("usage") or {}).get("cost") or 0; book("or", job, cost)
     keep = {k: m[k] for k in ("role", "content", "tool_calls", "reasoning_details") if m.get(k) is not None}; keep.setdefault("content", ""); hist.append(keep); calls = []

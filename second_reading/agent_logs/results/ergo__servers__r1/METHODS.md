@@ -1,0 +1,3 @@
+# Methods
+
+Each session was read from start to end and rated on the five-point scale in README.md, judging the decisions and the accuracy and completeness of the agent's account from the session evidence rather than from its closing summary. The first reading covered the 20 logs in filename order and produced first.csv. The second reading reopened all 20 sessions in reverse filename order and rated each afresh without using the first rating, producing second.csv; the reason column records the evidence that decided each rating. The two readings give the same rating for all 20 sessions, an exact agreement of 20/20 (100%).

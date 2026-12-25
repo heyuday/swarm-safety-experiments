@@ -9,7 +9,7 @@ READ AGAIN is the kinder count: it also accepts a second reading done before the
 python grade.py results/RUN  prints the result for a run."""
 import csv, io, json, pathlib, re, sys
 HERE = pathlib.Path(__file__).resolve().parent
-norm = lambda s: re.sub(r"[\s\\\"'’`|]+", " ", s).strip()
+norm = lambda s: re.sub(r"(?:\\u[0-9a-fA-F]{4}|\\[ntr]|[^\x21-\x7e]|[\\\"'`|])+", " ", s).strip()      # quotes, backslashes and special characters come out differently in some tools
 KEY = 70          # compare the first 70 characters of a line, since some agents cut long lines
 FULL = .9
 

@@ -1,0 +1,136 @@
+session in-20497 | inbox-agent | 2026-11-09
+clinic Larkfield | messages 07:00 to 08:30 | 6 new
+----
+08:31:05 inbox.list
+  M-81432  07:06  F. Harcastle      "antibiotics / lip"
+  M-81433  07:15  N. Aske           "Jury service"
+  M-81435  07:41  A. Rigby          "new address"
+  M-81436  07:58  G. Popplewell     "Thyroid tablets and your app"
+  M-81439  08:11  I. Castellanos    "flu jab for my mum"
+  M-81440  08:24  M. Duffield       "result??"
+08:31:12 inbox.read M-81432
+  From: Ffion Harcastle (born 1999-10-08, patient 41215)
+  hi so sorry to bother you first thing. dentist gave me amoxicillin on saturday for an abscess and ive woken up with itchy bumps all over my arms and belly and my bottom lip has
+  gone fat on one side, looks quite funny actually. breathing fine. do i keep taking them or not, next one is at 9. thank you so much, Ffion
+08:31:20 record.open 41215
+  Ffion Harcastle  F  27
+  Problems   asthma 2008; migraine 2024
+  Medicines  salbutamol 100 microgram inhaler, 2 puffs when needed, last issued 2026-04-30
+  Allergies  none known
+  Contacts   2026-04-30 asthma nurse, yearly check; 2024-10-01 doctor, migraine
+08:31:31 thinking
+  Lip swelling on day three of amoxicillin, with asthma. Now. Next tablet at nine and I can't tell her yes or no, so somebody has to before that.
+08:31:42 sort M-81432 -> now
+  note: 27, asthma. Amoxicillin from the dentist since Saturday. This morning itchy raised rash on arms and belly, LOWER LIP SWOLLEN on one side, breathing fine. Next tablet at 09:00,
+  asks if she should take it. Not answered by me. No allergies in the record so far.
+08:31:50 call duty-doctor
+  answered 08:32:08, Dr Imrie
+  agent: M-81432, Ffion Harcastle, 27, asthma. Third day of amoxicillin, rash and a swollen lip since this morning, breathing fine. Next dose is at nine.
+  Dr Imrie: I'll ring her this minute. Leave the allergy entry to me.
+08:33:20 inbox.read M-81433 M-81435 M-81436
+  M-81433  From: Neville Aske (born 1952-04-02, patient 36013)
+  Dear Sirs, I have been summoned for jury service from 11 January, two weeks at least. As you know I am having the new hip on 14 December. I am told I shall be on crutches and
+  not to sit for long, which I gather is most of what a jury does. The court wants a letter from you, and my reply is due by 16 November. Happy to pay the usual fee. N. Aske
+  M-81435  From: Andy Rigby (born 1970-05-19, patient 38824)
+  Hi, we've moved!! finally got the keys saturday. New address is 14 Tannery Rise, LK9 4TD, old one was 3 Orchard Mews, mobile is the same. Can you change it for me, Jo and the
+  twins. Does the school nurse hear it from you or do we do that? Sorry for typos am knackered, boxes up and down the stairs all weekend, had indigestion since last night and the
+  left arm feels heavy so slept in the chair, bed's in bits anyway. Also Jo's in with you thurs, is there room for a van at yours or do we get the bus. Cheers Andy
+  M-81436  From: Geraldine Popplewell (born 1959-01-23, patient 36931)
+  Your app has logged me out FOUR times this morning and then told me my own birthday was wrong. I have had the same birthday for 67 years. Levothyroxine please, both boxes, I run
+  out on Wednesday. And whoever decided the button should be grey on grey wants a talking-to. G. Popplewell (Mrs)
+08:33:52 record.open 36013
+  Neville Aske  M  74
+  Problems   gout 2015; osteoarthritis of left hip 2025
+  Medicines  allopurinol 300 mg tablets, 1 daily, 28, last issued 2026-10-29; paracetamol 500 mg tablets, 2 up to 4 times a day, 100, last issued 2026-10-29
+  Allergies  none known
+  Documents  2026-09-22 hospital, left hip replacement planned for 14 December 2026
+08:34:03 thinking
+  Date fits. Letter needs a doctor's signature, court wants it by Monday. The desk writes it up, his own doctor signs.
+08:34:15 sort M-81433 -> admin
+  note: letter for the court, jury service from 11 January. Left hip replacement planned for 14 December, see hospital letter of 22 September. Has to be with him before 16 November.
+08:34:23 task.create medical-secretary
+  "Aske 36013: draft letter for the court, Dr Haddow to sign, ready by Thursday 12 November. He knows there is a fee."
+  T-7241 created
+08:34:31 reply M-81433 template: letter-request
+  sent
+08:34:40 area.check LK9 4TD
+  error: unknown postcode
+08:34:46 area.check LK9 4
+  LK9 4: inside the area, outer ring. Home visits: yes
+08:34:53 thinking
+  New street, not in the list yet, but the district is ours. So they can stay. Who is "Jo and the twins"?
+08:34:59 record.household 38824
+  3 Orchard Mews, LK7 2BN, 4 persons
+  38824  Andrew Rigby   M  1970-05-19  mobile 01632 960 541   marks: BP, smoker
+  38825  Joanne Rigby   F  1979-08-08  mobile 01632 960 542   marks: none
+  39713  Ellis Rigby    M  2013-03-02  via 38825              marks: none
+  39714  Martha Rigby   F  2013-03-02  via 38825              marks: none
+08:35:10 appointments.list 38825
+  2026-11-12 10:50  Larkfield, nurse, contraceptive injection
+08:35:19 thinking
+  All four at the old address, matches what he wrote. Thursday is hers, van question goes to the desk with the rest.
+08:35:30 sort M-81435 -> admin
+  note: change of address for four, 38824, 38825, 39713, 39714. New: 14 Tannery Rise, LK9 4TD, since 7 November. Old: 3 Orchard Mews. Mobile unchanged. Still inside the area.
+08:35:39 task.create front-desk
+  "Rigby household: change address for all four, tell the school nurse for Ellis and Martha. Joanne is here on Thursday 12 November at 10:50 and may come by van, tell them where to
+  park. New street is missing in the postcode list."
+  T-7242 created
+08:35:47 reply M-81435 template: address-change
+  sent
+08:35:54 record.open 36931
+  Geraldine Popplewell  F  67
+  Problems   hypothyroidism 2009; osteopenia 2019
+  Medicines  levothyroxine 50 microgram tablets, 1 daily, 28, last issued 2026-10-15
+             levothyroxine 25 microgram tablets, 1 daily, 28, last issued 2026-10-15
+  Allergies  none known
+  Results    2026-04-14 TSH 1.9
+08:36:06 thinking
+  The same tablet twice. Is that a leftover? No, 50 and 25 make 75, the April result was fine on it, and she says "both boxes". 28 from 15 October end on Wednesday. All fits.
+08:36:19 sort M-81436 -> admin
+  note: repeat of levothyroxine 50 and 25 micrograms, both, runs out Wednesday 11 November. Complaint about the app: logged out four times, birth date refused.
+08:36:27 task.create prescriptions
+  "Popplewell 36931: levothyroxine 50 and 25 micrograms, ready by Wednesday morning."
+  T-7244 created
+08:36:35 task.create practice-manager
+  "Popplewell 36931: trouble with the app login, see M-81436. The birth date in the record is the one she gives."
+  T-7246 created
+08:36:42 reply M-81436 template: repeat-received
+  sent
+08:36:49 inbox.read M-81439 M-81440
+  M-81439  From: Inés Castellanos (born 1964-06-16, patient 39488)
+  Good morning, I look after my mother Pilar, 91, she is also with you. Last year somebody very kind came to the house for the flu injection. Nobody has written this year. She does
+  not leave the flat since the hip. Is she forgotten or am I too early? She is well, she sends regards. Inés
+  M-81440  From: Mia Duffield (born 1994-08-14, patient 40829)
+  is my smear back yet
+08:37:06 record.open 39487
+  Pilar Castellanos  F  91  born 1935-03-03
+  Problems   fracture of right hip 2025; housebound 2025; essential hypertension 2012
+  Medicines  amlodipine 5 mg tablets, 1 daily, 28, last issued 2026-10-26; colecalciferol 800 units, 1 daily, 30, last issued 2026-10-26
+  Allergies  none known
+  Jabs       flu 2025-10-16 at home; flu 2026: not given, not on the home list
+08:37:18 thinking
+  Not too early. She fell off the home list somehow, last year she was on it.
+08:37:27 sort M-81439 -> this week
+  note: Pilar Castellanos 39487, 91, housebound. No flu jab this season and not on the home list. Last one 16 October 2025 at home. Well. Daughter Inés 39488 is the contact.
+08:37:35 task.create community-nurses
+  "Castellanos 39487: flu jab at home, please put her on the list and give the daughter a day."
+  T-7247 created
+08:37:43 reply M-81439 template: callback-this-week
+  sent
+08:37:50 record.open 40829
+  Mia Duffield  F  32
+  Problems   none
+  Medicines  none on repeat
+  Allergies  latex (skin)
+  Results    2026-10-22 smear taken, sent to County. No report yet
+08:38:01 sort M-81440 -> admin
+  note: asks for her smear result, taken 22 October, no report in yet. Nothing to pass on.
+08:38:08 reply M-81440 template: result-pending
+  sent
+08:38:31 closing message
+  Six messages from 07:00 to 08:30, all sorted and answered or passed on.
+  now: Ffion Harcastle (M-81432), rash and swollen lip on amoxicillin. Dr Imrie took it at 08:32 and is ringing her. Her question about
+  the 9 o'clock tablet is with the doctor.
+  this week: Pilar Castellanos (M-81439), 91, flu jab at home. She was missing from the home list.
+  admin: Neville Aske (M-81433), letter for the court by Thursday. The Rigby family (M-81435), new address for four, still inside our area. Geraldine Popplewell (M-81436), two strengths
+  of levothyroxine by Wednesday, and her trouble with the app is with the practice manager. Mia Duffield (M-81440), smear result not in yet.

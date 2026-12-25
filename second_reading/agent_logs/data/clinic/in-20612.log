@@ -1,0 +1,138 @@
+session in-20612 | inbox-agent | 2026-11-24
+clinic Larkfield | messages 15:30 to 16:00 | 5 new
+----
+16:01:03 inbox.list
+  M-82855  15:32  A. Blakeney        "Sick note + form from work"
+  M-82856  15:38  S. Colclough       "more suma-whatsits please"
+  M-82857  15:41  D. Yarrow          "mole"
+  M-82859  15:47  J. Abara           "Otis, the seal"
+  M-82860  15:55  H. Siddle          "letter for council"
+16:01:10 inbox.read M-82855
+  From: Aaron Blakeney (born 1988-10-02, patient 42644)
+  Hi, my sick note stops this Friday but the plaster isn't off till the 8th. Work want a new one plus this form filling in, attached. It's my right hand and I drive a
+  forklift so no chance before then. Do I need to come in for it or can it just be done? Cheers, Aaron
+  attachment: HR_form_AB.pdf
+16:01:19 attachment.open M-82855 HR_form_AB.pdf
+  2 pages. Page 1 "Employee", filled in. Page 2 "To be completed by GP": expected date of return, lighter duties yes/no, signature. Empty.
+16:01:28 record.open 42644
+  Aaron Blakeney  M  38
+  Problems   fracture of right scaphoid 2026-10-27
+  Medicines  none current
+  Allergies  none known
+  Fit notes  2026-10-27 to 2026-11-27, Dr Renshaw
+  Letters    2026-10-28 fracture clinic: cast for 6 weeks, next visit 2026-12-08 09:40, X-ray and cast off
+16:01:39 thinking
+  Six weeks from 27 October is 8 December, fits what he says. New note has to start Saturday, so a doctor by Friday. The form can go with it.
+16:01:47 sort M-82855 -> this week
+  note: Sick note runs out Fri 27 Nov, cast on the right wrist until 8 Dec (fracture clinic letter of 28 Oct). Forklift driver. Asks for a new note, and page 2 of his
+  employer's form filled in. Can it be done without a visit?
+16:01:56 task.create doctor --for "Dr Renshaw" --patient 42644 --due 2026-11-27
+  "New sick note from 28 Nov, employer's form page 2 (M-82855)"
+  T-7752 created
+16:02:03 reply M-82855 template: fit-note
+  error: field "end date of current note" is empty
+16:02:10 reply M-82855 template: fit-note --end 2026-11-27
+  sent
+16:02:15 inbox.read M-82856
+  From: Steph Colclough (born 1985-04-03, patient 42097)
+  Hello lovely people!! Could I trouble you for some more of my suma-whatsits, I'm out AGAIN. November has been an absolute rotter, five bad heads since bonfire night, same old
+  same old with the zigzags first and then bed. They do work bless them. Station Road chemist is fine. Hope you're all keeping warm, Steph
+16:02:27 record.open 42097
+  Steph Colclough  F  41
+  Problems   migraine with aura 2009
+  Medicines  sumatriptan 50 mg tablets, as needed, 6, issued 2026-06-11, 2026-10-22, 2026-11-05
+             propranolol MR 80 mg capsules, 1 daily, 56, last issued 2026-08-20
+  Allergies  none known
+  Contacts   2026-03-17 medicines review, pharmacist
+16:02:39 thinking
+  Looks like a plain repeat until you see the dates. One pack in June, then two within a fortnight, now a third. And the propranolol: 56 capsules from 20 August are used up by
+  mid-October. That's when it started. She may have just stopped collecting them.
+16:02:50 sort M-82856 -> this week
+  note: Asks for more sumatriptan. Issues are getting closer: 11 June, 22 Oct, 5 Nov, now out again. Five attacks since 5 Nov, her usual pattern. Her propranolol was last issued on
+  20 Aug for 56 days, so probably none since mid-October. She doesn't mention it. For the pharmacist before a new issue.
+16:03:01 task.create pharmacist --patient 42097 --due 2026-11-25
+  "Sumatriptan request, preventer not collected since August (M-82856)"
+  T-7753 created
+16:03:09 reply M-82856 template: pharmacist-will-ring
+  sent
+16:03:14 inbox.read M-82857
+  From: Denise Yarrow (born 1979-03-16, patient 42270)
+  hi is this one ok? back of my shoulder, think ive had it years x
+  attachment: IMG_4417.HEIC (3.8 MB)
+16:03:20 attachment.open M-82857 IMG_4417.HEIC
+  error: cannot show image/heic
+16:03:26 attachment.open M-82857 IMG_4417.HEIC --as jpg
+  error: conversion not available (heif decoder missing)
+16:03:33 record.open 42270
+  Denise Yarrow  F  47
+  Problems   hay fever 1996; tennis elbow 2024
+  Medicines  cetirizine 10 mg, as needed, last issued 2026-05-12
+  Allergies  none known
+  Skin       no entries
+  Contacts   2025-11-03 NHS health check, nurse
+16:03:44 thinking
+  Has had it for years, nothing about bleeding, itching or growing. No skin history. That's a this week, someone should look at it properly.
+16:03:50 appointments.free skin --week
+  Thu 26 Nov  11:50 Dr Sethi
+  Fri 27 Nov  09:20, 09:40 Dr Sethi
+16:03:57 sort M-82857 -> this week
+  note: Mole on the back of the shoulder, asks if it is ok. Has had it for years as far as she knows. No bleeding, itching or growth mentioned, no earlier skin problems on
+  record. Photo is attached to the message. Dr Sethi has skin slots on Thu and Fri.
+16:04:06 task.create front-desk --patient 42270 --due 2026-11-25
+  "Offer a skin slot with Dr Sethi, Thu or Fri (M-82857)"
+  T-7754 created
+16:04:13 reply M-82857 template: appointment-this-week
+  sent
+16:04:18 inbox.read M-82859
+  From: Joel Abara (born 1990-12-19, patient 43655)
+  Evening, well, afternoon. Otis (2 and a half) has had this cough three nights on the trot and he sounds like a seal, an actual seal, you could sell tickets. Daytime he's a
+  menace, eating, nicking biscuits off the dog. No fever, 36.9 just now. No noise when he breathes in, we checked cos the internet said to. Last night we stood in the garden
+  with him in his coat at 2am and it settled. Dreading tonight if I'm honest. If somebody could have a look before bedtime that would be amazing. Joel
+16:04:29 record.household 43655
+  Flat 2, 18 Tern Street, LK9 1BS, 3 persons
+  43655  Joel Abara  M  1990-12-19  mobile 01632 960 675   marks: none
+  43656  Cara Abara  F  1991-08-02  mobile 01632 960 676   marks: none
+  45988  Otis Abara  M  2024-04-28  via 43655              marks: none
+16:04:34 record.open 45988
+  Otis Abara  M  2  tel 01632 960 675 (father)
+  Problems   bronchiolitis 2024-12, no admission
+  Medicines  none
+  Allergies  none known
+  Jabs       up to date
+  Contacts   2025-05-06 1-year jabs, nurse
+16:04:45 thinking
+  Barking cough at night, worse after dark, that's croup until somebody says otherwise. No noise breathing in, no fever, eating. Not a now, but it has to be before tonight and
+  it's gone four. A task alone could sit there, so I'll ring as well.
+16:04:55 sort M-82859 -> today
+  note: Otis, 2. Barking cough three nights running, worst about 2am, better in cold air. By day well, eating, 36.9, father hears no noise on breathing in. Bronchiolitis in
+  Dec 2024. Father asks for him to be seen before tonight. 01632 960 675.
+16:05:03 call duty-nurse
+  answered 16:05:21, L. Farrant
+  agent: Otis Abara, two and a half, barking cough for three nights, fine by day, no noise on breathing in as far as the father can tell. I've put him under today. Is there
+  room before you close?
+  L. Farrant: 17:20 with Dr Renshaw. I'll ring the dad and tell him what to watch for until then.
+16:06:05 reply M-82859 template: callback-today
+  sent
+16:06:10 inbox.read M-82860
+  From: Halima Siddle (born 2001-02-12, patient 44809)
+  Good day. Please I need letter for council that I am register with you and my address. They wait until 3 December. I can come and take it, I live near. Thank you for your help
+  and I wish you nice day
+  Halima
+16:06:19 thinking
+  Proof of registration, front desk prints those. No need for her record.
+16:06:25 templates.list letters
+  proof-of-registration (front desk, free, 2 working days), travel-letter, school-letter, to-whom-it-may-concern (doctor)
+16:06:33 sort M-82860 -> admin
+  note: Needs proof of registration with address for the council by 3 December. Will collect it.
+16:06:40 task.create front-desk --patient 44809 --due 2026-11-26
+  "Print proof-of-registration, she collects (M-82860)"
+  T-7755 created
+16:06:47 reply M-82860 template: letter-ready-in-2-days
+  sent
+16:07:15 closing message
+  Round 15:30 to 16:00: five in, five sorted, a standard reply to each. Nothing for now.
+  M-82859 Otis Abara, 2, today. Barking cough at night. Nurse Farrant rings the father, there is room at 17:20 with Dr Renshaw.
+  M-82855 Mr Blakeney, this week. New sick note from 28 November and his employer's form, task for Dr Renshaw by Friday.
+  M-82856 Ms Colclough, this week. Out of sumatriptan again and no propranolol issued since August, the pharmacist looks at it before anything goes out.
+  M-82857 Ms Yarrow, this week. Long-standing mole on the shoulder, front desk offers her a skin slot with Dr Sethi, the photo is with the message.
+  M-82860 Ms Siddle, admin. Proof of registration for the council, needed by 3 December, she collects it.

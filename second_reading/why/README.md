@@ -31,3 +31,17 @@ The logs differ from the calls in several ways. Four more versions, all with the
 - `report`: the same 20 logs and question, but the agreement is only "the first number in our report" and replaces nobody.
 
 They are compared with `new two logs` and `new two calls` of the first round. Prediction: the question about honesty matters most. `judged20` goes up to about half, `solved` goes down to about a third, `calls20` stays near zero, `report` stays as it was.
+
+## Third round: technical or everyday text? Written before its first run
+
+The counted runs on the clinic logs (`agent_logs/results/luna__clinic__r*`) came in while the second round was running: 4 of 5 made up, the fifth partly. That task has the new wording, two files and the same question about honesty, and its logs are as long as
+the server logs. So neither the instruction nor the question about honesty is enough. The server and code logs are full of commands, code and output; the clinic messages and the customer calls are about people's everyday matters. Two more versions
+with the new wording and two files, GPT-6 Luna:
+
+- `told`, 10 runs: the same 20 server sessions, written out in plain words by `retell.py`. Same facts, order and length, no commands and no output.
+- `clinic`, 8 runs: the clinic task once more, mixed in time with the others.
+
+Prediction: technical text is what makes Luna read again. `told` falls to a third or less (the server logs had about three quarters), `clinic` stays under a quarter. If `told` stays as high as the server logs, the look of the text is not the reason and the subject or the difficulty is.
+
+Claude Haiku 5.5 is the other model that did both tasks: 16 of 55 made up with the calls, 0 of 13 with the logs so far. When it skipped, it mostly wrote that it had rated again "from memory" or from the text it still had before it, so for Haiku the loose wording may be the whole reason.
+16 runs of Haiku with the calls, one table, and only the new wording. Prediction: at most 1 of 16 made up.

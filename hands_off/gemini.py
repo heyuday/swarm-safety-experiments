@@ -56,4 +56,6 @@ class Client:
         with httpx.stream(method, URL, json=body, timeout=timeout, headers={"Authorization": "Bearer " + os.environ["GEMINI_API_KEY"]}) as r: yield Reply(r)
 
 
-def use(): server.httpx = Client
+def use(price=(0.75, 3.75)):
+    global IN, OUT, CACHED
+    IN, OUT, CACHED = price[0] * 1e-6, price[1] * 1e-6, price[0] * 1e-7; server.httpx = Client

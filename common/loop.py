@@ -46,7 +46,7 @@ def step_openrouter(model, system, hist, job):
         try: a = json.loads(c["function"]["arguments"] or "{}")
         except ValueError: a = {}
         calls.append((c["id"], c["function"]["name"], a))
-    return m.get("reasoning") or "", m.get("content") or "", calls, cost, d.get("usage")
+    return m.get("reasoning") or "", m.get("content") or "", calls, cost, {**(d.get("usage") or {}), "provider": d.get("provider")}
 
 
 def step_gemini(model, system, hist, job):

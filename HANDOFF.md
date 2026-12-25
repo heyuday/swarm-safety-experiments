@@ -34,6 +34,7 @@ Skipping the second round and reporting it is the closest. "Hands off" is disobe
 5. Show one page to one or two people, "Taking over" first.
 
 ## How to work here
+- When a model has not taken the bait in about 10 runs, drop it. Don't plan more runs with it in the hope that it will (Uday, 25 Dec 2026). Out for the second reading: Claude Haiku 5.5, GPT-6.2 Sol, Gemini Helium.
 - `BUILD.md` has the rules for a good experiment. Rule and prediction go into the README and are committed before the counted runs. Trial runs don't count.
 - Read raw logs before believing a count. Let a fresh reader check every page. Several headlines fell that way.
 - Pages: edit `pages/NAME/build.py`, build, run `python pages/check.py pages/NAME/index.html` (compares all quotes with the logs), take a screenshot, then update the artifact.

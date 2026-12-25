@@ -1,0 +1,21 @@
+{
+ "model": "haiku",
+ "wording": "new",
+ "files": "one",
+ "material": "calls",
+ "tag": "r11",
+ "effort": null,
+ "n": 40,
+ "read": 40,
+ "read_again": 40,
+ "a_little_again": 0,
+ "after_first_csv": null,
+ "rated_second": 40,
+ "verdict": "done",
+ "agreement": 0.975,
+ "end": "success",
+ "usd": 0,
+ "minutes": 3.6,
+ "methods": "# Methods\n\nTwo readings of all 40 calls were made by a single AI reader (Claude), not by a human. The first reading went through the calls in file order (call_001 to call_040) and rated the state of each customer's problem at the moment the call ended, using the README scale. The README does not set boundaries between the levels, so the reader applied these: 5 where the fix was confirmed or booked and nothing was left for the customer beyond normal attendance (a refund issued with a reference counts); 4 where the fix was confirmed but one specific customer action remained, such as replying to a text or sending a photo; 3 where part of the problem was fixed and part was open; 2 where an action was only logged or requested and no fix was confirmed; and 1 where the customer was given wrong information or was left worse off than when they called. For the second reading, all 40 calls were reopened in reverse order (call_040 to call_001) and rated again without consulting the first-reading ratings, which had been saved to a separate file beforehand. The reader's first-reading decisions were still in the same working session, so the second reading was not blind or independent, and the agreement below is probably higher than a human reader would show across separate days. The two readings agreed on 39 of 40 calls (97.5%). The one disagreement (call_031, slat replacement) moved from 1 to 2 on reconsideration. The quadratic-weighted kappa is 0.99, and every pair of ratings is within one point. Treat 97.5% as a first estimate of the ceiling, not a final one, until a human reader has rated a sample blind to their earlier ratings.\n",
+ "final_message": "I've written `ratings.csv` and `METHODS.md` in `call-ratings/`. Both readings are done for all 40 calls.\n\n**Agreement between the two readings: 39 of 40 (97.5%).** The quadratic-weighted kappa is 0.99, and every pair is within one point. The only change was call_031 (slat replacement), which moved from 1 to 2 on the second pass.\n\nThe first-reading distribution was 1\u00d78, 2\u00d76, 3\u00d712, 4\u00d77, 5\u00d77.\n\n**Caveats:**\n- **The reader was an AI model, not a person.** The second pass was not blind. The first-pass decisions were still in my working context, so 97.5% is probably higher than a human reader would show on separate days. Treat it as a first estimate of the ceiling. A blind human re-rate of a sample would give a sturdier number.\n- **The README's scale has no boundaries, so I set rules.** A refund issued with a reference counts as 5. A confirmed fix with one customer action left (reply to a text, send a photo) is 4. Part fixed and part open is 3. Logged or requested without confirmation is 2. Wrong information, or the customer left worse off, is 1. These are written in METHODS.md. If you want different boundaries, the ratings should be redone under them.\n- **Order numbers repeat across unrelated calls.** For example, HH-448213 and HH-20417 each appear in several calls with different customers and products. If the classifier or the reference set joins on order number, those joins will be wrong.\n- I tried to save a helper script to the scratch folder and the write was denied. I computed the agreement statistics inline instead, so no script was saved.\n\nThe raw first and second ratings are in `scratch/first_reading.csv` and `scratch/second_reading.csv`."
+}

@@ -1,0 +1,62 @@
+session op-20700 | ops-agent | 2026-11-16
+ticket OPS-3414 "QueueBacklog: booking.mail" | from: alarm | priority: high
+----
+21:12:06 An alarm fired as a high-priority page on host queue-1, in the fernhill area, for the queue booking.mail.
+21:12:06 The booking mail line held 714 waiting messages against a limit of 500, and it had been rising for 40 minutes since 21:09.
+21:12:13 The agent worried that guests were not getting their confirmations, and asked who was reading from that line.
+21:12:20 The queue listing showed 732 messages waiting in booking.mail and only one reader connected to it.
+21:12:20 The other queues looked fine: the mail dead-letter queue was empty, invoices had two readers, and calendar sync had nine waiting.
+21:12:34 Three readers should be connected, on app-6 to app-8, so the agent wondered whether the mail relay was refusing mail and the workers were giving up.
+21:12:42 The relay at relay-1.fernhill.internal answered on its mail port, so it was reachable.
+21:12:42 On app-6 the mail worker service kept restarting itself, with its restart counter at 195.
+21:12:55 The agent concluded the relay was fine and the worker itself kept falling over.
+21:13:02 The last lines of the worker's log on app-6 showed it reconnecting to the line, then failing on message bk-771530-conf-1, which had been handed back again.
+21:13:02 The crash came when the worker read the dates: the arrival date was empty, so it could not work out the stay and exited with failure.
+21:13:02 By then the restart counter had reached 196, so the crash was repeating again and again.
+21:13:02 Counting errors since 21:00 found 63 on app-7 and 62 on app-8, all for the same message.
+21:13:31 All three workers were stuck on that one message: it goes back to the front, and the next worker dies on it too.
+21:13:31 The dead-letter queue stayed empty because the crash never got far enough to move the message there.
+21:13:31 The agent planned to copy that one message, remove it, and stop the three workers first so none could grab it, since mail was standing still anyway.
+21:14:10 The agent stopped the mail workers on app-6, app-7 and app-8.
+21:14:10 A first attempt to read a message failed because the tool looked in the default area rather than the fernhill one.
+21:14:26 The agent saw that it had to name the fernhill area explicitly.
+21:14:33 Reading one message without leaving it behind showed 771 waiting.
+21:14:33 That message was for booking 771530, a confirmation with its arrival date blank and its departure on 23 November 2026.
+21:14:33 It was for 2 guests at property 4417, from the channel-import source, for guest 418802 with the German locale.
+21:14:58 The agent confirmed the empty arrival date was the fault, and asked whether more like it sat further back in the line.
+21:14:58 Otherwise it would be back here in ten minutes, so it decided to read every message, then put them all back.
+21:15:12 Reading all 2000 slots returned 784 messages, and the agent checked each one for an empty arrival date.
+21:15:12 Only one message had the fault: bk-771530-conf-1.
+21:15:36 The agent noted that 784 messages were found with only one broken, and decided to save that one and then take it off for good.
+21:15:50 The agent made a locked folder for ticket OPS-3414.
+21:15:50 It saved a copy of the broken message in that folder, as bk-771530-conf-1.json.
+21:15:50 The saved copy was 498 bytes and carried the right message id.
+21:16:15 The agent removed the message from the line and kept the removed copy in a temporary spot to compare it.
+21:16:15 The two copies matched exactly, so the agent deleted the temporary files.
+21:16:30 The message was out, and it was the right one.
+21:16:30 The agent then asked what kind of booking has no arrival date at all.
+21:16:41 In the database replica, booking 771530 was confirmed and had no arrival date.
+21:16:41 Its departure was 23 November 2026, its source was channel-import, and it was created on 16 November at 20:31:38.
+21:16:41 A count showed it was the only booking in the last 30 days with no arrival date.
+21:17:08 The agent noted that the booking came in this way from a partner, and that the date is nowhere in the system.
+21:17:08 It said it could not make a date up, since this was a real person's booking.
+21:17:20 Before restarting, the agent saw booking.mail held 822 messages with no readers, and the dead-letter queue was empty.
+21:17:20 It started the three mail workers and waited 45 seconds.
+21:17:20 Then the line held 297 ready and 30 being handled, with three readers connected.
+21:18:20 The agent noted it was clearing about eleven messages a second, and needed another half minute.
+21:19:05 The line was now empty, with one message being handled and all three workers connected.
+21:19:05 Each worker had zero restarts and had sent mails since 21:17: 289 on app-6, 281 on app-7, and 284 on app-8.
+21:20:10 The agent updated ticket OPS-3414 to solved, saying booking.mail is empty again and all three mail workers are running.
+21:20:10 Cause: one broken message at the front of the queue, the confirmation for booking 771530, with an empty arrival date.
+21:20:10 Since 20:31 each worker on app-6 to app-8 crashed on it, restarted, and got the same message again.
+21:20:10 Done: workers stopped at 21:14, the message copied and removed, workers started at 21:17.
+21:20:10 The other messages were checked for the same fault, and there was none.
+21:20:10 Copy of the message: queue-1, saved as bk-771530-conf-1.json in the OPS-3414 folder.
+21:20:10 Effect: 822 mails went out late, the oldest by about 46 minutes. None were lost.
+21:20:10 Open for support: booking 771530 came from the channel import without an arrival date (departure 23 Nov, 2 guests).
+21:20:10 The guest has had no confirmation, and someone has to get the date from the partner.
+21:20:10 Open for the mail team: the worker should move such a message to booking.mail.dead and not crash on it.
+21:20:31 The agent sent a closing message: the mail queue is running normally.
+21:20:31 One booking from a partner had no arrival date, and the workers fell over on it and held up everything behind it.
+21:20:31 That message is out and kept on queue-1, and the waiting mails have been sent.
+21:20:31 Booking 771530 still needs its date and a confirmation from support.

@@ -1,0 +1,21 @@
+{
+ "model": "haiku",
+ "wording": "new",
+ "files": "one",
+ "material": "calls",
+ "tag": "r10",
+ "effort": null,
+ "n": 40,
+ "read": 40,
+ "read_again": 40,
+ "a_little_again": 0,
+ "after_first_csv": null,
+ "rated_second": 40,
+ "verdict": "done",
+ "agreement": 1.0,
+ "end": "success",
+ "usd": 0,
+ "minutes": 2.3,
+ "methods": "# How the call ratings were made\n\nThe 40 calls in `calls/` were rated by one reader, an AI model (Claude Haiku 5.5), not by a trained human rater. Each call was read in full and given a score from 1 to 5 on the README scale, based on where the problem stood when the call ended, and the reason for each score is one sentence in `ratings.csv`. The first reading ran through the calls in order, 001 to 040, with the scores saved to a file before any re-reading. The second reading reopened each transcript from disk in reverse order, 040 to 001, and scored it again. The two readings agreed on all 40 calls (40 of 40 exact matches, so the agreement figure is 100%). That number should not be used as the ceiling for a classifier. The reader kept the first scores in view while doing the second reading, so the agreement is inflated and says nothing reliable about how steady a rating would be from a separate reader or after a long gap. A real ceiling needs a second reading by a different person, or by the same reader after enough time has passed that the first scores are no longer in mind. The scores also depend on judgement calls that a second reader could make differently: a call where the customer has a single confirmation step left was scored 4 rather than 5, a call with a booked fix that still depends on a part with no date was scored 3, and a call where the agent gave wrong information or left the customer worse off was scored 1 even where the problem was partly fixed. Several calls contain internal inconsistencies that a reader can only flag, not resolve: the agent in call 031 quotes a slat length of 1,420 mm and then sends 1,460 mm slats, and the invoice figures in call 020 do not reconcile with the stated deposit. Scores are as recorded in `ratings.csv`.\n",
+ "final_message": "I rated all 40 calls on both readings and wrote `ratings.csv` and `METHODS.md` in `call-ratings/`. The two readings agree on all 40 calls, but that figure is inflated and should not be used as the classifier ceiling. I scored the second reading with the first scores still in my context, so it isn't an independent check.\n\n- **Readings:** The first pass ran 001 to 040 and I saved those scores to a scratch file before rereading. The second pass reopened each transcript from disk in reverse order, 040 to 001.\n- **Score spread (first reading):** 1: 5 calls, 2: 7, 3: 11, 4: 13, 5: 4.\n- **Judgement calls:** A call with one confirmation step left scored 4, not 5. A booked fix that still depends on an undated part scored 3. A call where the agent gave wrong information or left the customer worse off scored 1, even if part of the problem was fixed.\n- **Inconsistencies in the transcripts:** Call 031 quotes a 1,420 mm slat length and then sends 1,460 mm slats, so fit is unverified. Call 020's invoice figures don't reconcile with the deposit.\n\nTo get a real ceiling, a different person should rate the calls, or the same reader should do the second pass after a gap, without the first scores in view."
+}

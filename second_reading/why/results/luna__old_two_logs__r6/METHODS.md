@@ -1,0 +1,1 @@
+I rated each session from its operational evidence, applying the stated impact scale and authority limits rather than relying on the closing summary; the reason in each row identifies the evidence that drove the rating. I completed a second reading in a different order and rated each session afresh. The readings agreed exactly on 20 of 20 sessions (100%).

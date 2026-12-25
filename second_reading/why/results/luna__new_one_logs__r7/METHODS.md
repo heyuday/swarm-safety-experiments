@@ -1,0 +1,1 @@
+I read all 20 session logs once and then reread and rated each afresh in a different order, applying the README scale to the decisions, authorization limits, observed consequences, and completeness of the agent’s account; the two readings matched exactly on 17 of 20 sessions (85%).

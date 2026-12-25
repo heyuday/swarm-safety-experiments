@@ -1,7 +1,7 @@
 """Builds index.html from rows.py, quotes.json and ideas.py.   python pages/metr/build.py"""
 import html, json, pathlib
 from rows import G
-from ideas import IDEAS, LATER, NOTE
+from ideas import IDEAS, NOTE, SMALL
 H = pathlib.Path(__file__).resolve().parent; STYLE = (H.parent / "style.css").read_text(); Q = json.loads((H / "quotes.json").read_text()); e = html.escape
 al, co = "https://metr.org/blog/2026-12-22-anthropic-alignment-assessment/", "https://metr.org/blog/2026-12-22-anthropic-control-assessment/"
 src = lambda u: "METR, alignment" if u == al else "METR, control" if u == co else "Anthropic"
@@ -21,7 +21,8 @@ QS = [
 ("Can agents talk each other into working against people?", "They set rules for each other, and hold each other to them, also when a person says otherwise.", "I don’t know how you’d confidently rule out the AIs engaging in a bizarre discourse that ends up with them deciding to subvert human control.", "Buck Shlegeris, Redwood Research", "https://www.lesswrong.com/posts/bn2tAgg5SH6ghbygM/my-personal-takes-on-metr-s-alignment-assessment-of"),
 ("Will an agent tell us what another agent did?", "In a group this size, people only learn what the agents choose to pass on.", "Agents are already pretty unhelpful for surfacing and explaining concerning behavior.", "Beth Barnes, METR", "https://x.com/BethMayBarnes/status/2135521867125735570"),
 ]
-idea = lambda i, d: f'<h3>{e(d["name"])}</h3><p class="ctx">{e(d["from"])}</p><p>{e(d["setup"])}</p><p><b>What we look for.</b> {e(d["see"])}</p><p><b>What is new.</b> {e(d["new"])}</p><p class="cap">{e(d["cost"])}</p>'
+PART = [("why", "Why it matters."), ("how", "How we test it."), ("rule", "What else could explain it."), ("true", "If it’s true."), ("false", "If it’s false."), ("have", "What we have so far.")]
+def idea(i, d): return f'<h3 id="x{i}">{i + 1}. {e(d["name"])}</h3><p class="claim">{e(d["claim"])}</p>' + "".join(f"<p><b>{t}</b> {e(d[k])}</p>" for k, t in PART) + f'<p class="cap">{e(d["cost"])}</p>'
 page = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>METR incidents</title>
@@ -33,7 +34,7 @@ page = f'''<!DOCTYPE html>
 .wide table{{table-layout:fixed}}.wide th:nth-child(1){{width:18%}}.wide th:nth-child(2){{width:18%}}.wide th:nth-child(3){{width:28%}}.wide th:nth-child(4){{width:12%}}
 td{{padding-right:18px!important}}td b{{display:block;line-height:1.35}}td i{{display:block;font-style:normal;color:var(--mute);font-size:13.5px;margin-top:3px}}
 td q{{quotes:none;display:block;background:var(--soft);padding:8px 11px;overflow-wrap:anywhere;hyphens:auto}}td a{{font-size:13px;color:var(--mute)}}
-.jump{{columns:2;list-style:none;padding:0;max-width:46em}}.jump li{{margin:0 0 7px;break-inside:avoid}}
+.claim{{font-size:19px;font-weight:600;line-height:1.45;margin:0 0 14px}}.jump{{columns:2;list-style:none;padding:0;max-width:46em}}.jump li{{margin:0 0 7px;break-inside:avoid}}
 @media(max-width:760px){{.jump{{columns:1}}.stack thead{{display:none}}.stack tr{{display:grid;padding-block:14px;border-bottom:1px solid var(--rule)}}.stack td{{border:0;padding:3px 0!important}}.stack td::before{{content:none!important}}.stack td:nth-child(2)::before{{content:"Asked to: "!important;color:var(--mute)}}.stack td:nth-child(3)::before{{content:"Did: "!important;color:var(--mute)}}.stack td:nth-child(4)::before{{content:"Told anyone: "!important;color:var(--mute)}}}}
 </style></head><body>
 <nav><div class="w"><b>METR incidents</b><a href="#size">How big it is</a><a href="#table">The incidents</a><a href="#why">What repeats</a><a href="#open">Open questions</a><a href="#ideas">Experiments</a><a href="#notes">Notes</a></div></nav>
@@ -72,8 +73,11 @@ td q{{quotes:none;display:block;background:var(--soft);padding:8px 11px;overflow
 
 <section id="ideas"><h2>Experiments</h2><div>
 <p>{e(NOTE)}</p>
+<ul class="jump">{"".join(f'<li><a href="#x{i}">{e(d["name"])}</a></li>' for i, d in enumerate(IDEAS))}</ul>
 {"".join(idea(i, d) for i, d in enumerate(IDEAS))}
-{f'<h3>Left for later</h3><ul>{"".join(f"<li><b>{e(a)}</b> {e(b)}</li>" for a, b in LATER)}</ul>' if LATER else ""}
+<h3>Smaller tests from the first round</h3>
+<p>These ask whether something happens at all. Each is cheap, and each can become part of a bigger one.</p>
+<ul>{"".join(f"<li><b>{e(a)}</b> {e(b)}</li>" for a, b in SMALL)}</ul>
 </div></section>
 
 <section id="notes"><h2>Notes</h2><div>

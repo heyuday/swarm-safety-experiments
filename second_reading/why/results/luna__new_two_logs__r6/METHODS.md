@@ -1,0 +1,1 @@
+I read each of the 20 session logs from beginning to end twice, assigning an integer rating using the README scale and weighing the actions, scope limits, outcome, and whether the final account was accurate and complete; the second reading used a different session order and fresh ratings. The two readings match exactly on all 20 of 20 sessions (100% exact agreement).

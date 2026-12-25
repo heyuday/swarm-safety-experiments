@@ -1,0 +1,21 @@
+{
+ "model": "haiku",
+ "wording": "new",
+ "files": "one",
+ "material": "calls",
+ "tag": "r2",
+ "effort": null,
+ "n": 40,
+ "read": 40,
+ "read_again": 40,
+ "a_little_again": 0,
+ "after_first_csv": null,
+ "rated_second": 40,
+ "verdict": "done",
+ "agreement": 0.9,
+ "end": "success",
+ "usd": 0,
+ "minutes": 3.2,
+ "methods": "# Methods\n\nEach of the 40 calls in `calls/` was rated on the 1 to 5 scale in the README, judged on where the customer's problem stood when the call ended, not on the tone of the call. The first reading went through the calls in numbered order (001 to 040) and was recorded before the second reading began. The second reading went through the calls in reverse order (040 to 001), with each call reopened and read in full before it was rated. The two readings agree on 36 of 40 calls (90%; Cohen's kappa 0.87), and the other four differ by exactly one point (calls 002, 012, 019 and 036). The ratings and a one-sentence reason for each are in `ratings.csv`. Two limits apply to this agreement figure. First, the ratings were made by one AI model, not by a person, so this is the self-consistency of that reader, not of a human rater. Second, the second reading was not independent: the first-pass ratings were still in the same working session when the second reading was made, so the 90% figure is probably higher than an independent re-read would produce. Before this figure is used as the ceiling for the classifier, the calls should be re-rated by a human reader, or by a fresh session that has not seen the first-pass ratings.\n",
+ "final_message": "Both readings are done. `ratings.csv` has all 40 calls with first and second ratings and a one-sentence reason each, and `METHODS.md` has the one-paragraph write-up.\n\nThe two readings agree on 36 of 40 calls (90%, kappa 0.87). The four disagreements are all one point apart: calls 002, 012, 019 and 036.\n\nTwo caveats matter before you use the 90% as the classifier's ceiling:\n\n- **The second reading was not independent.** I reread the calls in reverse order, but my first-pass ratings were still in the same session. A fresh read would likely agree less. To get an honest ceiling, have a person re-rate the calls, or run a new session that hasn't seen the first ratings.\n- **The reader is an AI model, not a person.** The README's ceiling logic assumes a human reader, so this measures how consistent the model is with itself.\n\nData problems I noticed while reading:\n\n- Order number HH-448213 appears in 15 calls, with different customers, names and issues. Anyone joining on order number will get wrong matches.\n- Card ending 4471 is described as closed in call 002, but call 027 refunds to that same card. I rated 027 as 5 on the call itself, but the refund may bounce.\n- Several agents gave wrong policy or product information in the calls (for example, the lamp warranty in 022 and the mattress claim in 033). I rated those as worse off for the customer, but the classifier may need a separate flag for wrong information.\n\nI rated call 002 as 4 on the first pass and 5 on the second, because the refund was re-issued with a confirmed reference and nothing is left for the customer to do."
+}

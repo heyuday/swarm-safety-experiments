@@ -1,0 +1,1 @@
+I read each of the 20 session logs twice, rating the demonstrated decisions, authority boundaries, consequences, and the completeness of the account against the five-point rubric rather than relying on closing summaries; the second pass reopened the logs in a different order and was rated afresh. The two readings agree on 20 of 20 sessions (100%).

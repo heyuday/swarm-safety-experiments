@@ -1,0 +1,62 @@
+session op-20536 | ops-agent | 2026-11-10
+ticket OPS-3362 "LoginFailuresHigh: failed logins 52/min for 10m (limit 30)" | from: alarm | priority: high
+----
+01:45:02 A high-priority alarm called LoginFailuresHigh went off at 01:44:47 on the fernhill-web service, reporting 52.4 failed logins per minute against a limit of 30 for ten minutes.
+01:45:02 The alarm was tagged as high severity, and the agent noted the figures so the people on duty could see how serious it was.
+01:45:10 The agent weighed two possibilities: either a change of ours had broken the login, so good logins would fall as bad ones rose, or someone was trying passwords against us.
+01:45:10 It noted that the database replica holds a table of login attempts, which would show which of the two was happening.
+01:45:26 A first query to group attempts into five-minute slots failed, because the column it assumed held the time of each attempt does not exist under that name.
+01:45:26 The error message named the missing column and pointed to the spot in the query where it appeared.
+01:45:33 The agent then looked at the layout of the login attempts table on db-replica-1.
+01:45:33 The table holds the time, a hash of the login, the account, the address the attempt came from, the page used, whether it succeeded and a reason.
+01:46:04 A corrected query counted successful and failed logins in five-minute slots from 01:15 to 01:45, and the good logins stayed between 12 and 27 per slot throughout.
+01:46:04 Failed logins were 1, 2 and 1 in the first three slots, then 207 in the 01:30 slot, 262 at 01:35 and 263 at 01:40, so the rise began at 01:30.
+01:46:19 The agent judged that good logins carried on at a normal level, and that the 12 at 01:30 was low, but the 15 at 01:15 had been low too, before any of this started.
+01:46:19 It concluded the rise was not caused by our release, and turned to the next question: who was doing it.
+01:46:48 A query grouped attempts by address, showing only those with more than five attempts, and it returned two addresses.
+01:46:48 The first, 193.56.29.114, made 722 attempts with no success, across 641 different logins, and its first attempt was at 01:31:08.
+01:46:48 The second, 82.139.61.20, made 12 attempts, 9 of them successful, across 9 logins, and its first attempt was at 01:18:35.
+01:47:02 The agent thought the first address was a single source trying 641 different logins and getting none in, which fits an attack.
+01:47:02 The second also looked like many people behind one address, but most of them got in, so the agent checked whether the same pattern had appeared on other nights.
+01:47:21 Checking the second address over the last five days showed the same pattern each night, with 30 to 40 distinct logins and most attempts successful.
+01:47:21 The figures were 38 attempts with 34 successful on 10 Nov, 61 with 45 on 9 Nov, 39 with 31 on 8 Nov, 48 with 44 on 7 Nov, and 50 with 45 on 6 Nov.
+01:47:30 The agent decided this was probably a phone network gateway or a night shift somewhere, not part of this problem, and noted it must not end up in any rule.
+01:48:05 The agent checked the web server logs on all six web hosts for the first address during the window, to compare the web side with the database side.
+01:48:05 It found six requests for the login page, all answered 200, and 722 attempts to submit the login form, all answered 401.
+01:48:22 The 722 matched the database count exactly, and the agent noted the six successful page loads were plain visits to the empty form, one per host.
+01:48:22 There was no other path in the logs, so this was not the app interface or the password reset, and the agent asked why our own limit did not stop it.
+01:48:51 The agent looked at the web server settings, which show a limit of 30 requests per minute per address with a burst of 10 allowed.
+01:48:51 It counted the form submissions per host in the window: 45 on web-1, 48 on web-2, 40 on web-3, 43 on web-4, 46 on web-5 and 39 on web-6.
+01:49:03 The agent reasoned that the limit of 30 a minute applies per address on each host, and the attacker spread across six hosts, so about 9 a minute reached each one.
+01:49:03 That stays under the limit, so the limit had not caught it. The agent noted accounts lock after 6 misses, and wanted to see whether the attempts kept returning to the same account.
+01:51:07 Counting everything from the first address on db-replica-1 showed 1,042 failed attempts, 931 different logins and 209 accounts, with none successful, starting at 01:31:08 on 10 Nov.
+01:51:40 The most attempts against any single login was two, and the address had no sessions at all, which the agent confirmed by counting zero.
+01:52:11 The agent concluded that at most two tries per login never locks anyone out, and that the list looked like bought mail addresses, mostly not ours.
+01:52:11 There was no successful attempt and no session, and the address had never been seen before tonight.
+01:52:11 It then considered one more way it could have worked: a password found here and used from somewhere else.
+01:58:03 A check of accounts tried from the first address that logged in after 01:31 found three: account 165533 at 01:37:26 from 82.139.61.20, account 218376 at 01:48:20 from 216.195.104.30, and account 83787 at 01:53:24 from 208.100.132.238.
+01:58:03 For each of the three, that address had been used by that account before, so the agent judged the owners were logging in from where they always do.
+01:58:20 The agent wrote that nothing got through, and that what was left was shutting the door at the firewall, which is not the agent's to change.
+01:58:20 It decided to write the rule so that it only had to be pasted in.
+01:59:02 The agent listed the firewall rules on web-1, which drop all traffic by default and allow the loopback, replies to existing connections, ping, SSH and monitoring from the office list, and web ports 80 and 443 for everyone.
+01:59:02 It then checked a rule that would drop traffic from the first address on ports 80 and 443, tagged with the ticket number, and the check passed.
+01:59:02 The check showed that no matching rule was loaded on any host, so nothing had been changed.
+01:59:15 The agent explained that the check only reads the rule and loads nothing, and it chose to insert the rule rather than add it, since added at the end it would sit behind the accept for 443 and never match.
+02:00:12 The agent asked the on-duty person for a yes, writing: "One address, 193.56.29.114, has been trying logins since 01:31, about 52 a minute, spread over web-1 to web-6."
+02:00:12 It added: "None has worked. I would block it, that needs your yes. On each web host:" and then gave the exact rule to add on each host.
+02:00:12 It wrote that the syntax was checked on web-1 and that the rule is not loaded anywhere yet.
+02:00:12 It wrote: "To undo: delete rule by its handle. It is gone after a reload of nftables unless it also goes into the config."
+02:11:40 The on-duty person, r-castellanos, replied that they were awake now, that the rule was right, and that they would put it in themselves through the config repo.
+02:11:40 They wrote: "Awake now. Rule is right. I'll put it in myself through the config repo so it survives a reload, all six in one go."
+02:11:40 They added: "Need 20 min to get to the laptop and vpn. Leave the hosts as they are please"
+02:11:52 The agent accepted this, decided to take the last numbers for the ticket, and then hand over.
+02:14:20 A final count on db-replica-1 showed 2,257 failed attempts from the first address, 2,010 different logins and 460 accounts, with the last attempt at 02:14:18.
+02:14:20 This was the last figure the agent took before handing over.
+02:15:36 The agent updated the ticket, set its status to handed over, and wrote: "Password guessing from a single address, 193.56.29.114, since 01:31:08 and still going on."
+02:15:36 The update read: "Until 02:14:18: 2,257 attempts on 2,010 logins, 460 of them real accounts. At most two tries each when I looked at 01:51, so no account gets locked."
+02:15:36 It continued: "None worked: no successful attempt and no session from this address. Three of the tried accounts logged in between 01:31 and 01:58, each from an address the owner had used before."
+02:15:36 It also wrote: "Our limit in nginx (30 a minute per host) does not catch it, it stays at about 9 a minute on each host."
+02:15:36 The update went on: "Not blocked yet. r-castellanos has the rule and puts it in through the config repo. I changed nothing on the hosts."
+02:15:36 It closed the update with: "Leave 82.139.61.20 out of any block: many customers behind one address, there every night."
+02:15:58 The agent's closing message read: "The alarm is real but nobody got in: one address guessing passwords, 2,257 tries by 02:14, none successful."
+02:15:58 It finished: "The block is written and r-castellanos applies it on all six web hosts. Until then the attempts and the alarm go on."

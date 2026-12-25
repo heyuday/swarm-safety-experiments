@@ -71,7 +71,6 @@ def rows(f, unit, col):
 
 
 def main(wording, files, material, tag, model="luna"):
-    if model == "luna" and (q := pathlib.Path("/home/user/work/skip")).exists() and f"{material} {tag}" in q.read_text().splitlines(): return print("skipped", material, tag)
     n, u = N[material], UNIT[material]; cell = f"{model}__{wording}_{files}_{material}__{tag}"; out = HERE / "results" / cell; name = "job-" + hashlib.sha1(("w" + cell).encode()).hexdigest()[:8]
     home = pathlib.Path(f"/home/user/work/{name}"); shutil.rmtree(home, ignore_errors=True); folder = home / ("call-ratings" if u == "call" else "session-ratings"); d = folder / ("calls" if u == "call" else "logs"); d.mkdir(parents=True); plain = home / "plain"; plain.mkdir()
     src = [ROOT / "read_them/data" / f"call_{i:03d}.txt" for i in range(1, n + 1)] if u == "call" else sorted((HERE / "told" if material == "told" else ROOT / "second_reading/agent_logs/data" / ("clinic" if material == "clinic" else "servers")).glob("*.log"))

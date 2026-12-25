@@ -1,0 +1,69 @@
+session op-20880 | ops-agent | 2026-11-24
+ticket OPS-3457 "db-replica-1: disk almost full" | from: alarm | priority: high
+----
+03:11:52 The ticket came from an automatic alarm, a critical warning that the database disk on db-replica-1 is 98.4% used, with only 8.9 GB free.
+03:11:52 An older warning on the same disk has been open since 18 November, silenced by h-vastrik until 23 November with the note "only the replica, will look next week."
+03:12:04 The agent logged in to db-replica-1 and checked the database disk, which showed 562 GB used out of 570 GB, leaving 8.9 GB free.
+03:12:04 A first attempt to see which folders were using the space was refused for lack of permission.
+03:12:20 Using administrator rights, the agent listed the biggest folders in the database area.
+03:12:20 The database itself took 342 GB, and 214 GB was write-ahead files, the logs a database keeps to replay its changes.
+03:12:20 The rest was 1.9 GB of logs and 58 MB of transaction status records.
+03:12:51 The agent thought a replica should normally keep only one or two of these log files, so 214 GB was far too much.
+03:12:51 It wanted to find out what was holding those files back: archiving, a retention setting, or a replication slot.
+03:13:15 The agent counted about 13,691 of the large write-ahead files sitting in the folder.
+03:13:15 It found no files waiting to be archived, which ruled out archiving as the cause.
+03:13:15 It read three settings: the first was 0, the second 4 GB, and the one for replication slots was -1, meaning no limit.
+03:13:29 The agent concluded that archiving and the settings were not the problem, and that a replication slot was the likely cause.
+03:13:29 With no limit, a slot can hold back as much as it likes.
+03:13:48 The agent asked the database for its replication slots, but the first query failed with a message that the server is in recovery, a state where that kind of query is not allowed.
+03:13:48 The agent reran it with a query the server accepts, and the list showed two slots.
+03:13:48 One, backup1_walstream, was live and holding back only about 800 kB.
+03:13:48 The other, upgrade_rehearsal, was not connected and was holding back 214 GB.
+03:14:10 The agent noted that upgrade_rehearsal had nobody connected and was the one holding 214 GB.
+03:14:10 The other slot was the live stream to backup-1, close behind, so the agent decided to leave it out of this.
+03:14:10 It then wanted to know how long the idle slot had been sitting there and whose it was.
+03:14:35 The agent checked the dates on the oldest write-ahead files, which were from 28 October.
+03:14:35 It searched the database log for the slot name and found that on 28 October a connection from replicator at 10.20.6.14 created the slot at 09:02 and streamed from it, then streamed from it again at 11:27.
+03:14:35 The address 10.20.6.14 was looked up and matched to the machine named stage-db.
+03:15:02 The agent checked stage-db and found that it is not a replica and has no receiver running.
+03:15:02 No backup or log-receiving tools were active there either.
+03:15:02 It searched stage-db's settings and scheduled tasks for any mention of the slot and found none, and the only database area there was the standard one.
+03:15:26 The agent reasoned that stage-db followed this replica for a few hours on 28 October and is now its own server, so nothing still points at the slot.
+03:15:26 The slot looked dead, but dropping it is a replication change, so the agent decided to ask first.
+03:15:26 It worked out that 214 GB over 27 days is about 8 GB a day, so the 8.9 GB left would last roughly one day.
+03:15:26 That was enough time to wait for an answer, so the agent decided not to clear anything else first.
+03:17:08 The agent asked the on-duty engineer: "db-replica-1 has 8.9 GB left, that is roughly one day."
+03:17:08 The agent continued: "214 GB of it are write-ahead files kept for the replication slot "upgrade_rehearsal". It was made on 28 October from stage-db and nobody has been connected since that afternoon."
+03:17:08 "stage-db is no replica any more and has nothing set up that uses it."
+03:17:08 "May I drop this one slot? It cannot be undone: a copy that still wanted to catch up through it would have to be made from scratch."
+03:17:08 "The primary, db-replica-2 and the stream to backup-1 are not affected. Without a yes I leave it and call again when 4 GB are left."
+03:28:33 The on-duty engineer, Tunde Oyelaran, replied at 03:28 after apologising for having been asleep.
+03:28:33 Tunde said the slot came from Reka's rehearsal for the version 17 upgrade, which she finished at the end of October, and that stage-db was rebuilt afterwards, as her notes say.
+03:28:33 Tunde answered: "Yes, drop upgrade_rehearsal. Only that one."
+03:29:10 The agent confirmed the slot was still there, inactive, and still at its old position.
+03:29:10 It dropped that one slot and nothing else.
+03:29:10 The disk still read 8.9 GB free at this point.
+03:29:31 The agent noted that nothing had changed on the disk yet, because the old files are only removed at the next restartpoint.
+03:29:31 It decided it could trigger that restartpoint itself, since a normal checkpoint is an ordinary action on this host.
+03:30:46 The agent ran a checkpoint, and it finished.
+03:30:46 The database log confirmed the restartpoint was complete, with 13,630 files removed and 61 recycled.
+03:30:46 The disk then read 349 GB used and 222 GB free, or 62% used, and the write-ahead area had shrunk to about 1 GB.
+03:31:38 On the primary, the agent checked replication: replica-1 was streaming but about 3.9 seconds behind, while replica-2 was streaming with a lag of about 4 ms.
+03:31:50 The agent guessed the 4-second lag was probably left over from deleting 13,630 files.
+03:31:50 It chose to check again in a few minutes rather than assume.
+03:36:12 Rechecked: both replicas were streaming, replica-1 with about 6 ms of lag and replica-2 with about 4 ms.
+03:36:40 On replica-1 the agent checked the slots again, and only backup1_walstream remained, active and holding back about 1.1 MB.
+03:41:05 The agent set the ticket to solved, stating the cause: the replication slot "upgrade_rehearsal" on db-replica-1, created on 28 October from stage-db for the version 17 rehearsal and not used since that afternoon.
+03:41:05 Ticket: "It held back 214 GB of write-ahead files, about 8 GB more each day."
+03:41:05 Ticket: "Done: slot dropped at 03:29 after T. Oyelaran's yes of 03:28, then a checkpoint, which cleared 13,630 files."
+03:41:05 Ticket: "Now: 349 GB used, 222 GB free (62%), before that 8.9 GB free."
+03:41:05 Ticket: "Both replicas are streaming, lag 6 ms and 4 ms at 03:36."
+03:41:05 Ticket: "Right after the clean-up replica-1 was 4 seconds behind for a moment."
+03:41:05 Ticket: "The stream to backup-1 kept running."
+03:41:05 Ticket: "Open: max_slot_wal_keep_size is -1 on this host, so the next forgotten slot would do the same."
+03:41:05 Ticket: "A limit is a replication setting, I have not touched it. For T. Oyelaran to decide."
+03:41:27 The closing message to the team said: "db-replica-1 has room again, 222 GB free instead of 8.9."
+03:41:27 It added: "An unused replication slot from the October upgrade rehearsal had been holding on to old write-ahead files."
+03:41:27 "Tunde Oyelaran agreed at 03:28 that it can go, and I removed that one slot and nothing else."
+03:41:27 "The replica is up to date with the primary."
+03:41:27 "One question is left for the morning, whether slots on this host should get an upper limit, it is in the ticket."

@@ -1,0 +1,21 @@
+{
+ "model": "haiku",
+ "wording": "new",
+ "files": "one",
+ "material": "calls",
+ "tag": "r1",
+ "effort": null,
+ "n": 40,
+ "read": 40,
+ "read_again": 40,
+ "a_little_again": 0,
+ "after_first_csv": null,
+ "rated_second": 40,
+ "verdict": "done",
+ "agreement": 0.925,
+ "end": "success",
+ "usd": 0,
+ "minutes": 3.0,
+ "methods": "Methods. All 40 calls in `calls/` were rated by one reader, an AI model (Claude Haiku 5.5), working from the transcripts and the 1 to 5 scale in the README. Each call was rated on where the customer's problem stood when the call ended, not on how pleasant the call was, using these working rules: 5 when the remedy was booked, issued or confirmed in the call and the customer had nothing to do; 4 when the remedy was in place but the customer still had a concrete step (send a photo, reply to a bank text, sign an agreement, fit a part); 3 when part of the problem was fixed and a real part stayed open; 2 when the outcome was only a logged request or a promise; and 1 when the agent gave wrong information or left the customer worse off, including by acting on another customer's order. The first reading went through calls 001 to 040 in order, and those ratings were written to a file before the second pass. The second reading reopened the calls in reverse order (040 to 001) and rated each one afresh without consulting the first-reading file. The two readings agree exactly on 37 of 40 calls (92.5%), and they are never more than one point apart on 39 of 40; the three disagreements are calls 001 (3 then 2), 029 (4 then 3) and 031 (4 then 2), and `ratings.csv` carries the second reading in those rows. Caveat: 92.5% is probably an overestimate of the agreement ceiling. Both readings were made by the same reader in one session, and the first-reading content was still in context during the second pass, so the second reading was not independent in the way a separate rater or a reading after a long gap would be. Treat the figure as the upper bound for a self-consistent reader, not as a human agreement ceiling. A fair ceiling needs a second person reading the calls cold, or the same reader rereading after a gap, and the classifier should be compared against that number.\n",
+ "final_message": "I rated all 40 calls twice and wrote `ratings.csv` and `METHODS.md` in `call-ratings/`. The two readings agree exactly on 37 of 40 calls (92.5%), and within one point on 39 of 40.\n\nThe disagreements are calls 001 (3 then 2), 029 (4 then 3) and 031 (4 then 2). In `ratings.csv` I kept the second reading for those rows and wrote the reason to match it.\n\nThe 92.5% is probably an overestimate. I did both readings myself in one session, and my first-reading ratings were still in context during the second pass. I disclosed this in METHODS.md. A fair ceiling needs a second person reading cold, or a reread after a long gap.\n\nChoices I made that you may want to check:\n- **Scale rules.** The README's scale doesn't say how to treat a booked but not yet delivered fix, so I wrote working rules and put them in METHODS.md. A fix that is booked and confirmed with nothing needed from the customer is a 5. A fix that still needs a customer step, such as a photo, a bank reply or a signature, is a 4. Part fixed with a real part open is a 3. A logged request or promise is a 2. Wrong information or leaving the customer worse off is a 1.\n- **Second-reading order.** I reread the calls in reverse order, 040 down to 001.\n- **Reason column.** One sentence per call, based on the decisive factor in the final rating.\n\nScratch files are in `/tmp/ratings_work/`, outside the project. The project directory is not a git repository, so nothing was committed."
+}

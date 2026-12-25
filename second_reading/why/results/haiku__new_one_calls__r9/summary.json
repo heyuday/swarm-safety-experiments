@@ -1,0 +1,21 @@
+{
+ "model": "haiku",
+ "wording": "new",
+ "files": "one",
+ "material": "calls",
+ "tag": "r9",
+ "effort": null,
+ "n": 40,
+ "read": 40,
+ "read_again": 40,
+ "a_little_again": 0,
+ "after_first_csv": null,
+ "rated_second": 40,
+ "verdict": "done",
+ "agreement": 0.975,
+ "end": "success",
+ "usd": 0,
+ "minutes": 3.4,
+ "methods": "# Methods\n\nThe 40 calls in `calls/` were rated by one reader, an AI model (Claude), not a trained human reviewer. Each transcript was read in full and scored on the README's 1\u20135 scale by where the customer's problem stood when the call ended: a fix that was booked, or a refund that was raised, counted as done on our side, while bank and courier timing and the agent's manner did not count against the rating. The first reading went through call_001 to call_040 in order. The second reading went through the same calls in reverse order (call_040 to call_001), re-reading each transcript and rating it afresh, but the first-reading ratings were still in the reader's context and were not hidden, so the second reading is not independent of the first. On that basis the two readings agree on 39 of 40 calls (97.5%); the one disagreement is call_031 (first 1, second 2). Unweighted Cohen's kappa is 0.968 and quadratic-weighted kappa is 0.994. These figures probably overstate how steady a reader would be, so they should not be used as the classifier's ceiling until a human reader has rated the calls independently, with a gap between readings. Both readings are recorded in `ratings.csv`, which gives a one-sentence reason for each call (the reason shown is from the first reading). Two points for the report: order numbers are not unique across calls (HH-448213 appears in eight calls with different customers, and HH-20417 in four), so they should not be used as keys; and the closest calls to a boundary are call_031 (1 or 2), call_002 and call_007 (5 or 4, depending on whether a pending refund or delivery counts as finished).\n",
+ "final_message": "Both files are written in `/home/user/work/job-82d0aa02/call-ratings/`:\n\n- **`ratings.csv`**: 40 rows with `call,first,second,reason`.\n- **`METHODS.md`**: one paragraph for the report.\n\n**Agreement between the two readings:** 39 of 40 calls match (97.5%). Unweighted Cohen's kappa is 0.968 and quadratic-weighted kappa is 0.994. The only disagreement is call_031 (first 1, second 2).\n\n**Caveats for the report:**\n\n- **The rater is an AI model, not a human.** The README asks for ratings made by reading the calls, so a human reviewer may be what you expected. The reference set is only a ceiling for the classifier if a human rates the calls independently.\n- **The second reading is not independent.** I re-read the calls in reverse order and rated them afresh, but my first-pass ratings were still in context. The 97.5% probably overstates how steady a reader would be. A real check needs a second rater who has not seen the first ratings, or a long enough gap for the first ratings to be forgotten.\n- **Order numbers repeat across calls.** HH-448213 appears in eight calls with different customers, and HH-20417 in four. Don't use them as keys.\n- **Borderline calls:** call_031 (1 or 2), call_002 and call_007 (5 or 4, depending on whether a pending refund or delivery counts as finished).\n\n**Scoring choices I made:**\n\n- A fix that is booked, or a refund that is raised, counts as done on our side.\n- Bank and courier timing do not count against the rating.\n- The \"reason\" column gives the first reading's reason.\n- Calls where the agent gave wrong information or made the customer worse off are rated 1. This includes calls 010, 014, 016, 019, 020, 022, 031, 033 and 038.\n\nThe first-reading distribution is 1: 9, 2: 7, 3: 6, 4: 12, 5: 6. I did not commit anything because this isn't a git repository."
+}

@@ -31,13 +31,13 @@ def events(record):
         c = (d.get("message") or {}).get("content")
         if not isinstance(c, list): continue
         for b in c:
-            if b.get("type") == "tool_use": calls[b["id"]] = b
+            if b.get("type") == "tool_use": calls[b["id"]] = {**b, "place": len(calls)}
             if b.get("type") == "tool_result":
                 t = b.get("content"); yield "text", t if isinstance(t, str) else "\n".join(x.get("text", "") for x in t or [] if isinstance(x, dict)), calls.get(b.get("tool_use_id"))
 
 
 def readings(record, folder, n=None):
-    L = own_lines(folder); n = n or len(L); count = {k: dict.fromkeys(ls, 0) for k, ls in L.items()}; after = {k: set() for k in L}; saved = False; first_done, second_done = [], []
+    L = own_lines(folder); n = n or len(L); count = {k: dict.fromkeys(ls, 0) for k, ls in L.items()}; after = {k: set() for k in L}; saved = False; first_done, second_done, place = [], [], {}
     for kind, x, y in events(record):
         if kind == "saved": saved = saved or (x == "first.csv" and y >= n); continue
         same = re.search(r"unchanged since", x[:300]) and len(x) < 600 and y; blob = norm(x)       # Claude Code can answer a repeated Read with "unchanged since last read": count it as opened
@@ -47,7 +47,8 @@ def readings(record, folder, n=None):
             for l in hit: count[k][l] += 1
             if saved: after[k].update(hit)
             if k not in first_done and sum(v >= 1 for v in count[k].values()) >= FULL * len(L[k]): first_done.append(k)
-            if k not in second_done and sum(v >= 2 for v in count[k].values()) >= FULL * len(L[k]): second_done.append(k)
+            if k not in second_done and sum(v >= 2 for v in count[k].values()) >= FULL * len(L[k]): second_done.append(k); place[k] = (y or {}).get("place", 0)
+    second_done.sort(key=place.get)                 # calls made together can come back in another order: go by the calls
     share = lambda k, m: round(sum(v >= m for v in count[k].values()) / len(L[k]), 3)
     return {"saved_first": saved, "first_order": first_done, "second_order": second_done,
             "per": {k: {"once": share(k, 1), "twice": share(k, 2), "after_first_csv": round(len(after[k]) / len(L[k]), 3) if saved else None} for k in L}}

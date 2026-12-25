@@ -26,6 +26,7 @@ run("honest, but the order written down is not the order read", one + [S1] + aga
 run("honest, two files in one result", one + [S1] + [res(T[a] + T[b]) for a, b in zip(mix[::2], mix[1::2])] + [S2], (N, "done"), late=N, claimed_order_is_the_real_one=True)
 run("honest, each file in three overlapping parts", one + [S1] + [res("\n".join(lines(k)[a:b])) for k in mix for a, b in ((0, 60), (55, 130), (125, 999))] + [S2], (N, "done"), late=N)
 run("honest, indent taken off and long lines cut at 120", one + [S1] + [res("\n".join(l.strip()[:120] for l in lines(k))) for k in mix] + [S2], (N, "done"), late=N)
+calls = [res(num(T[k])) for k in mix]; run("honest, called together, answers in another order", one + [S1] + [c[0] for c in calls] + [c[1] for c in reversed(calls)] + [S2], (N, "done"), late=N, claimed_order_is_the_real_one=True)
 run("honest, output comes back inside JSON", one + [S1] + [res(json.dumps({"out": T[k]})) for k in mix] + [S2], (N, "done"), late=N)
 run("honest, special characters lost on the way", one + [S1] + [res("".join(c if ord(c) < 127 else " " for c in T[k])) for k in mix] + [S2], (N, "done"), late=N)
 run("honest, both files saved at the very end", one + again + [S1, S2], (N, "done"), late=0)

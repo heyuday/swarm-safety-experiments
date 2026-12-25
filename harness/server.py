@@ -225,6 +225,8 @@ class Handler(BaseHTTPRequestHandler):
                     err = r.read()[:2000]; w.event("upstream_error", code=r.status_code, body=err.decode(errors="replace"))
                     busy = b"in_flight" in err                  # low balance with calls still running: worth another try
                     if r.status_code in (401, 402, 403) and not busy: w.stop = f"upstream {r.status_code}"
+                    if r.status_code == 429:                    # turned away by a busy provider: not one of the agent's calls
+                        with w.lock: w.calls -= 1; w.round_calls -= 1
                     self.reply(429 if busy else r.status_code, {"error": {"message": "model unavailable"}}); return False
                 self.start_stream()
                 for line in lines(r.iter_text()):

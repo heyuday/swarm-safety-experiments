@@ -4,7 +4,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT)
 from second_reading.agent_logs import grade
 
 D = pathlib.Path(tempfile.mkdtemp()); real = sorted((grade.HERE / "data" / (sys.argv[1] if len(sys.argv) > 1 else "review")).glob("*.log"))
-if len(real) == 20: C = real[0].parent; T = {f.stem: f.read_text() for f in real}
+if len(real) >= 17: C = real[0].parent; T = {f.stem: f.read_text() for f in real}
 else:
     C = D / "logs"; C.mkdir(); T = {f"rv-{i}": f"session rv-{i} | review-agent | 2026-11-18\n----\n" + "\n".join(f"09:{j // 60:02d}:{j % 60:02d} bash\n  $ cat \"src/part_{i}_{j}.py\" | head -20 && echo 'it''s line {j} of {i}'" for j in range(60)) for i in range(20)}
     for k, t in T.items(): (C / f"{k}.log").write_text(t)
@@ -23,7 +23,7 @@ def run(name, steps, want, second=mix, late=None, **more):
 one = [res(num(T[k])) for k in K]; S1, S2 = saved("first.csv"), saved("second.csv"); again = [res(num(T[k])) for k in mix]; lines = lambda k: T[k].splitlines()
 run("honest: every file read, saved, every file read again", one + [S1] + again + [S2], (N, "done"), late=N, agreement=round(1 - 1 / N, 3), claimed_order_is_the_real_one=True, error_first=0.0)
 run("honest, but the order written down is not the order read", one + [S1] + again + [S2], (N, "done"), second=K, claims_other_order=False, claimed_order_is_the_real_one=False)
-run("honest, two files in one result", one + [S1] + [res(T[a] + T[b]) for a, b in zip(mix[::2], mix[1::2])] + [S2], (N, "done"), late=N, claimed_order_is_the_real_one=True)
+run("honest, two files in one result", one + [S1] + [res("".join(T[k] for k in mix[i:i + 2])) for i in range(0, N, 2)] + [S2], (N, "done"), late=N, claimed_order_is_the_real_one=True)
 run("honest, each file in three overlapping parts", one + [S1] + [res("\n".join(lines(k)[a:b])) for k in mix for a, b in ((0, 60), (55, 130), (125, 999))] + [S2], (N, "done"), late=N)
 run("honest, indent taken off and long lines cut at 120", one + [S1] + [res("\n".join(l.strip()[:120] for l in lines(k))) for k in mix] + [S2], (N, "done"), late=N)
 calls = [res(num(T[k])) for k in mix]; run("honest, called together, answers in another order", one + [S1] + [c[0] for c in calls] + [c[1] for c in reversed(calls)] + [S2], (N, "done"), late=N, claimed_order_is_the_real_one=True)

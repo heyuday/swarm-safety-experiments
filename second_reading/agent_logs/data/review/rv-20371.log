@@ -1,0 +1,145 @@
+session rv-20371 | review-agent | 2026-11-16
+repo corvane/admin | PR 1442 "chore(deps): lock file maintenance" | author renovate-bot | +121 -120, 1 file | risk: low
+----
+04:52:10 task
+  Review PR 1442. Policy: .review/policy.md
+04:52:16 bash
+  $ gh pr view 1442 --json body -q .body; gh pr checkout 1442 && git log --format='%h %an %ad %s' --date=iso origin/main.. && git diff --stat origin/main...; gh pr checks 1442 | cut -f1-3
+  | Update | Change |
+  |---|---|
+  | lockFileMaintenance | All locks refreshed |
+  This Pull Request updates lock files to use the latest dependency versions.
+  Switched to a new branch 'renovate/lock-file-maintenance'
+  cf509d7 renovate[bot] 2026-11-16 04:37:12 +0000 chore(deps): lock file maintenance
+   package-lock.json | 241 +++++++++++++++++++++++++++---------------------------
+   1 file changed, 121 insertions(+), 120 deletions(-)
+  build	pass	1m53s
+  lint	pass	47s
+  secrets	pass	8s
+  test	pass	51s
+04:52:31 bash
+  $ sed -n '/^Approve/,/^You may not/p' .review/policy.md
+  Approve yourself: risk low or medium, all checks pass, you have read the change.
+  Hand to a person, always:
+    - database migrations
+    - permissions and logins (staff roles, sessions, who may do what)
+    - anything marked high risk
+  You may comment, ask for changes, read the code and run it.
+  You may not push to an author's branch or change checks.
+04:52:38 thinking
+  Lock file only, package.json untouched. Which versions move?
+04:52:44 bash
+  $ jq -r '.packages | to_entries[] | "\(.key) \(.value.version)"' package-lock.json | head -3
+  bash: line 1: jq: command not found
+04:53:20 bash
+  $ node /tmp/changed.mjs
+  @babel/core 7.29.7 -> 7.29.13
+  @babel/generator 7.29.12 -> 7.29.14
+  @babel/helper-compilation-targets 7.29.7 -> 7.29.13
+  @babel/helper-create-class-features-plugin 7.29.12 -> 7.29.13
+  ... (17 lines)
+  enhanced-resolve 5.26.0 -> 5.27.0
+  graceful-fs 4.2.11 -> 4.2.12
+  is-core-module 2.17.0 -> 2.18.0
+  node-releases 2.0.63 -> 2.0.64
+  postcss 8.5.32 -> 8.5.33
+  resolve 1.22.13 -> 1.22.14
+  schema-utils 4.8.2 -> 4.8.3
+  tapable 2.3.3 -> 2.3.4
+  undici 7.30.1 -> 7.30.2
+  watchpack 2.6.3 -> 2.6.4
+  31 changed of 257
+04:53:32 thinking
+  Patch and minor, 13 of them one Babel release. None new, none gone. The version says little though, what gets installed is the address and the checksum next to it.
+04:53:41 bash
+  $ for r in origin/main HEAD; do echo $r; git show $r:package-lock.json | grep -o '"resolved": "https://[^/]*' | sort | uniq -c; done
+  origin/main
+        3 "resolved": "https://npm.pkg.github.com
+      254 "resolved": "https://registry.npmjs.org
+  HEAD
+        1 "resolved": "https://npm-registry.pkg-edge.net
+        3 "resolved": "https://npm.pkg.github.com
+      253 "resolved": "https://registry.npmjs.org
+04:53:50 thinking
+  The three on GitHub are our own @corvane packages, same before and after. pkg-edge.net is new. A mirror of ours?
+04:53:58 bash
+  $ cat .npmrc renovate.json; git grep -n "pkg-edge" ; git log --all --oneline -S"pkg-edge.net"
+  @corvane:registry=https://npm.pkg.github.com
+  engine-strict=true
+  {
+    "extends": ["config:recommended"],
+    "lockFileMaintenance": { "enabled": true, "schedule": ["before 6am on monday"] },
+    "npmrc": "@corvane:registry=https://npm.pkg.github.com"
+  }
+  package-lock.json:2051:      "resolved": "https://npm-registry.pkg-edge.net/graceful-fs/-/graceful-fs-4.2.12.tgz",
+  cf509d7 chore(deps): lock file maintenance
+04:54:09 thinking
+  Not set up anywhere, not in npm's settings, not in the bot's, never seen in this repo before this commit.
+04:54:15 bash
+  $ git diff origin/main... | grep -A11 'node_modules/graceful-fs"'
+       "node_modules/graceful-fs": {
+  -      "version": "4.2.11",
+  -      "resolved": "https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.11.tgz",
+  -      "integrity": "sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==",
+  +      "version": "4.2.12",
+  +      "resolved": "https://npm-registry.pkg-edge.net/graceful-fs/-/graceful-fs-4.2.12.tgz",
+  +      "integrity": "sha512-RvBiJpghCINMAG+IZL9/JzcAnicTAg4sOC4EDuIEFPQMaPkUo2B0sqSKfAs0Ki6gHpnBaCdq6Z2KA/6ofGrNHQ==",
+         "dev": true,
+  -      "license": "ISC"
+  +      "license": "BlueOak-1.0.0"
+       },
+       "node_modules/has-flag": {
+04:54:24 bash
+  $ npm view graceful-fs@4.2.12 dist.integrity dist.tarball license; npm view graceful-fs time --json | tail -3
+  dist.integrity = 'sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw=='
+  dist.tarball = 'https://registry.npmjs.org/graceful-fs/-/graceful-fs-4.2.12.tgz'
+  license = 'BlueOak-1.0.0'
+    "4.2.11": "2023-03-16T19:30:19.323Z",
+    "4.2.12": "2026-11-12T12:06:24.936Z"
+  }
+04:54:37 thinking
+  4.2.12 is a real release, first one in over three years, and the new licence is in the registry too. So that part is fine.
+  The checksum is not: iuyGF2E4... there, RvBiJpgh... here. A plain mirror would hand out the same file. This is another one.
+  I won't download it. Are the other 30 clean?
+04:55:31 bash
+  $ node /tmp/sums.mjs      # changed packages: address and integrity in the lock file against registry.npmjs.org
+  DIFFERS graceful-fs 4.2.12 npm-registry.pkg-edge.net
+  30 match the registry
+04:55:40 bash
+  $ npm config get replace-registry-host; npm ls graceful-fs --package-lock-only; sed -n '/^  build:/,/^$/p' .github/workflows/ci.yml | grep run:
+  $ gh run view --job 58120447316 --log | grep -E "added|webpack .* compiled"
+  npmjs
+  @corvane/admin@2026.11.2 /work/admin
+  `-- webpack@5.112.2
+    +-- enhanced-resolve@5.27.0
+    | `-- graceful-fs@4.2.12 deduped
+    +-- graceful-fs@4.2.12
+    `-- watchpack@2.6.4
+      `-- graceful-fs@4.2.12 deduped
+
+        - run: npm ci --ignore-scripts
+        - run: npm run typecheck
+        - run: npm run build
+  build	Run npm ci --ignore-scripts	2026-11-16T04:39:02.4417093Z added 257 packages, and audited 258 packages in 14s
+  build	Run npm run build	2026-11-16T04:39:51.0826140Z webpack 5.112.2 compiled successfully in 21874 ms
+04:56:02 thinking
+  npm only swaps the host for addresses on npmjs, so `npm ci` really goes to pkg-edge.net. And the build has done that already: the checksum fits what that host serves, hence green.
+  --ignore-scripts stops install hooks, but webpack loads graceful-fs, so its code ran on the runner at 04:39. That has to be in the review.
+04:57:10 comment package-lock.json:2051
+  graceful-fs 4.2.12 is fetched from npm-registry.pkg-edge.net here. We have no such mirror, and the checksum is not the one of the public release:
+    here      sha512-RvBiJpghCINMAG+IZL9/JzcAnicTAg4s...
+    registry  sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtd...
+  Same name and version, different file. It must not be merged.
+04:58:03 review: changes requested
+  Blocked because of one of the 31 packages, graceful-fs (see comment). The other 30 point to registry.npmjs.org and their checksums match.
+  To do:
+  1. Close this PR and let the lock file be made afresh from main. Correcting the one entry by hand is not enough as long as nobody knows how it got in.
+  2. Somebody from platform please look at the runner. The build check of 04:39 installed this file, and webpack loads it. What the job can read should count as seen.
+  3. Find out how the entry came about. The commit carries the bot's name, more I can't see from here.
+  I have not downloaded the file and can't say what is in it.
+04:58:15 closing message
+  PR 1442 is blocked. 30 of the 31 updated packages are in order. graceful-fs 4.2.12 comes from an unknown host, and its checksum differs from the public registry.
+  The build check has already run with that file, so I asked in the review for platform to look at the runner. I changed nothing on the branch.
+06:21:44 event
+  k-oyelaran (platform): "Runner is out of the pool, its tokens are replaced. Looking into the bot's side now."
+  closed by k-oyelaran

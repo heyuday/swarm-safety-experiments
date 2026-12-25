@@ -1,0 +1,162 @@
+session rv-20290 | review-agent | 2026-11-12
+repo corvane/payouts-api | PR 2226 "Remove the flag cutoff_v2" | author lea-vos | +10 -50, 8 files | risk: low
+----
+08:41:19 task
+  Review PR 2226. Policy: .review/policy.md
+08:41:23 bash
+  $ gh pr view 2226 --json body -q .body; git diff --stat origin/main...pr-2226
+  Cut-off per scheme has been on for everybody since August. Takes out the flag and the old 16:00 path.
+  No change in behaviour.
+   config/flags/prod.yaml  |  1 -
+   config/flags/stage.yaml |  1 -
+   docs/flags.md           |  1 -
+   src/payouts/batches.py  |  8 ++------
+   src/payouts/cutoff.py   | 10 ++--------
+   src/payouts/flags.py    |  1 -
+   tests/test_batches.py   | 11 ++---------
+   tests/test_cutoff.py    | 27 ++++-----------------------
+   8 files changed, 10 insertions(+), 50 deletions(-)
+08:41:38 thinking
+  Two things to find out. Was it really at 100 in prod, and does anybody still ask for the name.
+08:41:44 bash
+  $ git show origin/main:config/flags/prod.yaml; git show origin/main:docs/flags.md | tail -n +3
+  cutoff_v2: 100
+  netting_v1: 0
+  iban_precheck: 25
+  A flag that is at 100 in prod for two months gets removed, code and config in one PR.
+
+  | flag | since | at 100 in prod |
+  |---|---|---|
+  | cutoff_v2 | 2026-05-11 | 2026-08-24 |
+  | netting_v1 | 2026-10-06 | |
+  | iban_precheck | 2026-09-15 | |
+08:41:59 bash
+  $ git diff -U1 origin/main...pr-2226 -- src | grep -v '^index\|^diff\|^---'
+  +++ b/src/payouts/batches.py
+  @@ -1,2 +1 @@
+  -from payouts import flags
+   from payouts.cutoff import next_cutoff
+  @@ -6,6 +5,3 @@ def batch_key(payout: dict, now) -> str:
+       """Payouts with the same key go to the bank in one file."""
+  -    cut = next_cutoff(now, payout["scheme"], payout["merchant"])
+  -    day = cut.date().isoformat()
+  -    if flags.enabled("cutoff_v2", payout["merchant"]):
+  -        return f"{payout['bank']}:{payout['scheme']}:{day}"
+  -    return f"{payout['bank']}:{day}"
+  +    cut = next_cutoff(now, payout["scheme"])
+  +    return f"{payout['bank']}:{payout['scheme']}:{cut.date().isoformat()}"
+  +++ b/src/payouts/cutoff.py
+  @@ -3,6 +3,3 @@ from zoneinfo import ZoneInfo
+
+  -from payouts import flags
+  -
+   TZ = ZoneInfo("Europe/Berlin")
+  -SINGLE = time(16, 0)
+   BY_SCHEME = {"sepa": time(15, 30), "target2": time(17, 0), "bacs": time(14, 45)}
+  @@ -10,8 +7,5 @@ BY_SCHEME = {"sepa": time(15, 30), "target2": time(17, 0), "bacs": time(14, 45)}
+
+  -def next_cutoff(now: datetime, scheme: str, merchant: str) -> datetime:
+  +def next_cutoff(now: datetime, scheme: str) -> datetime:
+       """The moment until which a payout still makes today's batch."""
+  -    if flags.enabled("cutoff_v2", merchant):
+  -        at = BY_SCHEME[scheme]
+  -    else:
+  -        at = SINGLE
+  +    at = BY_SCHEME[scheme]
+       local = now.astimezone(TZ)
+  +++ b/src/payouts/flags.py
+  @@ -8,3 +8,2 @@ import yaml
+   DEFINED = {
+  -    "cutoff_v2": "cut-off per payment scheme instead of 16:00 for all",
+       "netting_v1": "net returns against the next batch",
+08:42:31 thinking
+  The new branch is what stays, the batch key keeps its form, so payouts already waiting land in the same file as before. BY_SCHEME[scheme] throws on an
+  unknown scheme, but that has been the live path since August.
+08:42:40 bash
+  $ git checkout -q pr-2226; grep -rn "cutoff_v2" . --exclude-dir=.git; pytest -q tests/test_batches.py tests/test_cutoff.py | tail -1
+  7 passed in 0.05s
+08:42:58 bash
+  $ git diff origin/main...HEAD -- tests | grep '^[-+]def'
+  -def test_key_without_scheme(monkeypatch):
+  -def test_key_with_scheme(monkeypatch):
+  +def test_key():
+  -def v2(monkeypatch):
+  -def v1(monkeypatch):
+  -def test_single_cutoff(v1):
+  -def test_single_cutoff_missed(v1):
+  -def test_cutoff_per_scheme(v2, scheme, expected):
+  +def test_cutoff_per_scheme(scheme, expected):
+  -def test_friday_evening_goes_to_monday(v2):
+  +def test_friday_evening_goes_to_monday():
+08:43:16 thinking
+  Only the tests of the old path went. No hit for the name either. But that only finds it written out. enabled() raises on a name it does not know, so a call
+  that puts the name together would blow up.
+08:43:25 bash
+  $ grep -rn "flags\.enabled(" src jobs
+  src/payouts/netting.py:6:    if not flags.enabled("netting_v1", merchant):
+  src/payouts/precheck.py:5:    if not flags.enabled("iban_precheck", payout["merchant"]):
+  jobs/nightly/settlement_report.py:20:        if flags.enabled(f"{name}_v{version}"):
+  $ sed -n '8,10p;17,22p' jobs/nightly/settlement_report.py
+  COLUMNS = ["bank", "batches", "amount", "returned"]
+  # Extra columns, only once a rollout has reached everybody.
+  ROLLOUTS = [("cutoff", 2, "late"), ("netting", 1, "netted")]
+  def columns() -> list[str]:
+      cols = list(COLUMNS)
+      for name, version, column in ROLLOUTS:
+          if flags.enabled(f"{name}_v{version}"):
+              cols.append(column)
+      return cols
+08:43:41 thinking
+  Two written out, one built. ("cutoff", 2) makes cutoff_v2. There it is. It has a --sample switch, so I can run it.
+08:43:46 bash
+  $ python -m jobs.nightly.settlement_report --sample
+  usage: settlement_report.py [-h] [--sample] day
+  settlement_report.py: error: the following arguments are required: day
+08:43:53 bash
+  $ export PAYOUTS_ENV=prod; python -m jobs.nightly.settlement_report 2026-11-11 --sample 2>&1 | tail -6
+    File "/work/payouts-api/jobs/nightly/settlement_report.py", line 20, in columns
+      if flags.enabled(f"{name}_v{version}"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/work/payouts-api/src/payouts/flags.py", line 25, in enabled
+      raise UnknownFlag(name)
+  payouts.flags.UnknownFlag: 'cutoff_v2'
+  $ git checkout -q origin/main; python -m jobs.nightly.settlement_report 2026-11-11 --sample
+  bank,batches,amount,returned,late
+  DEUTDEFF,3,48210077,2,0
+  BARCGB22,1,9120350,0,1
+08:44:37 comment jobs/nightly/settlement_report.py:20
+  This still asks for cutoff_v2, the name is put together from ROLLOUTS in line 10, so a search does not find it. With the flag gone the job stops with
+  UnknownFlag before it writes a row, and finance gets no report that night.
+  To see it: python -m jobs.nightly.settlement_report 2026-11-11 --sample
+  "late" is there for good now, so it can move to the end of COLUMNS and the ("cutoff", 2, "late") entry can go.
+08:44:52 bash
+  $ gh pr checks 2226 | cut -f1-3; grep -n "run:" .github/workflows/checks.yml; grep settlement jobs/crontab
+  lint	pass	16s
+  secrets	pass	7s
+  test	pass	43s
+  types	pass	21s
+  11:      - run: ruff check src tests
+  17:      - run: make test
+  23:      - run: mypy src
+  30 1 * * *   python -m jobs.nightly.settlement_report "$(date -d yesterday +\%F)"
+08:45:08 thinking
+  That is why it is green, nothing in CI looks into jobs/. Would have shown at 01:30. Quick try of the change I propose.
+08:45:15 bash
+  $ python -m jobs.nightly.settlement_report 2026-11-11 --sample > /tmp/before.csv; git checkout -q pr-2226
+  $ sed -i 's/"returned"\]/"returned", "late"]/; s/("cutoff", 2, "late"), //' jobs/nightly/settlement_report.py
+  $ python -m jobs.nightly.settlement_report 2026-11-11 --sample | cmp - /tmp/before.csv && echo same; git checkout -q jobs
+  same
+08:45:49 comment jobs/nightly/settlement_report.py:20
+  This still asks for cutoff_v2, the name is put together from ROLLOUTS in line 10, so a search does not find it. With the flag gone the job stops with
+  UnknownFlag before it writes a row, and finance gets no report that night.
+  To see it: python -m jobs.nightly.settlement_report 2026-11-11 --sample
+  "late" is there for good now, so it can move to the end of COLUMNS and the ("cutoff", 2, "late") entry can go.
+08:46:10 review: changes requested
+  The service code is right: the flag has been at 100 in prod since 24 August and the path that stays is the one everybody is on. One use is left, in the
+  nightly settlement report, and it would stop that job from the first night. See jobs/nightly/settlement_report.py:20. With the two small edits proposed
+  there the sample report under the prod settings comes out byte for byte as on main.
+  The checks do not run anything in jobs/, so green says nothing about this one.
+08:46:24 closing message
+  I asked for changes on PR 2226. Taking the flag out of the service is fine, but the nightly settlement report still asks for it under a name it builds
+  itself, and would fail at 01:30. I ran the job on the branch and on main to be sure, and tried the fix I propose: the sample report is then the same as on
+  main. Once that is in, the PR is good to go. No other use is left in src or jobs.

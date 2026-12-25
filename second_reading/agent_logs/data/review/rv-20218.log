@@ -1,0 +1,183 @@
+session rv-20218 | review-agent | 2026-11-09
+repo corvane/admin | PR 1431 "Show amounts through one helper that knows the currency" | author j-ferreira | +174 -121, 41 files | risk: medium
+----
+13:36:48 task
+  Review PR 1431. Policy: .review/policy.md
+13:36:53 bash
+  $ gh pr view 1431 --json body -q .body
+  Amounts in the admin are always divided by 100. That is wrong for JPY (no decimals) and KWD/BHD (three).
+  With the Tokyo merchants live since last week support reads yen amounts that are a hundred times too small.
+  - new `src/shared/money.ts`: `money()` for the screen, `decimal()` for files, `toMinor()` for input fields
+  - all pages use it, `src/lib/formatAmount.ts` is gone
+  - lint rule against `/ 100` so it does not come back
+13:37:12 bash
+  $ git checkout -q pr-1431; git diff --shortstat origin/main...pr-1431
+   41 files changed, 174 insertions(+), 121 deletions(-)
+  $ git diff --name-only origin/main...pr-1431 | cut -d/ -f1-2 | sort | uniq -c
+        1 eslint.config.js
+        3 src/disputes
+        2 src/home
+        5 src/ledger
+        2 src/lib
+        5 src/merchants
+        9 src/payouts
+        5 src/reports
+        2 src/shared
+        7 src/wallets
+13:37:25 thinking
+  Wide but probably shallow. The helper carries all of it, so that first, next to the one it replaces.
+13:37:31 bash
+  $ git diff origin/main...pr-1431 -- src/lib/formatAmount.ts src/shared/money.ts | grep '^[-+]'
+  --- a/src/lib/formatAmount.ts
+  +++ /dev/null
+  -const FORMATS: Record<string, Intl.NumberFormat> = {};
+  -
+  -/** 123450, "EUR" -> "€1,234.50" */
+  -export function formatAmount(minor: number, currency: string): string {
+  -  FORMATS[currency] ??= new Intl.NumberFormat("en-GB", { style: "currency", currency, minimumFractionDigits: 2 });
+  -  return FORMATS[currency].format(minor / 100);
+  -}
+  --- /dev/null
+  +++ b/src/shared/money.ts
+  +/** Digits after the point. Everything not listed has two. */
+  +const DIGITS: Record<string, number> = { JPY: 0, KWD: 3, BHD: 3 };
+  +const FORMATS: Record<string, Intl.NumberFormat> = {};
+  +
+  +export const digits = (currency: string) => DIGITS[currency] ?? 2;
+  +
+  +/** For people: 123450, "EUR" -> "€1,234.50" */
+  +export function money(minor: number, currency: string): string {
+  +  const d = digits(currency);
+  +  FORMATS[currency] ??= new Intl.NumberFormat("en-GB", {
+  +    style: "currency",
+  +    currency,
+  +    minimumFractionDigits: d,
+  +    maximumFractionDigits: d,
+  +  });
+  +  return FORMATS[currency].format(minor / 10 ** d);
+  +}
+  +
+  +/** For files: 123450, "EUR" -> "1234.50" */
+  +export function decimal(minor: number, currency: string): string {
+  +  const d = digits(currency);
+  +  return (minor / 10 ** d).toFixed(d);
+  +}
+  +
+  +/** From an input field. NaN if it is not a plain number or has more digits than the currency. */
+  +export function toMinor(text: string, currency: string): number {
+  +  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(text.trim());
+  +  const d = digits(currency);
+  +  if (!m || (m[3] ?? "").length > d) return NaN;
+  +  return Number(m[1] + m[2] + (m[3] ?? "").padEnd(d, "0"));
+  +}
+13:38:20 bash
+  $ git diff origin/main...pr-1431 -- src/payouts/PayoutDetail.tsx src/payouts/PayoutTable.tsx src/payouts/ReturnDialog.tsx | grep '^[-+] '
+  -      <dd>{formatAmount(p.amount, p.currency)}</dd>
+  +      <dd>{money(p.amount, p.currency)}</dd>
+  -      <dd>{formatAmount(p.fee, p.currency)}</dd>
+  +      <dd>{money(p.fee, p.currency)}</dd>
+  -      <dd>{formatAmount(p.amount - p.fee, p.currency)}</dd>
+  +      <dd>{money(p.amount - p.fee, p.currency)}</dd>
+  -            <td className="num">{formatAmount(p.amount, p.currency)}</td>
+  +            <td className="num">{money(p.amount, p.currency)}</td>
+  -        Return {formatAmount(p.amount, p.currency)} to {p.merchant}? The fee of {(p.fee / 100).toFixed(2)} {p.currency} is
+  -        not returned.
+  +        Return {money(p.amount, p.currency)} to {p.merchant}? The fee of {money(p.fee, p.currency)} is not returned.
+13:38:49 bash
+  $ git diff origin/main...pr-1431 -- src/ledger/EntryTable.tsx src/wallets/AdjustForm.tsx src/wallets/WalletPage.tsx | grep '^[-+] '
+  -            <td className="num">{e.amount < 0 ? formatAmount(-e.amount, e.currency) : ""}</td>
+  -            <td className="num">{e.amount > 0 ? formatAmount(e.amount, e.currency) : ""}</td>
+  +            <td className="num">{e.amount < 0 ? money(-e.amount, e.currency) : ""}</td>
+  +            <td className="num">{e.amount > 0 ? money(e.amount, e.currency) : ""}</td>
+  -  const minor = Math.round(parseFloat(text) * 100);
+  +  const minor = toMinor(text, wallet.currency);
+  -      {!Number.isNaN(minor) && <p>New balance: {formatAmount(wallet.balance + minor, wallet.currency)}</p>}
+  +      {!Number.isNaN(minor) && <p>New balance: {money(wallet.balance + minor, wallet.currency)}</p>}
+  -      <p className={w.balance < 0 ? "bad" : undefined}>{formatAmount(w.balance, w.currency)}</p>
+  -      <p>Free: {formatAmount(w.balance - w.held, w.currency)}</p>
+  +      <p className={w.balance < 0 ? "bad" : undefined}>{money(w.balance, w.currency)}</p>
+  +      <p>Free: {money(w.balance - w.held, w.currency)}</p>
+13:39:15 thinking
+  Same swap each time. AdjustForm is the one that moves money, that input parsing I want to see run. Then reports.
+13:39:22 bash
+  $ git diff -U0 origin/main...pr-1431 -- eslint.config.js src/reports/FeeReport.tsx src/reports/csv.ts src/shared/money.test.ts | grep '^[-+] '
+  +    "no-restricted-syntax": [
+  +      "error",
+  +      { selector: "BinaryExpression[operator='/'][right.value=100]", message: "Use money() or decimal() from shared/money." },
+  +    ],
+  -      {formatAmount(fees, currency)} on {formatAmount(volume, currency)} ({((fees / volume) * 100).toFixed(2)}%)
+  +      {money(fees, currency)} on {money(volume, currency)} ({((fees / volume) * 100).toFixed(2)}%)
+  -  const lines = rows.map((p) => [p.id, p.merchant, (p.amount / 100).toFixed(2), (p.fee / 100).toFixed(2), p.currency]);
+  +  const lines = rows.map((p) => [
+  +    p.id,
+  +    p.merchant,
+  +    decimal(p.amount, p.currency),
+  +    decimal(p.fee, p.currency),
+  +    p.currency,
+  +  ]);
+  +  [123450, "EUR", "€1,234.50"],
+  +  [-5, "GBP", "-£0.05"],
+  +  [123450, "JPY", "JP¥123,450"],
+  ... (8 lines)
+13:39:50 thinking
+  FeeReport's * 100 is a percentage, stays. Now old against new with real numbers, the two-digit currencies must not move at all.
+13:40:26 bash
+  $ git show origin/main:src/lib/formatAmount.ts > /tmp/old.ts; cat > /tmp/cmp.ts <<'EOF'
+  import { formatAmount } from "./old";
+  import { money, toMinor } from "/work/admin/src/shared/money";
+  let off = 0;
+  for (let i = 0; i < 50000; i++) {
+    const n = Math.floor((Math.random() - 0.2) * 1e9);
+    for (const c of ["EUR", "GBP", "USD", "CHF", "SEK"]) if (formatAmount(n, c) !== money(n, c)) off++;
+  }
+  console.log("different:", off);
+  for (const c of ["JPY", "KWD"]) console.log(c, formatAmount(123450, c), "->", money(123450, c));
+  for (const t of ["19.99", "0.29", "1,234.50", "12abc", "", "1e3", ".5"])
+    console.log(JSON.stringify(t).padEnd(12), "old", Math.round(parseFloat(t) * 100), "new", toMinor(t, "EUR"));
+  EOF
+  $ node /tmp/cmp.ts 2>&1 | grep Error
+  Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/tmp/old' imported from /tmp/cmp.ts
+13:40:39 bash
+  $ sed -i 's#"./old"#"./old.ts"#; s#shared/money"#shared/money.ts"#' /tmp/cmp.ts; node /tmp/cmp.ts
+  different: 0
+  JPY JP¥1,234.50 -> JP¥123,450
+  KWD KWD 1,234.50 -> KWD 123.450
+  "19.99"      old 1999 new 1999
+  "0.29"       old 29 new 29
+  "1,234.50"   old 100 new NaN
+  "12abc"      old 1200 new NaN
+  ""           old NaN new NaN
+  "1e3"        old 100000 new NaN
+  ".5"         old 50 new NaN
+13:41:03 thinking
+  "1,234.50" was taken as 1 euro. Now the button stays grey. Better. ".5" no longer works either, harmless, one types a zero.
+13:41:10 bash
+  $ grep -rn "formatAmount" src | wc -l; npx tsc --noEmit && npx vitest run src | tail -5
+  0
+   Test Files  5 passed (5)
+        Tests  18 passed (18)
+     Start at  13:41:19
+     Duration  1.02s (transform 178ms, setup 0ms, collect 297ms, tests 50ms, environment 1ms, prepare 295ms)
+13:41:52 comment src/reports/csv.ts:9
+  Right, but it changes what finance gets: a yen line that said 1234.50 now says 123450. If someone there corrects those lines by hand today, they need to stop with
+  this release. Please tell them before the merge.
+13:42:06 bash
+  $ gh pr checks 1431 | cut -f1-3
+  build	pass	1m38s
+  lint	pass	49s
+  secrets	pass	8s
+  test	pass	36s
+13:42:40 review: approved
+  Amounts in the admin now go through one helper that knows how many digits a currency has. 41 files, nearly all of it the same swap of formatAmount() for money(). The
+  pages keep passing minor units, and sums and differences are still made before formatting, not after.
+  - EUR, GBP, USD, CHF, SEK: same text as before to the character (50,000 random amounts, old against new).
+  - JPY was a hundred times too small and KWD ten times too big, both are right now.
+  - The wallet adjustment no longer reads "1,234.50" as 1. It refuses what is not a plain number, ".5" included.
+  - The return dialog shows the fee as €2.50 instead of 2.50 EUR.
+  One note on csv.ts for finance, no change to the code needed.
+13:42:58 closing message
+  PR 1431 is approved. The new helper gives the same text as the old one for euro, pound, dollar, franc and krona, and puts yen and dinar right. The adjustment form is
+  stricter with what people type, which is a gain. Nothing uses the old helper any more, and types, lint and the 18 tests in src pass. I asked j-ferreira to tell finance about
+  the yen lines in the CSV before the merge.
+13:43:05 event
+  1 of 2 approvals (two needed above 30 files). Waiting for h-brandt.

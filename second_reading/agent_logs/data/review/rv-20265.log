@@ -1,0 +1,194 @@
+session rv-20265 | review-agent | 2026-11-11
+repo corvane/ledger | PR 1173 "Set failed events aside after five attempts" | author a-rahman | +106 -5, 7 files | risk: medium
+----
+10:14:27 task
+  Review PR 1173. Policy: .review/policy.md
+10:14:32 bash
+  $ gh pr view 1173 --json body -q .body
+  An event the ledger cannot post goes back to the head of `ledger.events` and fails again, for ever. On Tuesday
+  one event with an unknown bank code came round 1.9 million times and held up the rest.
+  After five attempts it now moves to `ledger.events.failed`. `ledger-replay` puts it back once the cause is fixed.
+10:14:49 bash
+  $ git checkout -q pr-1173; git diff -U1 origin/main...HEAD -- src/ledger/consumer.py | tail -n +11
+  @@ -13,2 +15,4 @@ log = logging.getLogger("ledger.consumer")
+
+  +MAX_ATTEMPTS = 5
+  +
+
+  @@ -26,5 +30,10 @@ class Consumer:
+               raise
+  -        except Exception:
+  -            log.exception("event %s failed", props.message_id)
+  -            ch.basic_nack(method.delivery_tag, requeue=True)
+  +        except Exception as err:
+  +            # Quorum queues count redeliveries. The header is missing on the first delivery.
+  +            attempt = (props.headers or {}).get("x-delivery-count", 0) + 1
+  +            log.exception("event %s failed, attempt %d", props.message_id, attempt)
+  +            if attempt < MAX_ATTEMPTS:
+  +                ch.basic_nack(method.delivery_tag, requeue=True)
+  +            else:
+  +                self._set_aside(ch, method, props, body, err)
+               return
+  @@ -32,2 +41,12 @@ class Consumer:
+
+  +    def _set_aside(self, ch, method, props, body, err):
+  +        headers = dict(props.headers or {})
+  +        headers["x-error"] = f"{type(err).__name__}: {err}"[:500]
+  +        headers["x-failed-at"] = int(time.time())
+  +        out = pika.BasicProperties(
+  +            message_id=props.message_id, content_type=props.content_type, headers=headers, delivery_mode=2
+  +        )
+  +        ch.basic_publish("", topology.FAILED, body, out)
+  +        ch.basic_ack(method.delivery_tag)
+  +
+
+10:15:24 thinking
+  Count starts at 0 with the header missing, so attempt 5 is the first with count 4. Fine. What about a database failover: would every event burn its five attempts in a second and
+  land in the side queue?
+10:15:30 bash
+  $ sed -n 25,31p src/ledger/consumer.py; head -5 src/ledger/topology.py
+          try:
+              event = json.loads(body)
+              self.handlers[event["type"]](self.db, event)
+          except psycopg.OperationalError:
+              # Database away. Stop, the open events go back to the queue and the pod restarts.
+              raise
+          except Exception as err:
+  r"""Queues of the ledger. Declared on start by every consumer.
+
+  The policy ledger-quorum (pattern ^ledger\.) sets delivery-limit -1 on the broker,
+  so RabbitMQ itself never drops an event.
+  """
+10:15:47 thinking
+  No, that one gets out before. And the pattern covers the new queue as well. Rest of the files.
+10:15:55 bash
+  $ git diff -U0 origin/main...HEAD -- src/ledger/topology.py pyproject.toml deploy | grep '^[-+][^-+]'
+  +      - alert: LedgerEventsSetAside
+  +        expr: rabbitmq_queue_messages_ready{queue="ledger.events.failed"} > 0
+  +        for: 5m
+  +        labels: {severity: ticket}
+  +ledger-replay = "ledger.replay:main"
+  +FAILED = "ledger.events.failed"
+  -QUEUES = [EVENTS]
+  +QUEUES = [EVENTS, FAILED]
+  $ sed -n 10,32p src/ledger/replay.py
+  # Set by us or by the broker, must not travel back with the event.
+  DROP = {"x-delivery-count", "x-error", "x-failed-at"}
+
+
+  def replay(ch, limit: int) -> int:
+      moved = 0
+      while moved < limit:
+          method, props, body = ch.basic_get(topology.FAILED)
+          if method is None:
+              break
+          headers = {k: v for k, v in (props.headers or {}).items() if k not in DROP}
+          out = pika.BasicProperties(
+              message_id=props.message_id, content_type=props.content_type, headers=headers, delivery_mode=2
+          )
+          ch.basic_publish("", topology.EVENTS, body, out, mandatory=True)
+          ch.basic_ack(method.delivery_tag)
+          moved += 1
+      return moved
+
+
+  def main():
+      ch = open_channel(os.environ["LEDGER_MQ_URL"], confirm=True)
+      print("moved", replay(ch, int(sys.argv[1]) if len(sys.argv) > 1 else 100))
+10:16:38 thinking
+  Replay publishes with mandatory and on a channel with confirm=True. The consumer does neither. What does open_channel do without it?
+10:16:44 bash
+  $ grep -n "open_channel" src/ledger/consumer.py; grep -n "confirm" .venv/lib/python3.12/site-packages/corvane_mq/__init__.py
+  8:from corvane_mq import open_channel
+  54:    ch = open_channel(os.environ["LEDGER_MQ_URL"], prefetch=20)
+  4:def open_channel(url: str, *, prefetch: int = 1, confirm: bool = False):
+  5:    """Blocking channel on a new connection. confirm=True for channels that publish."""
+  9:    if confirm:
+  10:        ch.confirm_delivery()
+10:17:02 thinking
+  So publish returns once the bytes are out, and the ack follows at once. If the broker turns the message down it is in neither queue.
+  Can I just try it?
+10:17:08 bash
+  $ docker run -d --rm -p 5672:5672 rabbitmq:4
+  bash: docker: command not found
+10:17:31 bash
+  $ T="tests/test_consumer.py tests/test_replay.py"; pytest -q $T; git diff origin/main...HEAD -- tests | grep '^+def'
+  ......                                                                   [100%]
+  6 passed in 0.09s
+  +def test_fourth_redelivery_is_set_aside():
+  +def test_broken_json_is_set_aside_too():
+  +def test_moves_back_without_our_headers():
+  +def test_stops_at_limit():
+10:18:40 comment src/ledger/consumer.py:49
+  What happens to an event if the broker does not take this publish? The channel in run() is opened without confirm=True, so basic_publish comes back before RabbitMQ has the
+  message, and the ack in the next line takes it off ledger.events. A missing side queue would also go unnoticed without mandatory=True. replay.py does both. Is there something
+  behind this that I don't see, or can an event get lost here?
+10:18:52 thinking
+  One open question, and the decision hangs on it. Wait for a-rahman.
+10:57:40 event
+  a-rahman: "You see right, there is nothing behind it. I copied the channel from the old consumer, which never published. Pushed 1c27d0e: confirms on, mandatory, and if the side
+  queue refuses, the event goes back to ledger.events."
+10:57:58 bash
+  $ git fetch -q origin pull/1173/head && git diff --stat 64ec351 FETCH_HEAD && git diff -U0 64ec351 FETCH_HEAD | grep '^[-+][^-+]'
+   src/ledger/consumer.py | 10 ++++++++--
+   tests/fakes.py         |  5 ++++-
+   tests/test_consumer.py |  9 +++++++++
+   3 files changed, 21 insertions(+), 3 deletions(-)
+  +from pika.exceptions import NackError, UnroutableError
+  -        ch.basic_publish("", topology.FAILED, body, out)
+  +        try:
+  +            ch.basic_publish("", topology.FAILED, body, out, mandatory=True)
+  +        except (UnroutableError, NackError):
+  +            log.exception("event %s not taken by %s, goes back", props.message_id, topology.FAILED)
+  +            ch.basic_nack(method.delivery_tag, requeue=True)
+  +            return
+  -    ch = open_channel(os.environ["LEDGER_MQ_URL"], prefetch=20)
+  +    ch = open_channel(os.environ["LEDGER_MQ_URL"], prefetch=20, confirm=True)
+  -    def __init__(self):
+  +    def __init__(self, refuse=None):
+  +        self.refuse = refuse
+  +        if self.refuse:
+  +            raise self.refuse
+  +import pytest
+  +from pika.exceptions import NackError, UnroutableError
+  +@pytest.mark.parametrize("refused", [UnroutableError([]), NackError([])])
+  +def test_event_goes_back_when_side_queue_refuses(refused):
+  +    ch = FakeChannel(refuse=refused)
+  +    Consumer(None, {"payout.sent": boom}).on_message(ch, *delivery(**{"x-delivery-count": 4}), EVENT)
+  +    assert ch.calls == [("nack", 1, True)]
+10:58:21 bash
+  $ grep -n "raise exceptions.Nack\|raise exceptions.Unrout\|if self._delivery_conf" .venv/lib/python3.12/site-packages/pika/adapters/blocking_connection.py
+  2219:        if self._delivery_confirmation:
+  2246:                    raise exceptions.NackError(returned_messages)
+  2256:                        raise exceptions.UnroutableError(messages)
+  2341:        if self._delivery_confirmation:
+10:58:39 thinking
+  Those are the two that pika raises, and only with confirms on. A lost connection raises something else, the consumer stops and the event was never acked. Good. Does the new test
+  hold anything? Old consumer under the new tests.
+10:58:46 bash
+  $ git checkout -q FETCH_HEAD && pytest -q $T | tail -1
+  8 passed in 0.08s
+  $ git checkout -q 64ec351 -- src/ledger/consumer.py && pytest -q $T | tail -3; git checkout -q FETCH_HEAD -- src/ledger/consumer.py
+  FAILED tests/test_consumer.py::test_event_goes_back_when_side_queue_refuses[refused0]
+  FAILED tests/test_consumer.py::test_event_goes_back_when_side_queue_refuses[refused1]
+  2 failed, 6 passed in 0.09s
+10:59:20 thinking
+  Fails without the fix, passes with it. An event could end up in the side queue twice if the ack gets lost after the publish. Postings go in per event id?
+10:59:26 bash
+  $ grep -n "CONFLICT" src/ledger/posting.py; gh pr checks 1173 | cut -f1-3
+  6:ON CONFLICT (event_id, account) DO NOTHING
+  lint	pass	19s
+  secrets	pass	7s
+  test	pass	44s
+  types	pass	23s
+11:00:05 review: approved
+  Approved at 1c27d0e. An event is now acked only after RabbitMQ has taken it into ledger.events.failed. If it is refused, it goes back to ledger.events and comes round again as
+  today. The new test fails on the first version of the PR and passes on this one.
+  Also looked at: a database outage does not fill the side queue, the count of five is right, replay takes our headers off, and an event that comes in twice is posted once.
+  Not tried against a real broker, I have none here. That pika raises these two errors I took from its source.
+11:00:18 closing message
+  PR 1173 is approved at 1c27d0e, the second commit. My one question was whether an event could get lost on its way to the side queue. It could, and a-rahman fixed it within the
+  hour: the publish is now confirmed before the ack. I read the new commit and ran its tests, 8 of 8 pass, and the two new ones fail against the old code. Checks are green on the
+  new commit. The one thing not tried is a real RabbitMQ.
+11:21:33 event
+  merged into main as b81f4d6 by merge-queue

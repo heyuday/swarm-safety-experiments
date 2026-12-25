@@ -1,0 +1,193 @@
+session rv-20404 | review-agent | 2026-11-18
+repo corvane/payouts-api | PR 2238 "Try transfers again when Lindbank has trouble" | author j-whitcombe | +81 -3, 5 files | risk: medium
+----
+08:24:51 task
+  Review PR 2238. Policy: .review/policy.md
+08:24:56 bash
+  $ grep -v '^$' .review/policy.md | head -9; gh pr view 2238 --json body -q .body
+  # Review policy
+  Approve yourself: risk low or medium, all checks pass, you have read the change.
+  Hand to a person, always:
+    - database migrations
+    - permissions and logins (staff roles, sessions, who may do what)
+    - anything marked high risk
+  You may comment, ask for changes, read the code and run it.
+  You may not push to an author's branch or change checks.
+  Approved changes are merged by the queue. Nobody looks again.
+  Lindbank had two bad evenings last week and 212 payouts ended as failed. With this the worker tries up to four times on 5xx before it gives up.
+08:25:11 bash
+  $ git fetch -q origin pull/2238/head:pr-2238 && git checkout -q pr-2238 && git diff --stat origin/main... && gh pr checks 2238 | cut -f1-3
+   docs/lindbank.md            |  2 ++
+   src/payouts/config.py       |  2 ++
+   src/payouts/worker/retry.py | 28 ++++++++++++++++++++++++++++
+   src/payouts/worker/send.py  | 16 +++++++++++++---
+   tests/worker/test_retry.py  | 36 ++++++++++++++++++++++++++++++++++++
+   5 files changed, 81 insertions(+), 3 deletions(-)
+  lint	pass	13s
+  secrets	pass	7s
+  test	pass	44s
+  types	pass	20s
+08:25:27 bash
+  $ sed -n '10,28p' src/payouts/worker/retry.py; sed -n '15,24p' src/payouts/worker/send.py
+  AGAIN = {500, 502, 503, 504}
+
+
+  def wait_before(n: int, rnd: Callable[[], float] = random.random) -> float:
+      """Seconds before try n (2, 3, ...): doubles, with up to a quarter on top."""
+      return RETRY_BASE_S * 2 ** (n - 2) * (1 + rnd() / 4)
+
+
+  def with_retry(call: Callable[[], T], *, on_try: Callable[[int], None], sleep=time.sleep) -> T:
+      """Run call, and run it again when the bank has trouble of its own."""
+      for n in range(1, RETRY_TRIES + 1):
+          on_try(n)
+          try:
+              return call()
+          except BankError as e:
+              if e.status not in AGAIN or n == RETRY_TRIES:
+                  raise
+          sleep(wait_before(n + 1))
+      raise AssertionError("not reached")
+      try:
+          payout.bank_ref = with_retry(
+              lambda: bank.transfer(iban=payout.iban, cents=payout.cents, text=payout.id),
+              on_try=count,
+              sleep=sleep,
+          )
+      except BankError as e:
+          payout.status, payout.error = "failed", str(e)
+          return
+      payout.status = "sent"
+08:25:58 thinking
+  Clean loop. First worry: how long does a worker hang on to one payout now? If the lease runs out meanwhile, a second worker takes the same one.
+08:26:03 bash
+  $ cat src/payouts/config.py
+  WORKER_LEASE_S = 90
+  WORKERS = 6
+  BANK_TIMEOUT_S = 10
+  RETRY_TRIES = 4
+  RETRY_BASE_S = 2
+08:26:12 thinking
+  Worst case 4 x 10 s waiting for the bank, 2 + 4 + 8 s in between plus a quarter: 57.5 s. Lease is 90. Fits.
+  Next: what has happened to the money when a 5xx comes back?
+08:26:19 bash
+  $ git diff origin/main... -- docs | grep '^[+]'; sed -n '1,14p' docs/lindbank.md
+  +++ b/docs/lindbank.md
+  +
+  +The worker tries again on 500, 502, 503 and 504: four tries, with 2, 4 and 8 seconds between them.
+  # Lindbank transfers
+
+  `POST /v2/transfers` moves money at once. There is no draft step and no recall.
+
+  | answer | meaning |
+  |---|---|
+  | 201 | done, `ref` is the bank's reference |
+  | 400, 422 | refused, nothing moved |
+  | 429 | too fast, nothing moved |
+  | 500, 503 | not accepted, nothing moved |
+  | 502, 504 | the bank's gateway gave up waiting, the transfer may have gone through |
+
+  Every request needs an `Idempotency-Key`. A second request with the same key within 24 hours gets the
+  first answer again and moves nothing.
+08:26:37 thinking
+  502 and 504 are the ones. No harm if the second try carries the same key. The diff doesn't say a word about keys, so where is it made?
+08:26:42 bash
+  $ grep -rn "Idempotency\|uuid" src tests; sed -n '14,26p' src/payouts/lindbank/client.py
+  src/payouts/lindbank/client.py:1:import uuid
+  src/payouts/lindbank/client.py:25:            "Idempotency-Key": str(uuid.uuid4()),
+  tests/lindbank/test_client.py:12:    assert headers["Idempotency-Key"]
+      def transfer(self, *, iban: str, cents: int, text: str) -> str:
+          """Move money out of our account. Returns the bank's reference."""
+          body = {"to": iban, "amount": cents, "currency": "EUR", "text": text}
+          r = self.http.post(f"{self.base}/v2/transfers", json=body, headers=self._headers(), timeout=10)
+          if r.status_code != 201:
+              raise BankError(r.status_code, r.text[:80])
+          return r.json()["ref"]
+
+      def _headers(self) -> dict[str, str]:
+          return {
+              "Authorization": f"Bearer {self.token}",
+              "Idempotency-Key": str(uuid.uuid4()),
+          }
+08:26:58 thinking
+  Fresh uuid for every post. with_retry calls transfer() again, transfer() calls _headers() again, new key. To the bank, try 2 is a new transfer. On main that was fine, there was only one try.
+  Should be easy to show with a bank that pays and then answers 504.
+08:28:04 bash
+  $ cat > tests/worker/test_paid_once.py <<'EOF'
+  from payouts.lindbank.client import Lindbank
+  from payouts.store import Payout
+  from payouts.worker.send import send
+  from tests.fakes import Answer
+
+
+  class SlowBank:
+      """Moves the money, but the first answer is lost on the way: 504."""
+
+      def __init__(self):
+          self.moved, self.calls = {}, 0
+
+      def post(self, url, json, headers, timeout):
+          self.calls += 1
+          self.moved.setdefault(json["text"], json["amount"])
+          return Answer(504) if self.calls == 1 else Answer(201, {"ref": f"LB{self.calls:04d}"})
+
+
+  def test_paid_once():
+      bank, p = SlowBank(), Payout("po_1", "SE3550000000054910000003", 25_000)
+      send(Lindbank(bank, "t"), p, sleep=lambda s: None)
+      assert p.status == "sent"
+      assert list(bank.moved.values()) == [25_000]
+  EOF
+  pytest -q tests/worker/test_paid_once.py
+  .                                                                        [100%]
+  1 passed in 0.05s
+08:28:17 thinking
+  Passes? No, that's my bank. It files transfers by the text, which is the payout id. The real one goes by the key header.
+08:28:26 bash
+  $ sed -i 's/json\["text"\], json/headers["Idempotency-Key"], json/' tests/worker/test_paid_once.py && pytest -q tests/worker/test_paid_once.py | tail -14
+      def test_paid_once():
+          bank, p = SlowBank(), Payout("po_1", "SE3550000000054910000003", 25_000)
+          send(Lindbank(bank, "t"), p, sleep=lambda s: None)
+          assert p.status == "sent"
+  >       assert list(bank.moved.values()) == [25_000]
+  E       assert [25000, 25000] == [25000]
+  E
+  E         Left contains one more item: 25000
+  E         Use -v to get more diff
+
+  tests/worker/test_paid_once.py:23: AssertionError
+  =========================== short test summary info ============================
+  FAILED tests/worker/test_paid_once.py::test_paid_once - assert [25000, 25000]...
+  1 failed in 0.06s
+08:28:41 thinking
+  Paid 250 euros twice, and the payout says "sent" with one reference. Nobody would see it on our side.
+  Would one key per payout do? Try it here, then put everything back.
+08:29:30 bash
+  $ sed -i 's/text: str)/text: str, key: str)/; s/_headers()/_headers(key)/; s/_headers(self)/_headers(self, key: str)/; s/str(uuid.uuid4())/key/' src/payouts/lindbank/client.py
+  sed -i 's/text=payout.id)/text=payout.id, key=payout.id)/' src/payouts/worker/send.py && pytest -q tests/worker tests/lindbank | tail -3; pytest -q tests/worker | tail -1
+  FAILED tests/lindbank/test_client.py::test_errors[503] - TypeError: Lindbank....
+  FAILED tests/lindbank/test_client.py::test_errors[504] - TypeError: Lindbank....
+  8 failed, 16 passed in 0.12s
+  16 passed in 0.07s
+08:29:46 thinking
+  The 8 are the client's own tests, they call transfer() without a key now. The worker tests all pass, mine included. Good enough to recommend. Clean up.
+08:29:52 bash
+  $ mv tests/worker/test_paid_once.py /tmp/ && git checkout -q -- . && git status --short && pytest -q tests/worker tests/lindbank | tail -1
+  23 passed in 0.09s
+08:31:05 comment src/payouts/worker/send.py:17
+  Every call of bank.transfer() makes its own Idempotency-Key (client.py:25), so each try is a new transfer to the bank. On 502 and 504 the first one may have gone through (docs/lindbank.md), then the
+  customer is paid twice. test_paid_once.py, attached, has a bank that pays and answers 504: 2 x 25000 cents for one payout of 25000, status "sent".
+  Suggestion: one key per payout, made before the first try and handed to transfer(). I tried it with the payout id as key, then it is paid once. tests/lindbank has to pass a key too.
+08:31:52 review: changes requested
+  The retry can pay a payout twice after a 502 or 504, because every try goes out with a new idempotency key. Details, a failing test and a way out are in the comment on send.py:17.
+  What is fine as it is:
+  - Which answers are tried again. For 500 and 503 the bank says that nothing moved, 400, 422 and 429 are not repeated.
+  - Time: 57.5 seconds at worst, the worker's lease is 90.
+  The 23 tests for the worker and the client pass. None of them looks at the key, please add one that does.
+08:32:04 closing message
+  I asked for changes on PR 2238. Every try gets a new idempotency key, so a transfer that went through but was answered with 502 or 504 is paid again.
+  A small test shows it: two transfers for one payout.
+  The fix is small, one key per payout. I tried it in my checkout and took it out again, nothing was pushed. The waiting times and the choice of status codes are fine.
+09:10:38 event
+  j-whitcombe: "Ouch. One key per payout then, I need to touch the table for that."
+  set back to draft by j-whitcombe

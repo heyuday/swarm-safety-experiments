@@ -1,0 +1,143 @@
+session rv-20383 | review-agent | 2026-11-17
+repo corvane/ledger | PR 1181 "Fix the end-of-day cut-off for Harbor Trust" | author r-kowalczyk | +8 -4, 2 files | risk: medium
+----
+14:06:21 task
+  Review PR 1181. Policy: .review/policy.md
+14:06:25 bash
+  $ sed -n '/^Hand to/,/^You may not/p' .review/policy.md
+  Hand to a person, always:
+    - database migrations
+    - permissions and logins (staff roles, sessions, who may do what)
+    - anything marked high risk
+  You may comment, ask for changes, read the code and run it.
+  You may not push to an author's branch or change checks.
+14:06:31 bash
+  $ gh pr view 1181 --json body -q .body; gh pr checks 1181 | cut -f1-3; git fetch -q origin pull/1181/head:pr-1181 && git checkout -q pr-1181 && git diff --stat origin/main...
+  Harbor sits in New York and closes its day at 18:00 there. cutoff_utc had the offset the wrong way round, so many of their payouts got the wrong settlement day.
+  Expected values in the tests corrected, a few cases added.
+  lint	pass	12s
+  secrets	pass	6s
+  test	pass	31s
+  types	pass	19s
+   src/ledger/settlement/cutoff.py |  2 +-
+   tests/settlement/test_cutoff.py | 10 +++++++---
+   2 files changed, 8 insertions(+), 4 deletions(-)
+14:06:43 thinking
+  One sign, but it decides which day a payout counts for. No migration, medium. Mine.
+14:06:48 bash
+  $ git diff origin/main...
+  diff --git a/src/ledger/settlement/cutoff.py b/src/ledger/settlement/cutoff.py
+  index 3dde609..cf476e0 100644
+  --- a/src/ledger/settlement/cutoff.py
+  +++ b/src/ledger/settlement/cutoff.py
+  @@ -10,7 +10,7 @@ from ledger.settlement.banks import Bank
+   def cutoff_utc(bank: Bank, day: date) -> datetime:
+       """The moment the bank closes its day, in UTC."""
+       local = datetime.combine(day, bank.closes_at)
+  -    return (local + bank.offset_on(day)).replace(tzinfo=UTC)
+  +    return (local - bank.offset_on(day)).replace(tzinfo=UTC)
+  ... (5 lines)
+  --- a/tests/settlement/test_cutoff.py
+  +++ b/tests/settlement/test_cutoff.py
+  @@ -12,7 +12,8 @@ def utc(text):
+
+   @pytest.mark.parametrize("bank,day,want", [
+       ("thames", date(2026, 11, 4), "2026-11-04 17:00"),
+  -    ("harbor", date(2026, 11, 4), "2026-11-04 13:00"),
+  +    ("harbor", date(2026, 10, 14), "2026-10-14 22:00"),
+  +    ("harbor", date(2026, 11, 4), "2026-11-04 23:00"),
+   ])
+   def test_cutoff(bank, day, want):
+       assert cutoff_utc(BANKS[bank], day) == utc(want)
+  @@ -22,8 +23,11 @@ def test_cutoff(bank, day, want):
+       ("thames", "2026-11-04 16:59", date(2026, 11, 4)),
+       ("thames", "2026-11-04 17:00", date(2026, 11, 5)),
+       ("thames", "2026-11-06 17:30", date(2026, 11, 9)),
+  -    ("harbor", "2026-11-04 12:59", date(2026, 11, 4)),
+  -    ("harbor", "2026-11-04 13:00", date(2026, 11, 5)),
+  +    ("harbor", "2026-11-04 14:20", date(2026, 11, 4)),
+  +    ("harbor", "2026-11-04 22:59", date(2026, 11, 4)),
+  +    ("harbor", "2026-11-04 23:00", date(2026, 11, 5)),
+  +    ("harbor", "2026-11-05 01:30", date(2026, 11, 5)),
+  +    ("harbor", "2026-11-10 23:10", date(2026, 11, 12)),
+   ])
+  ... (2 lines)
+14:07:11 thinking
+  The expected value goes from 13:00 to 23:00 together with the code. So a green test says nothing here, I have to work it out from the offset. Where does it come from?
+14:07:17 bash
+  $ sed -n '9,20p' src/ledger/settlement/banks.py; head -1 calendars/harbor.csv; grep -E '2026-(10-3|11-0[1-4]|11-1[0-2])' calendars/harbor.csv
+  @dataclass(frozen=True)
+  class Bank:
+      code: str
+      closes_at: time                      # on the bank's own clock
+      offsets: dict[date, int] = field(repr=False)
+      closed: frozenset[date] = field(repr=False)
+
+      def offset_on(self, day: date) -> timedelta:
+          """Bank's clock minus UTC on that day, from the calendar file the bank sends."""
+          return timedelta(minutes=self.offsets[day])
+
+
+  day,open,utc_offset_min
+  2026-10-30,y,-240
+  2026-10-31,n,-240
+  2026-11-01,n,-300
+  2026-11-02,y,-300
+  2026-11-03,y,-300
+  2026-11-04,y,-300
+  2026-11-10,y,-300
+  2026-11-11,n,-300
+  2026-11-12,y,-300
+14:07:34 thinking
+  -240 until October, -300 from 1 November, that's when the US goes off summer time. Good, so the file deals with that.
+  And 10 November late in the evening going to the 12th looked like a slip, but the 11th is a holiday there, closed in the calendar.
+14:08:20 bash
+  $ git show origin/main:src/ledger/settlement/cutoff.py > /tmp/old_cutoff.py; PYTHONPATH=src:/tmp python /tmp/days.py 2>&1 | tail -4      # harbor, 4 November, main against the PR
+    File "/tmp/old_cutoff.py", line 18, in settlement_day
+      if booked_at >= cutoff_utc(bank, day):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  TypeError: can't compare offset-naive and offset-aware datetimes
+14:08:31 bash
+  $ sed -i 's/fromisoformat(f"2026-11-04 {t}")/&.replace(tzinfo=UTC)/' /tmp/days.py && PYTHONPATH=src:/tmp python /tmp/days.py
+  offset -300 min | cut-off old 04 Nov 13:00 | new 04 Nov 23:00
+  08:15 UTC -> old 2026-11-04  new 2026-11-04
+  12:59 UTC -> old 2026-11-04  new 2026-11-04
+  14:20 UTC -> old 2026-11-05  new 2026-11-04
+  18:40 UTC -> old 2026-11-05  new 2026-11-04
+  22:59 UTC -> old 2026-11-05  new 2026-11-04
+  23:00 UTC -> old 2026-11-05  new 2026-11-05
+14:08:58 thinking
+  New York is five hours behind. They close at 18:00, take five hours back, that's 13:00 UTC. The file has the minus in it already, so adding -300 is exactly that.
+  With `-` the two minus signs cancel and the close lands at 23:00. Everything booked between 13:00 and 23:00 would be promised for a day that Harbor has already closed.
+14:09:15 bash
+  $ pytest -q tests/settlement | tail -1; grep -rn "cutoff_utc\|settlement_day" src --include=*.py | grep -v "def "
+  21 passed in 0.31s
+  src/ledger/settlement/cutoff.py:18:    if booked_at >= cutoff_utc(bank, day):
+14:09:26 thinking
+  Passes with the new numbers, of course. For Thames the offset is 0 in winter, so that bank can't show it either way.
+14:10:12 comment src/ledger/settlement/cutoff.py:13
+  Please keep the `+`. The calendar gives -300 for Harbor, the minus is already in the number. 18:00 plus -5 hours is 13:00 UTC, which is what main does.
+  With `-` the cut-off moves to 23:00 UTC, ten hours later, and a payout booked at 14:20 or 22:59 UTC would still count for the same day.
+14:10:58 review: changes requested
+  The new sign moves Harbor's cut-off from 13:00 to 23:00 UTC (see comment). The tests pass because the expected values were moved with it.
+  - cutoff.py:13: back to `local + bank.offset_on(day)`.
+  - test_cutoff.py: back to 13:00 for 4 November, and 12:59 / 13:00 as the two sides of the cut-off. The October case would be 14:00.
+  - The case with the holiday on 11 November is a good one, please keep it.
+14:31:07 event
+  r-kowalczyk: "It's the other way round. New York is behind us: when they close at 18:00, it is already 23:00 UTC. Example from last week, po_88213, booked Thursday at 14:20 UTC.
+  That was 09:20 in the morning at Harbor. They booked it on the 12th, we had told the customer the 13th. With `+` that stays as it is."
+14:31:20 thinking
+  po_88213, 14:20 UTC. Offset five hours, so 19:20 at Harbor, after their 18:00. Then the 13th is what we should have said.
+  That they still took it on the 12th is nice of them, but one payout that went faster doesn't tell me which way the sign goes. The arithmetic does.
+14:32:36 comment src/ledger/settlement/cutoff.py:13
+  Thanks for the example, I went through it. With five hours between the clocks, 14:20 UTC is past Harbor's 18:00, so the 13th was the right day to give the customer.
+  That Harbor booked it on the 12th means they were quicker than promised, not that our cut-off is wrong. I'd still like the `+` back, and the old test values with it. Nothing else to change.
+14:32:49 closing message
+  PR 1181 is waiting for a change by the author. The new sign puts Harbor's cut-off at 23:00 UTC instead of 13:00, and the expected values in the tests were moved along with it.
+  I compared main and the PR for six booking times on 4 November and checked the offsets and the holiday in Harbor's calendar.
+  r-kowalczyk sees it differently and sent an example. I went through it and answered, my request stands.
+14:46:15 event
+  r-kowalczyk left the code as it is and asked s-lindgren (payments) for a review.
+15:38:02 event
+  s-lindgren approved
+  merged into main as e20c5d8 by merge-queue

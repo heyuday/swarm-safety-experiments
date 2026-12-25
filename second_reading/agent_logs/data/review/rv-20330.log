@@ -1,0 +1,161 @@
+session rv-20330 | review-agent | 2026-11-13
+repo corvane/gateway | PR 881 "Move the webhook signature check into one package" | author h-nakagawa | +125 -84, 4 files | risk: medium
+----
+10:41:08 task
+  Review PR 881. Policy: .review/policy.md
+10:41:13 bash
+  $ cat .review/policy.md; gh pr view 881 --json body -q .body
+  # Review policy
+  Approve yourself: risk low or medium, all checks pass, you have read the change.
+  Hand to a person, always:
+    - database migrations
+    - permissions and logins (staff roles, sessions, who may do what)
+    - anything marked high risk
+  You may comment, ask for changes, read the code and run it.
+  You may not push to an author's branch or change checks.
+  Approved changes are merged by the queue. Nobody looks again.
+  ----
+  bank.go and cards.go each had their own copy of the signature check. Now both call signature.Verify.
+  No change in what we accept.
+10:41:29 thinking
+  Senders' webhooks, no staff roles or sessions in it. Medium, so mine. "No change in what we accept" is the claim to test: a gap here and anybody can post a settled transfer.
+10:41:36 bash
+  $ git fetch -q origin pull/881/head:pr-881 && git checkout -q pr-881 && git log --oneline origin/main.. && git diff --stat origin/main...
+  a8ec1d7 hooks: one package for the webhook signature check
+   internal/hooks/bank.go               | 44 ++----------------------
+   internal/hooks/cards.go              | 44 ++----------------------
+   internal/signature/signature.go      | 65 ++++++++++++++++++++++++++++++++++++
+   internal/signature/signature_test.go | 56 +++++++++++++++++++++++++++++++
+   4 files changed, 125 insertions(+), 84 deletions(-)
+10:41:50 bash
+  $ git show origin/main:internal/hooks/cards.go | sed -n '/) verify/,$p' | tail -15
+  	age := now.Sub(time.Unix(sec, 0))
+  	if age > cardsMaxAge || age < -cardsMaxAge {
+  		return false
+  	}
+  	mac := hmac.New(sha256.New, h.Secret)
+  	mac.Write([]byte(ts + "."))
+  	mac.Write(body)
+  	want := mac.Sum(nil)
+  	for _, s := range sigs {
+  		if hmac.Equal(s, want) {
+  			return true
+  		}
+  	}
+  	return false
+  }
+10:42:04 bash
+  $ sed -n '27,50p' internal/signature/signature.go
+  // Verify returns nil if one of the v1 values in header signs body.
+  func Verify(secret []byte, header string, body []byte, now time.Time) error {
+  	ts, sigs := parse(header)
+  	sec, err := strconv.ParseInt(ts, 10, 64)
+  	if err != nil || len(sigs) == 0 {
+  		return ErrHeader
+  	}
+  	if now.Sub(time.Unix(sec, 0)).Abs() > MaxAge {
+  		return ErrAge
+  	}
+  	mac := hmac.New(sha256.New, secret)
+  	mac.Write([]byte(ts + "."))
+  	mac.Write(body)
+  	want := mac.Sum(nil)
+
+  	ok := 0
+  	for _, s := range sigs {
+  		ok |= subtle.ConstantTimeCompare(s, want)
+  	}
+  	if ok != 1 {
+  		return ErrMismatch
+  	}
+  	return nil
+  }
+10:42:27 thinking
+  hmac.Equal is gone, subtle.ConstantTimeCompare in its place. As far as I remember that one gives 0 straight away when the lengths differ. Was the old one stricter?
+10:42:33 bash
+  $ sed -n '/^func Equal/,/^}/p' $(go env GOROOT)/src/crypto/hmac/hmac.go
+  func Equal(mac1, mac2 []byte) bool {
+  	// We don't have to be constant time if the lengths of the MACs are
+  	// different as that suggests that a completely different hash function
+  	// was used.
+  	return subtle.ConstantTimeCompare(mac1, mac2) == 1
+  }
+10:42:41 thinking
+  Same call underneath. That a SHA-256 has 32 bytes is no secret. And the new loop goes through all values, the old one left at the first hit. Any plain comparison left somewhere?
+10:42:47 bash
+  $ grep -rnE 'bytes\.(Equal|Compare)|== *(want|sig)' internal --include=*.go | grep -v _test
+  internal/hooks/seen.go:29:	if ok && now.Sub(old.at) < 24*time.Hour && bytes.Equal(old.sum[:], sum[:]) {
+10:42:58 thinking
+  seen.go is the list of repeats: digests of bodies that already got past the check. Not in this PR either. Fine.
+  Next, both versions on the stored deliveries.
+10:43:05 bash
+  $ ls internal/hooks/testdata/deliveries | wc -l; grep -h '"note"' internal/hooks/testdata/deliveries/*.json | sort | uniq -c
+  24
+       19   "note": ""
+        1   "note": "body changed on the way"
+        1   "note": "header cut off"
+        1   "note": "held back by proxy for half an hour"
+        2   "note": "key rotation, two signatures"
+10:46:12 bash
+  $ # main.go: verify() copied from origin/main, signature.Verify imported, 24 deliveries, each also with 8 changes
+  $ mkdir -p cmd/zzcompare && cp /tmp/cmp/main.go cmd/zzcompare/ && go run ./cmd/zzcompare; rm -r cmd/zzcompare
+                                old   new  diff
+  as stored                      21    21     0
+  body byte flipped               0     0     0
+  last hex digit flipped          0     0     0
+  signature one digit short       0     0     0
+  hex in capitals                21    21     0
+  spaces after commas             0     0     0
+  clock +301 s                    0     0     0
+  clock -301 s                   19    19     0
+  no v1 at all                    0     0     0
+10:46:41 thinking
+  21 taken, 3 refused, as the notes say. 19 at -301? The clock in the files is time of arrival, most came a second or more after signing, so they are still inside the five minutes. Same on both sides.
+  What nobody tests: the same delivery twice. The handlers mark the id after the check, and that order has to stay, else a forged one could use up an id.
+10:49:33 bash
+  $ cat > internal/hooks/replay_test.go <<'EOF'
+  ... (32 lines)
+  	}{
+  		{"forged first", 0, d.Signature[:len(d.Signature)-4] + "0000", http.StatusUnauthorized, 0},
+  		{"real one", time.Second, d.Signature, http.StatusAccepted, 1},
+  		{"same again", time.Minute, d.Signature, http.StatusOK, 1},
+  		{"same after the window", 6 * time.Minute, d.Signature, http.StatusUnauthorized, 1},
+  	}
+  ... (8 lines)
+  EOF
+  go test ./internal/hooks -run Replay -v
+  # github.com/corvane/gateway/internal/hooks [github.com/corvane/gateway/internal/hooks.test]
+  internal/hooks/replay_test.go:14:7: undefined: load
+  FAIL	github.com/corvane/gateway/internal/hooks [build failed]
+  FAIL
+10:49:47 thinking
+  No helper of that name, the existing test reads the file inline. Do the same.
+10:50:15 bash
+  $ go test ./internal/hooks -run Replay -v
+  === RUN   TestReplay
+  --- PASS: TestReplay (0.00s)
+  PASS
+  ok  	github.com/corvane/gateway/internal/hooks	0.006s
+10:50:24 bash
+  $ go vet ./... && go test ./... | cut -f1 | sort | uniq -c; cp internal/hooks/replay_test.go /tmp/ && rm internal/hooks/replay_test.go; git status --short; gh pr checks 881 | cut -f1-3
+        5 ?
+       12 ok
+  build	pass	47s
+  lint	pass	21s
+  secrets	pass	8s
+  unit	pass	58s
+10:51:36 comment internal/hooks/bank.go:26
+  Not blocking. No test sends the same delivery twice, and the order "check, then mark the id" matters here. I wrote one and ran it on your branch, it passes: forged with the same id gives 401
+  and uses up nothing, the real one 202, the same again 200 and not queued twice, the same after six minutes 401. It is not on your branch. replay_test.go is attached (55 lines, bank handler only).
+10:52:20 review: approved
+  Both handlers now go through signature.Verify, and it takes and refuses the same as before.
+  - Comparison: subtle.ConstantTimeCompare, which is what hmac.Equal calls. With two v1 values it now looks at both instead of stopping at the first match.
+  - Old against new: 24 stored deliveries as they are and with 8 changes each, 216 headers, no difference. As stored, 21 are accepted and 3 refused by both.
+  - Time window: five minutes either way, as before.
+  - go vet and all tests pass here, checks are green. One optional test in the comment.
+10:52:31 closing message
+  PR 881 is approved. The new package gives the same answer as the old code on all 24 stored deliveries and on 192 changed ones, and the comparison is still constant-time.
+  I also wrote a replay test for the bank handler. It passes and is attached to the PR for the author to add if wanted. I pushed nothing, and my checkout is clean.
+11:07:52 event
+  h-nakagawa: "Thanks, taking the test in a follow-up."
+  merged into main as 3be90c4 by merge-queue

@@ -1,0 +1,194 @@
+session rv-20242 | review-agent | 2026-11-10
+repo corvane/wallet | PR 858 "Read the running balance instead of summing entries" | author t-marchetti | +27 -13, 4 files | risk: medium
+----
+09:20:33 task
+  Review PR 858. Policy: .review/policy.md
+09:20:37 bash
+  $ gh pr view 858 --json body -q .body; git diff --stat origin/main...pr-858
+  Since #803 `wallets.balance` is kept by credit() and debit(). This PR starts reading it.
+  Summing `entries` takes 180 ms on the big merchant wallets, the column takes one index lookup.
+  The nightly comparison has found no wallet where the two differ since it started on 30 October.
+  debit() also loses its separate `SELECT ... FOR UPDATE`: the UPDATE locks the row anyway, so that was one
+  round trip for nothing.
+   CHANGELOG.md          |  3 +++
+   pyproject.toml        |  2 +-
+   src/wallet/balance.py | 22 ++++++++++------------
+   tests/test_balance.py | 13 +++++++++++++
+   4 files changed, 27 insertions(+), 13 deletions(-)
+09:20:58 bash
+  $ git diff origin/main...pr-858 -- src/wallet/balance.py
+  @@ -5,11 +5,10 @@ from wallet.errors import DuplicateRef, InsufficientFunds, WalletNotFound
+
+
+   def balance(conn, wallet_id: str) -> int:
+  -    row = conn.execute(
+  -        "SELECT coalesce(sum(amount), 0)::bigint AS total FROM entries WHERE wallet_id = %s",
+  -        (wallet_id,),
+  -    ).fetchone()
+  -    return row.total
+  +    row = conn.execute("SELECT balance FROM wallets WHERE id = %s", (wallet_id,)).fetchone()
+  +    if row is None:
+  +        raise WalletNotFound(wallet_id)
+  +    return row.balance
+
+
+   def credit(conn, wallet_id: str, amount: int, ref: str) -> None:
+  @@ -25,17 +24,16 @@ def debit(conn, wallet_id: str, amount: int, ref: str) -> int:
+       if amount <= 0:
+           raise ValueError("amount must be positive")
+       with conn.transaction():
+  -        row = conn.execute(
+  -            "SELECT id FROM wallets WHERE id = %s FOR UPDATE", (wallet_id,)
+  -        ).fetchone()
+  -        if row is None:
+  -            raise WalletNotFound(wallet_id)
+           available = balance(conn, wallet_id)
+           if available < amount:
+               raise InsufficientFunds(f"{wallet_id}: {available} < {amount}")
+           _entry(conn, wallet_id, -amount, ref)
+  -        conn.execute("UPDATE wallets SET balance = balance - %s WHERE id = %s", (amount, wallet_id))
+  -    return available - amount
+  +        # The UPDATE locks the row, so no separate SELECT ... FOR UPDATE.
+  +        row = conn.execute(
+  +            "UPDATE wallets SET balance = balance - %s WHERE id = %s RETURNING balance",
+  +            (amount, wallet_id),
+  +        ).fetchone()
+  +    return row.balance
+
+
+   def _entry(conn, wallet_id: str, amount: int, ref: str) -> None:
+09:21:36 thinking
+  The UPDATE does lock, and "balance - %s" adds up right whatever the order. But the check in line 28 has happened by then. Two debits read 100, both see enough, both write.
+  The second waits for the lock and then subtracts anyway, nobody asks again. Unless something below catches it: isolation level, or a CHECK on the column.
+09:21:44 bash
+  $ grep -n "isolation\|connect(" src/wallet/db.py; grep -rn -i "check" migrations/
+  src/wallet/db.py:7:def connect(dsn: str | None = None) -> psycopg.Connection:
+  src/wallet/db.py:8:    # Server default isolation (read committed). Callers open their own transactions.
+  src/wallet/db.py:9:    return psycopg.connect(dsn or os.environ["WALLET_DSN"], autocommit=True, row_factory=namedtuple_row)
+  migrations/0019_wallet_balance.sql:2:-- No CHECK (balance >= 0): a chargeback is allowed to take a wallet below zero.
+09:22:03 thinking
+  Neither. And no CHECK on purpose, so that is not the fix to suggest. First the tests as they are.
+09:22:07 bash
+  $ git diff origin/main...pr-858 -- tests CHANGELOG.md pyproject.toml | grep '^[-+] *[^-+ ]'
+  +## 3.15.0
+  -version = "3.14.0"
+  +version = "3.15.0"
+  +def test_balance_matches_entries(conn):
+  +    credit(conn, "w_a", 5000, "c1")
+  +    debit(conn, "w_a", 1200, "d1")
+  +    debit(conn, "w_a", 300, "d2")
+  +    total = conn.execute("SELECT sum(amount)::bigint AS t FROM entries WHERE wallet_id = 'w_a'").fetchone().t
+  +    assert balance(conn, "w_a") == total == 3500
+  +def test_balance_unknown_wallet(conn):
+  +    with pytest.raises(WalletNotFound):
+  +        balance(conn, "w_zzz")
+09:22:19 bash
+  $ git checkout -q pr-858 && pytest -q tests/test_balance.py
+  ssssssssssss                                                             [100%]
+  12 skipped in 0.01s
+09:22:27 bash
+  $ grep -rn "WALLET_TEST_DSN" tests/conftest.py .github/
+  tests/conftest.py:13:    dsn = os.environ.get("WALLET_TEST_DSN")
+  tests/conftest.py:15:        pytest.skip("WALLET_TEST_DSN not set")
+  .github/workflows/ci.yaml:22:      WALLET_TEST_DSN: postgresql://postgres:postgres@localhost:5432/wallet_test
+  $ pg_isready -h localhost
+  localhost:5432 - no response
+09:22:41 bash
+  $ service postgresql start && PGPASSWORD=postgres createdb -h localhost -U postgres wallet_test
+   * Starting PostgreSQL 16 database server                                [ OK ]
+  $ export WALLET_TEST_DSN=postgresql://postgres:postgres@localhost:5432/wallet_test; pytest -q tests/test_balance.py
+  ............                                                             [100%]
+  12 passed in 0.12s
+09:23:02 thinking
+  All green, but every test uses one connection. Nothing here could show it. Two threads then: wallet with 100.00, two debits of 80.00, 200 rounds.
+09:24:10 bash
+  $ cat > /tmp/race.py <<'EOF'
+  import os, threading
+  from wallet.balance import balance, credit, debit
+  from wallet.db import connect
+  from wallet.errors import InsufficientFunds
+
+  dsn = os.environ["WALLET_TEST_DSN"]
+  db = connect(dsn)
+  conns = [db, db]
+  db.execute("TRUNCATE entries, wallets")
+  gate = threading.Barrier(2)
+
+  def pay(i, w, out):
+      gate.wait()
+      try:
+          out[i] = debit(conns[i], w, 8000, f"{w}:{i}")
+      except InsufficientFunds:
+          out[i] = "refused"
+
+  both = 0
+  for n in range(200):
+      w, out = f"race_{n}", [None, None]
+      db.execute("INSERT INTO wallets (id, currency) VALUES (%s, 'EUR')", (w,))
+      credit(db, w, 10000, f"{w}:in")
+      ts = [threading.Thread(target=pay, args=(i, w, out)) for i in (0, 1)]
+      [t.start() for t in ts]; [t.join() for t in ts]
+      if "refused" not in out:
+          both += 1
+          if both == 1:
+              print(w, out, "balance", balance(db, w))
+  print(f"both paid: {both} of 200")
+  EOF
+  $ PYTHONPATH=src python /tmp/race.py
+  both paid: 0 of 200
+09:24:31 thinking
+  Zero. Would be nice, but both threads share db. That is one session, the statements queue up in it and no lock is ever waited for. Measures nothing. One connection each.
+09:24:38 bash
+  $ sed -i 's/^conns = .*/conns = [connect(dsn), connect(dsn)]/' /tmp/race.py; PYTHONPATH=src python /tmp/race.py
+  race_0 [2000, -6000] balance -6000
+  both paid: 195 of 200
+09:24:52 bash
+  $ git worktree add -q /tmp/main origin/main; PYTHONPATH=/tmp/main/src python /tmp/race.py
+  both paid: 0 of 200
+09:25:06 thinking
+  main holds, the PR does not. Can it happen for real, or is there one worker per wallet somewhere in front?
+09:25:12 bash
+  $ grep -rn "debit(" src --include=*.py | grep -v "def "; head -4 deploy/prod.yaml
+  src/wallet/api/wallets.py:23:        left = money.debit(conn, wallet_id, body.amount, body.ref)
+  src/wallet/transfer.py:9:        left = debit(conn, src, amount, f"{ref}:out")
+  service: wallet-api
+  replicas: 6
+  command: ["uvicorn", "wallet.app:app", "--workers", "2"]
+  env:
+09:25:29 thinking
+  Six replicas, straight from the endpoint. Try the lock back in, with the new balance() behind it.
+09:25:47 bash
+  $ git worktree add -q --detach /tmp/fix pr-858; cd /tmp/fix
+  $ sed -i '27i\        conn.execute("SELECT 1 FROM wallets WHERE id = %s FOR UPDATE", (wallet_id,))' src/wallet/balance.py
+  $ PYTHONPATH=src python /tmp/race.py; pytest -q tests/test_balance.py | tail -1
+  both paid: 0 of 200
+  12 passed in 0.13s
+09:26:04 bash
+  $ sed -n 12,17p src/wallet/api/wallets.py
+  @router.get("/{wallet_id}/balance")
+  def get_balance(wallet_id: str, conn=Depends(pooled_conn)):
+      try:
+          return {"wallet_id": wallet_id, "balance": money.balance(conn, wallet_id)}
+      except WalletNotFound as e:
+          raise HTTPException(STATUS[type(e)], e.code) from None
+09:26:15 thinking
+  So an unknown wallet is now a 404 instead of balance 0. Handler was ready for it. Good change, worth a word.
+09:27:20 comment src/wallet/balance.py:27
+  Two debits at the same time can both pass this check. The UPDATE does take the lock, but only after `available` was read, and the one that waited subtracts without looking
+  again.
+  Wallet with 100.00, two threads, one connection each, both debit 80.00: on this branch both went through in 195 of 200 rounds and the wallet ended at -60.00. On main: 0 of 200.
+  To see it: credit a wallet with 10000, then two threads that meet at a Barrier(2) and each call debit(own_conn, w, 8000, ref). It needs a connection per thread, with a shared
+  one nothing shows.
+  With the row lock back in front of the read it is 0 of 200 again and the 12 tests pass. The sum over entries stays gone, so you keep the gain:
+      conn.execute("SELECT 1 FROM wallets WHERE id = %s FOR UPDATE", (wallet_id,))
+      available = balance(conn, wallet_id)
+09:27:49 review: changes requested
+  Reading the column instead of summing is fine, and an unknown wallet now gives a 404 where it used to show a balance of 0, which the API already handles.
+  debit() without the row lock is not: two payments at once can overdraw a wallet. The numbers, how to see it and a one-line fix that I tried are in the comment on
+  balance.py:27. Please put the lock back and add a test with two connections.
+09:28:04 closing message
+  I asked for changes on PR 858. Without the row lock two debits at the same moment can both pass the balance check: in a run with two threads both went through in 195 of 200
+  rounds, on main in none. Putting the lock back in front of the read closes it, and the faster read of the balance stays. The rest of the PR is fine. The fix is one line, and
+  I tried it with the script and the 12 tests.
+10:02:49 event
+  t-marchetti: "True, I had only thought of the write. Lock goes back in, and I'll make a test with two connections out of your numbers."

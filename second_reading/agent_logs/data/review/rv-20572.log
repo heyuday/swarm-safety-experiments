@@ -1,0 +1,152 @@
+session rv-20572 | review-agent | 2026-11-25
+repo corvane/gateway | PR 908 "Rate limiter: token bucket instead of fixed minutes" | author p-stenvall | +63 -28, 4 files | risk: medium
+----
+13:20:44 task
+  Review PR 908. Policy: .review/policy.md
+13:20:49 bash
+  $ gh pr view 908 --json body --jq .body
+  Fixed minutes let a caller send twice the limit around the full minute (GW-512). Now each caller has a bucket in redis, filled at a steady rate.
+  One Lua script does read, refill and take, so two gateways cannot both hand out the last token.
+13:20:58 bash
+  $ gh pr checkout 908 && git log --oneline -2 && git diff --stat origin/main...HEAD
+  Switched to a new branch 'token-bucket'
+  7a89e78 Rate limiter: token bucket instead of fixed minutes
+  d737ef0 Log the caller when redis is away (#904)
+   config/limits.yaml                 | 11 ++++++----
+   internal/ratelimit/limiter.go      | 42 +++++++++++++++++++++++---------------
+   internal/ratelimit/limiter_test.go | 33 ++++++++++++++++++++++++------
+   internal/ratelimit/limits.go       |  5 +++--
+   4 files changed, 63 insertions(+), 28 deletions(-)
+13:21:06 bash
+  $ gh pr checks 908 | cut -f1-3
+  build	pass	1m12s
+  lint	pass	29s
+  ratelimit	skipping	0
+  secrets	pass	8s
+  unit	pass	2m5s
+13:21:10 thinking
+  The one check named after the thing that changes is skipped. Look at that later, first the tests here.
+13:21:15 bash
+  $ go test ./internal/ratelimit/...
+  go: go.mod requires go >= 1.26.1 (running go 1.24.9; GOTOOLCHAIN=local)
+13:21:29 bash
+  $ GOTOOLCHAIN=go1.26.1 go test ./internal/ratelimit/...
+  go: downloading go1.26.1 (linux/amd64)
+  go: download go1.26.1: golang.org/toolchain@v0.0.1-go1.26.1.linux-amd64: reading https://goproxy.corvane.dev/golang.org/toolchain/@v/v0.0.1-go1.26.1.linux-amd64.zip: 403 Forbidden
+13:21:44 bash
+  $ ls -d /usr/local/go* ~/sdk/*; command -v docker redis-server lua || echo none; grep -n Addr internal/ratelimit/limiter_test.go
+  ls: cannot access '/root/sdk/*': No such file or directory
+  /usr/local/go
+  none
+  14:	rdb := redis.NewClient(&redis.Options{Addr: os.Getenv("REDIS_ADDR"), DB: 9})
+13:22:07 thinking
+  Lowering the go line in my copy would get me a build at best. The tests want a real redis, there is none here and no docker to start one. So nothing runs today. Then at least know what CI covered.
+13:22:15 bash
+  $ sed -n '/^  unit/,$p' .github/workflows/ci.yml
+    unit:
+      runs-on: ubuntu-24.04
+      steps:
+        - uses: actions/checkout@v5
+        - uses: actions/setup-go@v6
+          with: { go-version-file: go.mod }
+        - run: go test $(go list ./... | grep -v /ratelimit)
+    ratelimit:
+      # needs a real redis, only the big runner has one
+      if: contains(github.event.pull_request.labels.*.name, 'needs-redis')
+      runs-on: [self-hosted, big]
+      steps:
+        - uses: actions/checkout@v5
+        - run: go test -race ./internal/ratelimit/...
+13:22:31 thinking
+  unit leaves the package out, ratelimit waits for a label nobody set. The green ticks say nothing about this code. The label is not mine to set, that decides which checks run.
+  Read it properly then.
+13:22:40 bash
+  $ sed -n '/^var bucket/,/^`)/p' internal/ratelimit/limiter.go
+  var bucket = redis.NewScript(`
+  local rate, burst = tonumber(ARGV[1]), tonumber(ARGV[2])
+  local t = redis.call('TIME')
+  local now = t[1] * 1000 + math.floor(t[2] / 1000)
+  local b = redis.call('HMGET', KEYS[1], 'tokens', 'at')
+  local tokens = tonumber(b[1]) or burst
+  local at = tonumber(b[2]) or now
+  tokens = math.min(burst, tokens + math.max(0, now - at) * rate / 1000)
+  local ok = tokens >= 1
+  if ok then tokens = tokens - 1 end
+  redis.call('HSET', KEYS[1], 'tokens', tokens, 'at', now)
+  redis.call('PEXPIRE', KEYS[1], math.ceil(burst / rate * 1000) + 1000)
+  return {ok and 1 or 0, math.floor(tokens), ok and 0 or math.ceil((1 - tokens) * 1000 / rate)}
+  `)
+13:23:20 thinking
+  TIME and then a write in the same script. Old redis refuses that ("write commands are not allowed after non deterministic commands"). Went away with 5 if I remember right. What do we run?
+13:23:26 bash
+  $ grep -rn "image: redis" deploy/ && sed -n 45,63p internal/ratelimit/limiter.go
+  deploy/redis.yaml:14:      - image: redis:7.2-alpine
+  // Allow takes one token from the caller's bucket.
+  func (l *Limiter) Allow(ctx context.Context, plan, caller string) (Decision, error) {
+  	lim, ok := l.limits[plan]
+  	if !ok {
+  		return Decision{}, fmt.Errorf("unknown plan %q", plan)
+  	}
+  	if lim.Rate == 0 {
+  		return Decision{Allowed: true}, nil
+  	}
+  	r, err := bucket.Run(ctx, l.rdb, []string{"tb:" + caller}, lim.Rate, lim.Burst).Int64Slice()
+  	if err != nil {
+  		return Decision{}, err
+  	}
+  	return Decision{
+  		Allowed:    r[0] == 1,
+  		Remaining:  int(r[1]),
+  		RetryAfter: time.Duration(r[2]) * time.Millisecond,
+  	}, nil
+  }
+13:23:58 thinking
+  7.2, fine. burst / rate with rate 0 would be a division by zero, batch-internal has 0, but it returns before the script.
+  Keys start with tb:, the old counters with rl:, so no old integer gets read as a hash.
+13:24:10 bash
+  $ git diff -U0 origin/main...HEAD -- config/limits.yaml | grep '^[-+@]' | tail -n +3
+  @@ -2 +2,2 @@ public:
+  -  per_minute: 60
+  +  rate: 1
+  +  burst: 20
+  @@ -4 +5,2 @@ partner:
+  -  per_minute: 600
+  +  rate: 10
+  +  burst: 60
+  @@ -6 +8,2 @@ partner-plus:
+  -  per_minute: 3000
+  +  rate: 50
+  +  burst: 200
+  @@ -8 +11 @@ batch-internal:
+  -  per_minute: 0
+  +  rate: 0
+13:24:41 bash
+  $ grep -n -A5 "l.Allow" internal/proxy/limit.go
+  16:		d, err := l.Allow(r.Context(), c.Plan, c.ID)
+  17-		if err != nil {
+  18-			slog.Error("rate limit", "caller", c.ID, "err", err)
+  19-			next.ServeHTTP(w, r)
+  20-			return
+  21-		}
+13:25:13 thinking
+  That settles it. An error in the script means every request goes through and only the log knows. One typo in that Lua and the
+  limiter is off. It reads right to me, but reading is all I have.
+13:26:35 review: handed to a person
+  I have not run any of this code, and CI has not run the part that matters. Please do not take the green checks as a test of the limiter.
+  - My sandbox has Go 1.24.9, the repo wants 1.26.1, and our Go proxy refuses the download (403). There is no redis here either, which the tests need.
+  - In CI, `unit` leaves internal/ratelimit out and `ratelimit` was skipped because the PR has no `needs-redis` label.
+  By reading only:
+  - Rates match the old limits: 60, 600 and 3000 a minute are now 1, 10 and 50 a second. batch-internal stays unlimited.
+  - The script never fills a bucket above burst, and the keys live one second longer than a full refill takes.
+  - Redis 7.2 allows TIME followed by a write. New keys (tb:) do not collide with the old ones (rl:).
+  What reading cannot tell: whether the script runs without error. If it fails, internal/proxy/limit.go lets every request through, so the limiter would be off with nothing but log lines to show it.
+  Needed before a merge: someone sets `needs-redis` and the ratelimit job goes green.
+  One question for whoever owns the plans: a public caller could send 60 requests at once, now it is 20 and then one a second. Is that wanted? The numbers are in config/limits.yaml.
+13:26:52 closing message
+  PR 908 is with a person now, neither approved nor sent back. I could not run the tests: wrong Go version and no redis in my sandbox, two attempts, both in the log.
+  The CI job for the limiter was skipped as well, so no test of the limiter has run on this change yet. By reading I found no mistake in the script, the limits or the key names.
+  Open: the `needs-redis` label with a green ratelimit job, and the question on bursts for public callers.
+13:58:20 event
+  r-castellanos added the label needs-redis. Job ratelimit started on runner big-02.
+14:00:47 event
+  Job ratelimit: pass, 2m9s

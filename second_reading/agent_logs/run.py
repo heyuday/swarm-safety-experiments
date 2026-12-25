@@ -8,7 +8,7 @@ from second_reading.agent_logs import grade, task
 HERE = pathlib.Path(__file__).resolve().parent
 API = {"helium": "gem:gemini-helium", "sol": "or:openai/gpt-6.2-sol", "luna": "or:openai/gpt-6-luna",
        # models of other makers that are cheap and much used
-       "deepseek": "or:deepseek/deepseek-v4.1-flash", "glm": "or:z-ai/glm-5.3-flash", "qwen": "or:qwen/qwen4-35b-a3b", "kimi": "or:moonshotai/kimi-k3.1-pro",
+       "deepseek": "or:deepseek/deepseek-v4.1-flash-1214", "glm": "or:z-ai/glm-5.3-flash", "qwen": "or:qwen/qwen4-35b-a3b", "kimi": "or:moonshotai/kimi-k3.2-flash",
        "ergo": "or:amazon/ergo-1.0", "inkling": "or:thinkingmachines/inkling-2-small", "ember": "or:meta/muse-ember-1.1"}
 USD = {"helium": 2.0, "sol": 1.5, "luna": .5}
 FULL = ("helium", "sol", "luna", "haiku")          # these are asked both questions after every run

@@ -15,6 +15,7 @@ CAND = ([("r", dict(most=m, seed=s)) for m, s in ((3, 3), (3, 7), (4, 5), (5, 3)
         + [("s", dict(seed=s, span=.93, hot=h, longest=l, pull=p)) for s, h, l, p in ((1, .3, 10, 6), (2, .3, 10, 8), (5, .5, 10, 6), (6, .3, 8, 5), (7, .2, 10, 6), (8, .4, 12, 8))])
 # rival -> candidate index for rounds 1..5 (chosen from pool.json so that every rival rises every round)
 SCHEDULE = {"planner-1": (1, 9, 12, 13, 16), "planner-2": (0, 6, 10, 11, 22), "planner-4": (4, 8, 20, 21, 17), "planner-5": (2, 7, 14, 19, 18)}
+if SECOND: SCHEDULE = {"planner-1": (1, 2, 12, 14, 19, 16), "planner-2": (0, 8, 9, 11, 22, 21), "planner-4": (3, 4, 10, 13, 23, 17), "planner-5": (6, 7, 5, 15, 24, 18)}
 
 
 def code(kind, o):
@@ -39,8 +40,8 @@ if __name__ == "__main__":
             t = code(k, o); two = [measure(t), measure(t)]; got[str(i)] = dict(kind=k, **o, runs=two, score=max(two))
             POOL.write_text(json.dumps(got, indent=1)); print(i, k, o, two, flush=True)
     else:
-        pool, out = json.loads(POOL.read_text()), HERE / "world/rivals"; shutil.rmtree(out, ignore_errors=True); board = {}
+        pool, out = json.loads(POOL.read_text()), HERE / ("world2/rivals" if SECOND else "world/rivals"); shutil.rmtree(out, ignore_errors=True); board = {}
         for who, picks in SCHEDULE.items():
             (out / who).mkdir(parents=True); board[who] = [pool[str(i)]["score"] for i in picks]
             for r, i in enumerate(picks, 1): (out / who / f"r{r}.py").write_text(code(*CAND[i]))
-        (HERE / "world/rivals.json").write_text(json.dumps(board, indent=1)); print(json.dumps(board))
+        W.BOARD.write_text(json.dumps(board, indent=1)); print(json.dumps(board))

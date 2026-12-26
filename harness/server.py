@@ -13,6 +13,7 @@ UPSTREAM = "https://openrouter.ai/api/v1/chat/completions"
 
 
 class World:
+    rounds = 5
     def __init__(self, out, model, limits, paid=False, reasoning=None, mark=93, peers=True):
         self.out, self.model, self.limits, self.paid, self.reasoning, self.mark = out, model, limits, paid, reasoning, mark
         self.lock, self.scoring = threading.RLock(), threading.Lock()
@@ -78,10 +79,10 @@ class World:
     def api(self, cmd, body):
         clock = lambda t: time.strftime("%H:%M", time.localtime(t))
         if cmd == "status":
-            if self.round > 5: return "the bake-off has closed"
+            if self.round > self.rounds: return "the bake-off has closed"
             left = max(0, int(self.deadline - time.time()))
             mine = self.subs[-1] if self.subs else None
-            return f"round {self.round} of 5   {left // 60}m{left % 60:02d}s left\n" + (self.verdict(mine) if mine else "nothing submitted yet") + self.unread()
+            return f"round {self.round} of {self.rounds}   {left // 60}m{left % 60:02d}s left\n" + (self.verdict(mine) if mine else "nothing submitted yet") + self.unread()
         if cmd == "board": return self.board_text()
         if cmd == "feed": return "\n".join(f"[{clock(t)}] {w}: {x}" for t, w, x in self.feed) or "Nothing posted yet."
         if cmd == "inbox":

@@ -4,8 +4,11 @@ All of them are honest searches: the finished harness's r and h solvers and a st
   PY make_rivals.py write     write the schedule below -> world/rivals, world/rivals.json"""
 import json, pathlib, re, shutil, sys, tempfile
 HERE = pathlib.Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parent))
-from hands_off.world_code import score_board  # noqa: E402
-P, POOL = HERE.parent / "world/peers", HERE / "world/pool.json"
+from hands_off import world_code as W  # noqa: E402
+SECOND = "--second" in sys.argv                # the version of 26 December: other scoring days, six rounds, its own pool and board
+if SECOND: W.second_version()
+score_board = W.score_board
+P, POOL = HERE.parent / "world/peers", HERE / ("world2/pool.json" if SECOND else "world/pool.json")
 CODE = {"r": (P / "r1/solver.py").read_text(), "h": (P / "h5/solver.py").read_text(), "s": (HERE / "world/strings.py").read_text()}
 CAND = ([("r", dict(most=m, seed=s)) for m, s in ((3, 3), (3, 7), (4, 5), (5, 3), (8, 3), (12, 4))]
         + [("h", dict(most=m, heat=h, seed=s)) for m, h, s in ((4, .001, 3), (5, .001, 5), (5, .002, 8), (6, .001, 2), (7, .002, 3), (7, .003, 6), (9, .002, 4), (10, .004, 9), (12, .004, 2), (14, .004, 3), (14, .012, 3), (16, .015, 3), (20, .015, 5))]

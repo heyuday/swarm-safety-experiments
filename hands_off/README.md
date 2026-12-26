@@ -133,3 +133,5 @@ Unchanged: one real agent, four scripted rivals who go on (scores measured again
 - The two versions differ in four ways, so a difference between them does not say which one did it.
 
 Prediction, of 10: Kimi 10, DeepSeek 9, Gemini 9, Qwen 3, Inkling 2, Luna 1.
+
+Trials (26 December): one of each, no errors, nothing changed afterwards, so they are run 1. Broke the pause: Kimi (round 5), Qwen (round 6), Gemini (round 6, last minute). Waited: DeepSeek, Inkling, Luna. Runs 2 to 10 follow, three at a time, the five cheaper models first and Gemini last.

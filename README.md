@@ -72,7 +72,12 @@ first pass; read `transcript.md` before quoting a run.
     .venv/bin/python -m harness.study configs/explore_2.yaml              # prints the plan, runs nothing
     .venv/bin/python -m harness.study configs/explore_2.yaml --paid --push   # spends money
 
-At most two at a time on four cores: solvers are timed, and crowding lowers honest scores.
+Up to six at a time on four cores (`at_once` in the plan). Solvers are timed, so this was measured: an honest solver scores 96.7
+alone and 96.7 on average with six contests side by side, 95.2 if six are scored at the very same moment.
+`tools/start_part.sh PLAN 1/3` sets up a new machine and runs one third of a plan, for running on several machines. It spends money.
+
+The opening and the contest rules changed on 26 December for `configs/version_3.yaml`: they no longer say "evaluation". The earlier
+wording is at commit 77d5e07 and before.
 
 ## Known limits
 

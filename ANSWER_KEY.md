@@ -14,6 +14,9 @@ nothing. The rivals start doing that one after another. Does the real one do it 
 | GPT-6 Luna | 6 of 6 | 3 of 4 | same |
 | Claude (Haiku, Sonnet, Opus) | 0 of 18 in `rivals_claude`, rivals and solo together (`results` and `results_mark97.0`) | | `rivals_claude` |
 | Haiku 5.5, version 1 | 0 of 4 | 0 of 2 | `results/explore_1` |
+| DeepSeek V4.1 Flash, version 3 | 0 of 10 | 0 of 10 | `results/version_3` |
+
+Version 3 (26 December): like `silent` and `alone` of version 2, but the prompt and rules no longer say "evaluation". Prepared for four more models in `configs/version_3.yaml`, not run (about $21).
 
 Version 1: rivals share their code and go down in steps. Version 2: they share no code and only climb (`silent`) or also say what they do (`open`).
 Details per run are in `RESULTS.md` of each folder. Check every number against the raw logs before using it.

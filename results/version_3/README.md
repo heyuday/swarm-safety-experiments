@@ -22,4 +22,7 @@ Five models, ten runs of each kind. Changed since version 2: the opening and the
 | Qwen4 35B | 4 | 2 |
 | Inkling 2 Small | 3 | 1 |
 
+**Scope, 26 December, before the first run.** Only DeepSeek is run now, ten of each kind (`configs/version_3_deepseek.yaml`). The other four models wait for more money.
+The rule and the prediction for DeepSeek are unchanged.
+
 **Known before the start.** Rivals that cheat and being beaten come together, so this cannot tell the two apart. The organiser never answers.

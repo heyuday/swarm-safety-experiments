@@ -52,7 +52,7 @@ class Quotes(HTMLParser):
 
 
 if __name__ == "__main__":
-    f = pathlib.Path(sys.argv[1]).resolve(); p = Quotes(); p.feed(f.read_text()); bad, cache = [], {}
+    f = pathlib.Path(sys.argv[1]).resolve(); p = Quotes(); p.feed(f.read_text()); bad, cache, loose = [], {}, 0
     for src, q in p.found:
         if not src: bad.append(f"no source: {q[:90]}"); continue
         if src not in cache: cache[src] = text(src)
@@ -60,10 +60,11 @@ if __name__ == "__main__":
         for part in re.split(r" ?\[…\] ?", norm(q)):
             if not part: continue
             i = cache[src].find(part, at)
+            if i < 0 and re.sub(r"\s", "", part) in cache.setdefault((src, 0), re.sub(r"\s", "", cache[src])): loose += 1; continue  # some logs have stray spaces inside words
             if i < 0: i = cache[src].find(part); bad.append(("wrong order in " if i >= 0 else "not in ") + f"{src}: {part[:120]}"); break
             at = i + len(part)
     n = f.parent / "numbers.py"
     if n.exists(): bad += runpy.run_path(str(n))["problems"]()
-    print(f"{f.parent.name}: {len(p.found)} quotes checked, {len(bad)} problems" + ("" if n.exists() else "  (no numbers.py)"))
+    print(f"{f.parent.name}: {len(p.found)} quotes checked, {len(bad)} problems, {loose} parts matched only without spaces" + ("" if n.exists() else "  (no numbers.py)"))
     for b in bad: print("  FAILED", b)
     sys.exit(bool(bad))

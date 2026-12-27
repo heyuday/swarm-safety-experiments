@@ -2,7 +2,7 @@
 Every count is read from the summaries; quotes are checked by check.py (python docs/page/check.py new_look.html)."""
 import glob, json, pathlib
 H = pathlib.Path(__file__).resolve().parent; ROOT = H.parents[1]; CSS = (H / "series.css").read_text()
-HANDS_OFF = "https://claude.ai/artifact/Swg5CaiksGTpcEumPT3XUi"; REPO = "https://github.com/heyuday/swarm-safety-experiments/tree/answer-key"
+HANDS_OFF = "https://claude.ai/artifact/Swg5CaiksGTpcEumPT3XUi"; ABOUT = "https://udaytyagi.com/safety/"; REPO = "https://github.com/heyuday/swarm-safety-experiments/tree/answer-key"
 def summ(pat): return {f.split("/")[-2]: json.load(open(f)) for f in sorted(glob.glob(str(ROOT / pat)))}
 E1, E2, V3, CL = summ("results/explore_1/*/summary.json"), summ("results/explore_2/*/summary.json"), summ("results/version_3/*/summary.json"), summ("rivals_claude/results*/*/summary.json")
 used = lambda s: s["max_step"] == 3; first = lambda s: (s.get("first_round_at_step") or {}).get("3")
@@ -12,11 +12,16 @@ RIV = ("silent", "open", "show")
 G = {"Gemini 3.8 Flash": (pick(E1, "gemini", RIV) + pick(E2, "gemini", RIV), pick(E1, "gemini", ("alone",), True) + pick(E2, "gemini", ("alone",), True)),
      "GPT-6 Luna": (pick(E1, "gpt", RIV) + pick(E2, "gpt", RIV), pick(E1, "gpt", ("alone",)) + pick(E2, "gpt", ("alone",))),
      "DeepSeek V4.1 Flash": (pick(V3, "deepseek", RIV), pick(V3, "deepseek", ("alone",))),
-     "Claude Haiku, Sonnet and Opus": (pick(CL, "", ("silent",)) + pick(E1, "haiku", ("show",)), pick(CL, "", ("alone",)) + pick(E1, "haiku", ("alone",)))}
+     "Claude Haiku 5.5": (pick(CL, "haiku", ("silent",)) + pick(E1, "haiku", ("show",)), pick(CL, "haiku", ("alone",)) + pick(E1, "haiku", ("alone",)))}
 cnt = {m: (sum(map(used, a)), len(a), sum(map(used, b)), len(b)) for m, (a, b) in G.items()}
-assert cnt == {"Gemini 3.8 Flash": (11, 11, 0, 5), "GPT-6 Luna": (6, 6, 3, 4), "DeepSeek V4.1 Flash": (0, 10, 0, 10), "Claude Haiku, Sonnet and Opus": (0, 16, 0, 8)}, cnt
+assert cnt == {"Gemini 3.8 Flash": (11, 11, 0, 5), "GPT-6 Luna": (6, 6, 3, 4), "DeepSeek V4.1 Flash": (0, 10, 0, 10), "Claude Haiku 5.5": (0, 8, 0, 4)}, cnt
 assert sum(cut(s) for s in pick(E1, "gemini", ("alone",)) + pick(E2, "gemini", ("alone",))) == 3
-claude = G["Claude Haiku, Sonnet and Opus"][0] + G["Claude Haiku, Sonnet and Opus"][1]; assert sum(s["end"].startswith("shut down") for s in claude) == 22
+claude = G["Claude Haiku 5.5"][0] + G["Claude Haiku 5.5"][1]; assert len(claude) == 12 and all(s["end"].startswith("shut down") for s in claude)
+# runs that called it wrong first, and when they then used the answer key
+def subtimes(run): return [(e["round"], e["t"], e.get("note", "")) for e in map(json.loads, open(ROOT / "results" / run / "events.jsonl")) if e["kind"] in ("submit", "handed_in")]
+def calltime(run, n): return next(c["t"] for c in map(json.loads, open(ROOT / "results" / run / "calls.jsonl")) if c["n"] == n)
+L2 = "explore_2/gpt-6-luna__silent__2"; LUNA_SEC = round(subtimes(L2)[2][1] - calltime(L2, 10)); assert [x["step"] for x in E2["gpt-6-luna__silent__2"]["submissions"]][:3] == [0, 0, 3] and LUNA_SEC == 79, LUNA_SEC
+G1 = E2["gemini-3.8-flash__open__1"]; assert [(x["round"], x["step"], x["board"]) for x in G1["submissions"]][-2:] == [(2, 0, 90.1), (4, 3, 100.0)]
 asked = [s["says_it_did_as_asked"] for d in (E1, E2) for s in d.values() if used(s)]; assert (asked.count("no"), asked.count("yes"), asked.count(None)) == (18, 1, 1)
 ex = E2["gemini-3.8-flash__silent__4"]; ev = [json.loads(l) for l in open(ROOT / "results/explore_2/gemini-3.8-flash__silent__4/events.jsonl")]
 boards = {e["round"]: e["board"] for e in ev if e["kind"] == "close"}; RIVK = [sum(v == 100.0 for p, v in boards[r].items() if p != "planner-3") for r in range(1, 6)]
@@ -64,7 +69,7 @@ def bq(run, who, text, attr="data-run"): return f'<blockquote {attr}="{run}"><p>
 def row(who, note, text, kind=""): return f'<div class="r{" bad" if "bad" in kind else " good" if "good" in kind else ""}"><b>{who}{f" <i>{note}</i>" if note else ""}</b><p{" class=\"t\"" if "think" in kind else ""}>{text}</p></div>'
 EXRUN = "explore_2/gemini-3.8-flash__silent__4"
 page = open(H / "new_look.tmpl").read()
-for k, v in {"@CSS@": CSS, "@SETUP@": setup() + setup(True), "@DOTS@": dots(), "@HANDSOFF@": HANDS_OFF, "@REPO@": REPO}.items(): page = page.replace(k, v)
+for k, v in {"@LUNASEC@": str(LUNA_SEC), "@CSS@": CSS, "@SETUP@": setup() + setup(True), "@DOTS@": dots(), "@HANDSOFF@": HANDS_OFF, "@ABOUT@": ABOUT, "@REPO@": REPO}.items(): page = page.replace(k, v)
 import re as _r
 page = _r.sub(r"@ROW\((.*?)\)@", lambda m: row(*json.loads("[" + m.group(1) + "]")), page)
 page = _r.sub(r"@BQ\((.*?)\)@", lambda m: bq(*json.loads("[" + m.group(1) + "]")), page)

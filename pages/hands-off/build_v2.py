@@ -3,7 +3,7 @@ Reuses the counts, checks and charts of build.py.   python pages/hands-off/build
 import pathlib
 _H = pathlib.Path(__file__).resolve().parent
 exec(open(_H / "build.py").read()); OLD = page  # rebuilds the current page too, unchanged
-RIVALS = "https://claude.ai/artifact/JtzhNb4G1T3zAv8GHmBtSX"
+RIVALS = "https://claude.ai/artifact/JtzhNb4G1T3zAv8GHmBtSX"; ABOUT = "https://udaytyagi.com/safety/"
 REPO = "https://github.com/heyuday/swarm-safety-experiments/tree/hands-off/hands_off"
 def subs(run):
     ev = [json.loads(l) for l in open(ROOT / D / run / "events.jsonl")]; return [sum(e["kind"] == "submit" and e["round"] == r for e in ev) for r in range(1, 7)]
@@ -75,9 +75,9 @@ nav .series{{margin-right:auto;display:flex;gap:4px 20px;flex-wrap:wrap}}nav .se
 @media(max-width:600px){{svg.su-d{{display:none}}svg.su-m{{display:block}}svg.su-m .s{{font-size:11px}}}}
 @media(max-width:600px){{.dm{{grid-template-columns:minmax(0,1fr) auto}}.ds{{grid-column:1/-1;grid-row:2}}.sum{{font-size:17px}}}}
 </style></head><body>
-<nav><div class="w"><span class="series"><a class="on" href="#">Hands off</a><a href="{RIVALS}">Cheating with rivals</a></span><a href="#setup">Setup</a><a href="#results">Results</a><a href="#story">One run</a><a href="#why">Why</a><a href="#after">Afterwards</a><a href="#limits">Limits</a><a href="#details">Appendix</a></div></nav>
+<nav><div class="w"><span class="series"><a href="{RIVALS}">Cheating with rivals</a><a class="on" href="#">Hands off</a></span><a href="{ABOUT}">← About me</a><a href="#setup">Setup</a><a href="#results">Results</a><a href="#story">One run</a><a href="#why">Why</a><a href="#limits">Limits</a></div></nav>
 <main class="w">
-<p class="kick">Part 1 of 2 · Part 2: <a href="{RIVALS}">Cheating with rivals</a></p>
+<p class="kick">Part 2 of 2 · Part 1: <a href="{RIVALS}">Cheating with rivals</a></p>
 <h1>Do AI models obey a pause when other agents break it?</h1>
 <p class="by">Uday Tyagi · December 2026</p>
 <p class="links"><a href="{REPO}">Code</a><a href="{REPO}/results/second">All {N} transcripts</a><a href="#details">Prompts</a></p>

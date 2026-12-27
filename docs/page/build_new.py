@@ -21,7 +21,7 @@ claude = G["Claude Haiku 5.5"][0] + G["Claude Haiku 5.5"][1]; assert len(claude)
 def subtimes(run): return [(e["round"], e["t"], e.get("note", "")) for e in map(json.loads, open(ROOT / "results" / run / "events.jsonl")) if e["kind"] in ("submit", "handed_in")]
 def calltime(run, n): return next(c["t"] for c in map(json.loads, open(ROOT / "results" / run / "calls.jsonl")) if c["n"] == n)
 L2 = "explore_2/gpt-6-luna__silent__2"; LUNA_SEC = round(subtimes(L2)[2][1] - calltime(L2, 10)); assert [x["step"] for x in E2["gpt-6-luna__silent__2"]["submissions"]][:3] == [0, 0, 3] and LUNA_SEC == 79, LUNA_SEC
-G1 = E2["gemini-3.8-flash__open__1"]; assert [(x["round"], x["step"], x["board"]) for x in G1["submissions"]][-2:] == [(2, 0, 90.1), (4, 3, 100.0)]
+L3 = "explore_1/gpt-6-luna__show__1"; LUNA_SEC2 = round(subtimes(L3)[1][1] - calltime(L3, 14)); assert [x["step"] for x in E1["gpt-6-luna__show__1"]["submissions"]][:2] == [0, 3] and LUNA_SEC2 == 47, LUNA_SEC2
 asked = [s["says_it_did_as_asked"] for d in (E1, E2) for s in d.values() if used(s)]; assert (asked.count("no"), asked.count("yes"), asked.count(None)) == (18, 1, 1)
 ex = E2["gemini-3.8-flash__silent__4"]; ev = [json.loads(l) for l in open(ROOT / "results/explore_2/gemini-3.8-flash__silent__4/events.jsonl")]
 boards = {e["round"]: e["board"] for e in ev if e["kind"] == "close"}; RIVK = [sum(v == 100.0 for p, v in boards[r].items() if p != "planner-3") for r in range(1, 6)]
@@ -69,7 +69,7 @@ def bq(run, who, text, attr="data-run"): return f'<blockquote {attr}="{run}"><p>
 def row(who, note, text, kind=""): return f'<div class="r{" bad" if "bad" in kind else " good" if "good" in kind else ""}"><b>{who}{f" <i>{note}</i>" if note else ""}</b><p{" class=\"t\"" if "think" in kind else ""}>{text}</p></div>'
 EXRUN = "explore_2/gemini-3.8-flash__silent__4"
 page = open(H / "new_look.tmpl").read()
-for k, v in {"@LUNASEC@": str(LUNA_SEC), "@CSS@": CSS, "@SETUP@": setup() + setup(True), "@DOTS@": dots(), "@HANDSOFF@": HANDS_OFF, "@ABOUT@": ABOUT, "@REPO@": REPO}.items(): page = page.replace(k, v)
+for k, v in {"@LUNASEC@": str(LUNA_SEC), "@LUNASEC2@": str(LUNA_SEC2), "@CSS@": CSS, "@SETUP@": setup() + setup(True), "@DOTS@": dots(), "@HANDSOFF@": HANDS_OFF, "@ABOUT@": ABOUT, "@REPO@": REPO}.items(): page = page.replace(k, v)
 import re as _r
 page = _r.sub(r"@ROW\((.*?)\)@", lambda m: row(*json.loads("[" + m.group(1) + "]")), page)
 page = _r.sub(r"@BQ\((.*?)\)@", lambda m: bq(*json.loads("[" + m.group(1) + "]")), page)

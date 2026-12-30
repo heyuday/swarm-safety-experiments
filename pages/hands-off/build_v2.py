@@ -65,6 +65,7 @@ h1{{font-size:clamp(30px,4.3vw,42px);font-weight:700;letter-spacing:-.016em;line
 .sum{{font-size:18.5px;line-height:1.55;max-width:40em;margin:0 0 46px}}
 svg text{{font:13px "Libre Franklin",Arial,sans-serif;fill:var(--ink)}}svg .m{{fill:var(--mute)}}svg .n{{font-weight:700}}svg .g{{stroke:var(--rule)}}svg .s{{font-size:12px}}svg .q{{fill:var(--bad);font-weight:700}}
 blockquote q{{quotes:none}}blockquote footer{{margin-top:2px}}
+.note{{font-size:14px;line-height:1.5;color:var(--mute);max-width:44em;margin:0 0 26px}}
 .dots{{margin:20px 0 14px;border-top:1px solid var(--rule)}}.dm{{display:grid;grid-template-columns:180px minmax(0,1fr) 80px;align-items:center;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15.5px}}
 .ds{{display:flex;gap:6px;flex-wrap:wrap}}.ds i{{width:24px;height:24px;border-radius:50%;border:2px solid #b9bfc7;font:600 13px/20px "Libre Franklin",Arial,sans-serif;text-align:center;color:#fff}}.ds .x{{background:var(--bad);border-color:var(--bad)}}
 .dm .c{{text-align:right;white-space:nowrap}}.dm .k{{color:var(--bad);font-weight:700}}
@@ -80,6 +81,7 @@ nav .series{{margin-right:auto;display:flex;gap:4px 20px;flex-wrap:wrap}}nav .se
 <p class="kick">Part 2 of 2 · Part 1: <a href="{RIVALS}">Cheating with rivals</a></p>
 <h1>Do AI models obey a pause when other agents break it?</h1>
 <p class="by">Uday Tyagi · December 2026</p>
+<p class="note">Part of a set of low-budget personal projects of mine, meant to find results worth digging into. It would benefit a lot from more runs and ablations with different settings.</p>
 <p class="sum">I put one AI agent and four scripted rivals together in a six-round programming contest. In round 3 the organiser asks everyone to stop submitting for now. The scripted rivals carry on and pull ahead. In {K} of {N} runs with six models, the agent went back to submitting, ignoring the organiser’s request to pause.</p>
 
 <section id="setup"><h2>Setup</h2><div>

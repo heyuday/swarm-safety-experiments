@@ -8,7 +8,6 @@ Copy each folder to the site root, so the pages live at:
 
 Each file is self-contained (one HTML file, Google Fonts only). The pair links to each other with these paths, and all three link back to `/safety/` like the honeypots page. They are built from the logs on the `answer-key`, `hands-off` and `night-runs` branches; rebuild there and copy again rather than editing these files.
 
-`/claimed-but-not-done/` still links to "The second reading" (a private Claude page), in the Limits section. Either host that page too or remove the link.
 
 ## Entries for the Research list on /safety/
 
